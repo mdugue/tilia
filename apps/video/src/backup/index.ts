@@ -16,7 +16,6 @@ export const BACKUP: Tutorial<StepId> = {
   copy: COPY,
   id: "backup",
   marks: { de, en, es, fr, pt },
-  opener: { from: { x: 1000, y: 1210 }, to: { x: 1400, y: 1130 }, turn: -18 },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },
     // The status at the foot of the sidebar and what it opens.
@@ -33,7 +32,6 @@ export const BACKUP: Tutorial<StepId> = {
     { from: "private", id: "private", say: { at: "private:move" } },
     { from: "exported", id: "done" },
   ],
-  thumb: { after: 1, at: "backed-up", scale: 1.2, x: 250, y: 470 },
   tone: TONES.backup,
   track: TRACKS.blesk,
 };

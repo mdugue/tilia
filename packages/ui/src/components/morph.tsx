@@ -17,7 +17,7 @@ import {
   navigate,
   parseRoute,
   recordRoute,
-  sectionOf,
+  recordSectionOf,
   useRoute,
 } from "../state/router";
 import type { ListSection, Route } from "../state/router";
@@ -69,7 +69,7 @@ export const markMorph = (
   if (isRecordPage(here) && !isEditRoute(here)) {
     // Two records that show each other: only the last step is a way back.
     forgetMorphSource(
-      morphKey(sectionOf(here), here.id),
+      morphKey(recordSectionOf(here), here.id),
       formatRoute(recordRoute(section, id))
     );
   }

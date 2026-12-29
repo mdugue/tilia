@@ -12,6 +12,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import { EmptyPicture } from "../../components/empty-picture";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
 import {
   updateRegisterFilter,
@@ -373,9 +374,13 @@ export const SourceList = ({
       {items.length === 0 ? (
         <Empty>
           <EmptyHeader>
-            <EmptyMedia>
-              <BookOpenIcon />
-            </EmptyMedia>
+            {canReset ? (
+              <EmptyMedia>
+                <BookOpenIcon />
+              </EmptyMedia>
+            ) : (
+              <EmptyPicture motif="sources" />
+            )}
             <EmptyTitle>
               {canReset ? t("noMatch.title") : t("empty.title")}
             </EmptyTitle>

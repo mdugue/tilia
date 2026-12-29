@@ -11,7 +11,7 @@ const STATE: ShellState = {
   projectName: "Meier",
   recent: [],
   theme: "system",
-  views: ["overview", "tree", "persons", "settings"],
+  views: ["overview", "family", "places", "settings"],
   windowTitle: "Meier",
 };
 

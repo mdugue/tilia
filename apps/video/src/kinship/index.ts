@@ -16,7 +16,6 @@ export const KINSHIP: Tutorial<StepId> = {
   copy: COPY,
   id: "kinship",
   marks: { de, en, es, fr, pt },
-  opener: { from: { x: 1164, y: 640 }, to: { x: 1164, y: 200 }, turn: -8 },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },
     // Each answer: the two facing each other, the word between them and
@@ -35,7 +34,6 @@ export const KINSHIP: Tutorial<StepId> = {
     { from: "second", id: "further" },
     { from: "second-result", id: "ways", say: { after: 0.3 } },
   ],
-  thumb: { after: 1.5, at: "first-result", scale: 1.05, x: 560, y: 300 },
   tone: TONES.berry,
   track: TRACKS.zephira,
 };

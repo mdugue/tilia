@@ -1,6 +1,7 @@
 // "Three views of your family": the tree of Sabine Wolf as fan chart and
 // pedigree, then her mother as the root person, and back to the tree.
 import type { Recording, Session } from "../recorder";
+import { openTreeOf } from "../tree";
 
 const NEW_ROOT = "Renate Brandt";
 /** The views take this long to glide into place. */
@@ -8,31 +9,42 @@ const SETTLE_MS = 1400;
 /** Where the pointer waits without touching anything. */
 const QUIET = { x: 1240, y: 690 };
 
-const mode = (session: Session, name: "fan" | "pedigree" | "graph") =>
-  session.page.getByRole("radio", {
-    exact: true,
-    name: session.t(`shell:tree.modes.${name}`),
-  });
+/** The button that names the form of the tree, then the form in its menu. */
+const choose = async (
+  session: Session,
+  id: string,
+  form: "fan" | "pedigree" | "graph"
+): Promise<void> => {
+  const { click, page, pause, t } = session;
+  await click(
+    `${id}-menu`,
+    page.getByRole("button", { name: `${t("shell:tree.form")}:` })
+  );
+  await pause(500);
+  await click(
+    id,
+    page.getByRole("menuitemradio", {
+      exact: true,
+      name: t(`shell:tree.forms.${form}.name`),
+    })
+  );
+};
 
 export const VIEWS: Recording = {
   demo: true,
-  ready: async ({ page, t }) => {
-    await page
-      .getByRole("group", {
-        name: t("graph:canvas.label", { name: "Sabine Wolf" }),
-      })
-      .waitFor();
+  ready: async (session) => {
+    await openTreeOf(session, "Sabine Wolf");
   },
-  route: "/tree",
+  route: "/family",
   steps: async (session) => {
     const { click, mark, page, pause, stepAside } = session;
     await pause(2600);
-    await click("fan", mode(session, "fan"));
+    await choose(session, "fan", "fan");
     await stepAside("aside-fan", QUIET);
     await pause(SETTLE_MS);
     await mark("fan-shown", page.getByRole("main"));
     await pause(3400);
-    await click("pedigree", mode(session, "pedigree"));
+    await choose(session, "pedigree", "pedigree");
     await stepAside("aside-pedigree", QUIET);
     await pause(SETTLE_MS);
     await mark("pedigree-shown", page.getByRole("main"));
@@ -46,7 +58,7 @@ export const VIEWS: Recording = {
     await pause(SETTLE_MS);
     await mark("root-shown", page.getByRole("main"));
     await pause(3400);
-    await click("tree", mode(session, "graph"));
+    await choose(session, "tree", "graph");
     await stepAside("aside-tree", QUIET);
     await pause(SETTLE_MS);
     await mark("tree-shown", page.getByRole("main"));

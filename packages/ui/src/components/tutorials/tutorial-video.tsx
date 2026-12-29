@@ -120,6 +120,7 @@ export const TutorialTile = ({ id }: { id: TutorialId }) => {
           </span>
         </span>
         <span aria-hidden="true" data-slot="tutorial-duration">
+          <PlayIcon className="size-2 fill-current" />
           {duration}
         </span>
       </TooltipTrigger>

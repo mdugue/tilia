@@ -131,10 +131,12 @@ const useStartGroups = (exclude: ReadonlySet<string>): Group[] => {
 const ROW_CLASS = "min-h-14 gap-3 rounded-xl px-2.5 py-2";
 
 type BodyProps = Omit<PersonPickerDialogProps, "open" | "onOpenChange"> & {
-  onDone: () => void;
+  /** Closes the dialog; a picker that stands in a page has none. */
+  onDone?: () => void;
 };
 
-const PickerBody = ({
+/** The search and its results, for the dialog and for a page of its own. */
+export const PersonPickerPanel = ({
   title,
   exclude,
   onPick,
@@ -212,7 +214,7 @@ const PickerBody = ({
       controller={controller}
       filter={false}
       onAction={(personId: string) => {
-        onDone();
+        onDone?.();
         if (personId.startsWith(CREATE)) {
           onCreate?.(personId.slice(CREATE.length));
           return;
@@ -337,9 +339,11 @@ const PickerBody = ({
         <span aria-hidden="true" data-key-hint="">
           ↵ {t("personPicker.keys.pick")}
         </span>
-        <span aria-hidden="true" data-key-hint="">
-          esc {t("personPicker.keys.close")}
-        </span>
+        {onDone ? (
+          <span aria-hidden="true" data-key-hint="">
+            esc {t("personPicker.keys.close")}
+          </span>
+        ) : null}
       </div>
     </Command>
   );
@@ -376,7 +380,7 @@ export const PersonPickerDialog = ({
         ) : null}
       </div>
       {open ? (
-        <PickerBody
+        <PersonPickerPanel
           exclude={exclude}
           initialQuery={initialQuery}
           onCreate={onCreate}

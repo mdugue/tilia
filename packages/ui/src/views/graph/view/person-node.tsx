@@ -14,6 +14,7 @@ import {
 import { openPersonMenu } from "../../../components/person-menu";
 import { DatesLine } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
+import { usePale } from "../../family/lit";
 import type { CircleSize } from "../../person/circle";
 import type { BranchDirection, GraphPerson } from "../model/types";
 import { BranchHandle, FAMILY } from "./branch-handle";
@@ -69,6 +70,7 @@ const PersonNodeView = ({ node, leaving, href, circle }: PersonNodeProps) => {
   const { t } = useTranslation("graph");
   const { person } = node;
   const { personId } = person;
+  const pale = usePale(personId);
   const name = person.name || t("common:unnamedPerson");
   const label = [
     name,
@@ -95,6 +97,7 @@ const PersonNodeView = ({ node, leaving, href, circle }: PersonNodeProps) => {
           aria-current={person.isFocus ? "true" : undefined}
           aria-label={label}
           className={`${FRAME} ${person.isFocus ? FOCUS_TONE : PLAIN_TONE}`}
+          {...pale}
           data-person-id={personId}
           draggable={false}
           lead={person.isFocus}

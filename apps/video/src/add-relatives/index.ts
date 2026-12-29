@@ -15,7 +15,6 @@ export const ADD_RELATIVES: Tutorial<StepId> = {
   copy: COPY,
   id: "add-relatives",
   marks: { de, en, es, fr, pt },
-  opener: { from: { x: 1010, y: 560 }, to: { x: 900, y: 230 }, turn: 12 },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },
     // While editing: the empty places, the person search and who is added,
@@ -31,7 +30,6 @@ export const ADD_RELATIVES: Tutorial<StepId> = {
     { from: "child-added", id: "save", say: { at: "save:move" } },
     { from: "saved", id: "done", say: { after: 2.4 } },
   ],
-  thumb: { after: 1.5, at: "saved", scale: 1.45, x: 640, y: 520 },
   tone: TONES.petrol,
   track: TRACKS.prettyjohn,
 };

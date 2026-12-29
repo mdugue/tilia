@@ -1,8 +1,7 @@
-// The opening shot: while the title opens the topic, the camera glides low
-// over the app's own drawing (a tree, a fan chart, a kinship path), seen
-// from very close with a steep perspective, in the dark. It is the one
-// moment of mood in an otherwise calm video; the rules for it are in the
-// `tutorial-videos` skill. The picture is taken by `bun run opener`.
+// The opening shot of the video about the name: the camera glides low over
+// the app's own tree, seen from very close with a steep perspective, in the
+// dark. The picture is taken by `bun run opener`. The tutorials open on paper
+// (`paper-opener.tsx`).
 import {
   AbsoluteFill,
   Easing,
@@ -13,10 +12,8 @@ import {
   useVideoConfig,
 } from "remotion";
 
-import { DISPLAY, SANS, withAlpha } from "./brand";
+import { withAlpha } from "./brand";
 import type { Tone } from "./brand";
-import { Logo } from "./logo";
-import { rise } from "./motion";
 
 /** A point of the picture, in CSS pixels of the page it was taken from. */
 export interface Spot {
@@ -52,10 +49,6 @@ const PUSH_PX = 140;
  */
 export const BLURRED_SCALE = 4;
 const LIGHT = "rgba(255, 214, 160, 0.20)";
-const TITLE = "#f3f1ec";
-const SUBLINE = "rgba(243, 241, 236, 0.72)";
-/** The title rises after the picture has been seen alone for a moment. */
-const TITLE_AFTER_S = 0.7;
 
 /** The drawing on its plane, placed so that `spot` lies on the focus. */
 const Plane = ({
@@ -94,9 +87,7 @@ interface OpenerProps {
   flight: Flight;
   /** Seconds the shot lasts; the glide spans all of it. */
   seconds: number;
-  title?: string;
-  subline?: string;
-  /** Drawn over the shot in place of title and subline. */
+  /** Drawn over the shot. */
   children?: React.ReactNode;
   /** The colour of the dark around the drawing; near black without one. */
   tone?: Tone;
@@ -108,8 +99,6 @@ export const Opener = ({
   picture,
   flight,
   seconds,
-  title,
-  subline,
   children,
   tone = NIGHT,
 }: OpenerProps) => {
@@ -181,49 +170,7 @@ export const Opener = ({
           background: `radial-gradient(ellipse 80% 75% at 50% 45%, transparent 45%, ${withAlpha(tone.deep, 0.85)} 100%)`,
         }}
       />
-      {children ?? (
-        <AbsoluteFill
-          style={{
-            alignItems: "center",
-            background: `linear-gradient(to top, ${withAlpha(tone.deep, 0.85)} 0%, ${withAlpha(tone.deep, 0.55)} 22%, transparent 42%)`,
-            justifyContent: "flex-end",
-            paddingBottom: 110,
-          }}
-        >
-          <div
-            style={{
-              ...rise(frame, TITLE_AFTER_S * fps, 0.7 * fps),
-              alignItems: "center",
-              display: "flex",
-              gap: 30,
-            }}
-          >
-            <Logo size={92} tone="light" />
-            <div
-              style={{
-                color: TITLE,
-                fontFamily: DISPLAY,
-                fontSize: 112,
-                fontWeight: 700,
-                letterSpacing: -2.6,
-              }}
-            >
-              {title}
-            </div>
-          </div>
-          <div
-            style={{
-              ...rise(frame, (TITLE_AFTER_S + 0.3) * fps, 0.7 * fps),
-              color: SUBLINE,
-              fontFamily: SANS,
-              fontSize: 48,
-              marginTop: 14,
-            }}
-          >
-            {subline}
-          </div>
-        </AbsoluteFill>
-      )}
+      {children}
     </AbsoluteFill>
   );
 };

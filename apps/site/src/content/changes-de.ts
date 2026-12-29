@@ -124,4 +124,8 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   203: "„Gestalten“ fragt eins nach dem anderen: oben Poster, Faltplan oder Karte, darunter Inhalt, Stil, Text und Papier. Selten Gebrauchtes ist eingeklappt, und Hintergrund und Farben wählst du nach Bildern. Dauert ein großes PDF zu lange, brichst du es ab",
   204: "Auf Postern großer Familien sind die Namen größer, der Titel lässt sich weglassen, und ein Faltplan zeigt schon zusammengeklappt, was in ihm steckt. Personen klickst und findest du auf jedem Poster und auch auf der Rückseite eines Plans",
   209: "Logo und App-Icon sind in jeder Größe schärfer, von der Taskleiste bis zum Startbildschirm",
+  213: "Die Beispielfamilie spricht die Sprache der App: Berufe, Rollen, Notizen und Bildtitel stehen auf Englisch, Spanisch, Französisch und Portugiesisch da, wenn Urahn in dieser Sprache läuft",
+  216: "Das Willkommen ist ruhiger und passt besser aufs Handy, und leere Seiten zeigen mit einem kleinen Bild aus Papier, was dort zu finden sein wird",
+  221: "Orte werden lebendig: Der Stammbaum hat eine Karte, auf der du Jahr für Jahr siehst, wer wo lebte. Einen Lebensweg kannst du abspielen, bei einer Familie siehst du, wie sich zwei Wege treffen, und bei einem Ort, woher die Menschen kamen und wohin sie gingen",
+  222: "Liste, Baum, Karte und die neue Zeitachse zeigen jetzt dieselbe Familie, und zwar zuerst alle. Wen du suchst, filterst oder auswählst, der bleibt beim Wechsel dabei. Der Baum zeigt die ganze Familie auf einem Bild, kleine Familien mit Gesichtern und Namen, große als Punkte, jeder häufige Name in seiner Farbe",
 };

@@ -4,6 +4,7 @@ export * from "./dates";
 export * from "./db/client";
 export * from "./db/migrate";
 export * from "./demo";
+export * from "./distance";
 export * from "./duplicates";
 export * from "./evidence";
 export * from "./gedcom";

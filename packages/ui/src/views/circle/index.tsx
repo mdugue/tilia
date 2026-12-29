@@ -18,8 +18,10 @@ import { useLabels } from "../../lib/labels";
 import { contextOf, isWedding, sexOf, tieLabel } from "../../lib/roles";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
+import type { LensChrome } from "../family/chrome";
+import { usePale } from "../family/lit";
+import { PictureTop } from "../family/picture-top";
 import { THREAD_DASH } from "../graph/view/circle";
-import type { TreeChrome } from "../tree";
 import { useCarried } from "../tree/carry";
 import { LEAVING, useStaged } from "../tree/glide";
 import { LifeCard } from "../tree/life-card";
@@ -123,6 +125,7 @@ const MemberCard = ({
   const labels = useLabels();
   const snapshot = useSnapshot();
   const roleLine = useRoleLine();
+  const pale = usePale(member.personId);
   const line = roleLine(member, middle);
   const style = placeOf(member, extent);
   if (member.slot) {
@@ -153,6 +156,7 @@ const MemberCard = ({
   const name = labels.person(personId);
   return (
     <CanvasItem
+      {...pale}
       aria-label={line ? `${name}, ${line}` : name}
       className={`${CARD} ${PLAIN} ${leaving ? LEAVING : ""}`}
       data-circle-key={member.key}
@@ -389,6 +393,7 @@ const CircleCanvas = ({
   leaving: ReadonlySet<string>;
 }) => {
   const { layout, rootId } = scene;
+  const pale = usePale(rootId);
   const { t } = useTranslation("graph");
   const labels = useLabels();
   const snapshot = useSnapshot();
@@ -435,6 +440,7 @@ const CircleCanvas = ({
         aria-current="true"
         aria-label={name}
         className={`border-accent bg-accent-soft absolute flex flex-col items-center justify-center gap-1 rounded-xl border ${leaving.has(CENTER_KEY(rootId)) ? LEAVING : ""}`}
+        {...pale}
         data-circle-key={CENTER_KEY(rootId)}
         data-person-id={rootId}
         draggable={false}
@@ -490,7 +496,7 @@ export const CirclePage = ({
   chrome,
   rootId,
 }: {
-  chrome: TreeChrome;
+  chrome: LensChrome;
   rootId: string;
 }) => {
   const snapshot = useSnapshot();
@@ -506,6 +512,14 @@ export const CirclePage = ({
     [snapshot, rootId, editing]
   );
   const latest = useMemo(() => ({ layout, rootId }), [layout, rootId]);
+  const inPicture = useMemo(
+    () =>
+      new Set([
+        rootId,
+        ...layout.members.flatMap(({ personId }) => personId ?? []),
+      ]),
+    [layout, rootId]
+  );
   const { shown, leaving } = useStaged<CircleScene, ReadonlySet<string>>(
     latest,
     NOBODY,
@@ -516,6 +530,7 @@ export const CirclePage = ({
       <div className="absolute inset-0 flex">
         <div className="relative min-w-0 flex-1">
           <CircleCanvas leaving={leaving} scene={shown} />
+          <PictureTop shown={inPicture} />
           <LifeCard personId={rootId} />
           {editing ? <CirclePicker rootId={rootId} /> : null}
         </div>

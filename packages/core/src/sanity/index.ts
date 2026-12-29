@@ -1,3 +1,4 @@
+export { momentOfJdn, todayAsJdn } from "./context";
 export { formatSanityIssue } from "./format";
 export type { SanityMessage } from "./format";
 export { sanityCodeLabel } from "./labels";

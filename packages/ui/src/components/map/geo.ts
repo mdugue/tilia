@@ -1,4 +1,5 @@
-import type { TreeSnapshot } from "@urahn/core";
+import { placeChain } from "@urahn/core";
+import type { PlaceType, TreeSnapshot } from "@urahn/core";
 
 const MAX_DEPTH = 16;
 
@@ -31,8 +32,46 @@ export const coordinatesOf = (
   return null;
 };
 
+/** What people live in and move between. */
+const SETTLEMENTS: ReadonlySet<PlaceType> = new Set([
+  "city",
+  "district",
+  "municipality",
+  "parish",
+  "village",
+]);
+/** What stands in one: a church, a farm, a cemetery. */
+const WITHIN: ReadonlySet<PlaceType> = new Set(["building", "other"]);
+
+/**
+ * The village or town a place belongs to: who was baptised in the church
+ * and buried in the churchyard has been in one place, not in three. A
+ * church that lies directly in a county stays itself, and so does a place
+ * without a kind that has its own spot on the map.
+ */
+export const settlementOf = (
+  snapshot: TreeSnapshot,
+  placeId: string
+): string => {
+  const own = snapshot.places.get(placeId);
+  if (own?.type === "other" && own.lat !== null) {
+    return placeId;
+  }
+  for (const place of placeChain(snapshot, placeId)) {
+    if (SETTLEMENTS.has(place.type)) {
+      return place.id;
+    }
+    if (!WITHIN.has(place.type)) {
+      break;
+    }
+  }
+  return placeId;
+};
+
 /** One thing that happened at a place, in the words shown to the user. */
 export interface PlaceVisit {
+  /** What it is, for whatever else shows it (the event's id). */
+  key: string;
   placeId: string | null;
   title: string;
   /** Short date for display, e.g. a year. */
@@ -41,30 +80,60 @@ export interface PlaceVisit {
   sort: number | null;
 }
 
-export interface MapStop extends Coordinates {
-  placeId: string;
+export interface MapStop<
+  Visit extends PlaceVisit = PlaceVisit,
+> extends PlaceSpot {
   /** 1-based, in order of first appearance. */
   number: number;
-  visits: PlaceVisit[];
+  visits: Visit[];
 }
 
-export interface Journey {
-  stops: MapStop[];
-  /** Chronological way through the stops, as `[lng, lat]` pairs. */
-  path: [number, number][];
+export interface JourneyStep<Visit extends PlaceVisit = PlaceVisit> {
+  visit: Visit;
+  stop: MapStop<Visit>;
+}
+
+export interface Journey<Visit extends PlaceVisit = PlaceVisit> {
+  stops: MapStop<Visit>[];
+  /** The dated visits that have a stop, in order: what can be travelled. */
+  steps: JourneyStep<Visit>[];
   /** Visits whose place has no coordinates anywhere up its hierarchy. */
   unplaced: number;
 }
 
+/** A place as somebody is shown at it. */
+export interface PlaceSpot extends Coordinates {
+  /** The village or town (`settlementOf`). */
+  placeId: string;
+}
+
 /**
- * Turns dated events into numbered stops and the path between them. Stops
- * are numbered chronologically; undated visits join their place's stop or
- * come last, and never bend the path.
+ * Where something that names a place stands on every map: at its village or
+ * town, or at the church itself where the village is not on the map yet.
  */
-export const buildJourney = (
+export const spotOf = (
   snapshot: TreeSnapshot,
-  visits: readonly PlaceVisit[]
-): Journey => {
+  namedId: string | null | undefined
+): PlaceSpot | null => {
+  if (!namedId) {
+    return null;
+  }
+  const placeId = settlementOf(snapshot, namedId);
+  const own = coordinatesOf(snapshot, placeId);
+  const at = own && !own.approximate ? own : coordinatesOf(snapshot, namedId);
+  return at && { ...at, placeId };
+};
+
+/**
+ * Turns dated events into numbered stops and the steps between them. Stops
+ * are numbered chronologically; undated visits join their place's stop or
+ * come last, and never bend the way. What happened in one village is one
+ * stop, whichever church or farm it names (`settlementOf`).
+ */
+export const buildJourney = <Visit extends PlaceVisit>(
+  snapshot: TreeSnapshot,
+  visits: readonly Visit[]
+): Journey<Visit> => {
   const ordered = visits
     .filter((visit) => visit.placeId !== null)
     .toSorted(
@@ -72,27 +141,24 @@ export const buildJourney = (
         (a.sort ?? Number.MAX_SAFE_INTEGER) -
         (b.sort ?? Number.MAX_SAFE_INTEGER)
     );
-  const byPlace = new Map<string, MapStop>();
-  const path: [number, number][] = [];
+  const byPlace = new Map<string, MapStop<Visit>>();
   let unplaced = 0;
-  let previous: string | null = null;
+  const steps: JourneyStep<Visit>[] = [];
   for (const visit of ordered) {
-    const placeId = visit.placeId ?? "";
-    const coordinates = coordinatesOf(snapshot, placeId);
-    if (!coordinates) {
+    const spot = spotOf(snapshot, visit.placeId);
+    if (!spot) {
       unplaced += 1;
       continue;
     }
-    let stop = byPlace.get(placeId);
+    let stop = byPlace.get(spot.placeId);
     if (!stop) {
-      stop = { ...coordinates, number: byPlace.size + 1, placeId, visits: [] };
-      byPlace.set(placeId, stop);
+      stop = { ...spot, number: byPlace.size + 1, visits: [] };
+      byPlace.set(spot.placeId, stop);
     }
     stop.visits.push(visit);
-    if (visit.sort !== null && previous !== placeId) {
-      path.push([stop.lng, stop.lat]);
-      previous = placeId;
+    if (visit.sort !== null) {
+      steps.push({ stop, visit });
     }
   }
-  return { path, stops: [...byPlace.values()], unplaced };
+  return { steps, stops: [...byPlace.values()], unplaced };
 };

@@ -373,7 +373,7 @@ e2e("a new person is added as a child by typing a name", async (app) => {
 
   await app.reopen();
   await expect(linkStarting(children(page), "Ernst Lindner")).toBeVisible();
-  await openRoute(app, "/persons", t("registers:persons.title"));
+  await openRoute(app, "/family/list", t("shell:nav.family"));
   await expect(
     status(page, t("common:count.persons", { count: 54 }))
   ).toBeVisible();
@@ -491,7 +491,7 @@ e2e("a citation is detached from a family again", async (app) => {
 
 e2e(
   "a new family is created from two existing persons",
-  { route: "/families" },
+  { route: "/family/list?group=families" },
   async (app) => {
     const { page } = app;
     await button(page, t("families:new.action")).click();
@@ -505,7 +505,7 @@ e2e(
     await expect(pageTitle(page, "Sabine Wolf ∞ Michael Sommer")).toBeVisible();
     await app.reopen();
     await expect(pageTitle(page, "Sabine Wolf ∞ Michael Sommer")).toBeVisible();
-    await app.goto("/families");
+    await app.goto("/family/list?group=families");
     await expect(
       status(page, t("common:count.families", { count: 21 }))
     ).toBeVisible();
@@ -517,7 +517,7 @@ e2e("a family is deleted and its members stay", async (app) => {
   await askToDelete(page);
   const asked = question(page, t("families:detail.delete.title"));
   await button(asked, t("common:actions.delete")).click();
-  await expect(pageTitle(page, t("families:title"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
 
   await app.goto(familyRoute(app));
   await expect(pageTitle(page, t("registers:record.missing"))).toBeVisible();
@@ -527,7 +527,11 @@ e2e("a family is deleted and its members stay", async (app) => {
 });
 
 e2e("the family register finds a family by a note on it", async (app) => {
-  const page = await openRoute(app, "/families", t("families:title"));
+  const page = await openRoute(
+    app,
+    "/family/list?group=families",
+    t("shell:nav.family")
+  );
   await byRole(page, "searchbox", t("families:register.search")).fill(
     "Cousine"
   );

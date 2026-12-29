@@ -320,6 +320,7 @@ export default {
     mapLabel: "Lieux de vie\u00A0: {{name}}",
     noCoordinates:
       "Ces lieux n’ont pas encore de coordonnées. Vous pouvez les saisir sur la page de chaque lieu.",
+    play: "Voir le parcours",
     title: "Lieux de vie",
   },
   ties: {

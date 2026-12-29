@@ -54,6 +54,13 @@ export default {
   },
   map: {
     failed: "Impossible de charger la carte.",
+    journey: {
+      goOn: "Reprendre",
+      pause: "Mettre en pause",
+      summary_one: "{{count, number}} lieu",
+      summary_other:
+        "{{count, number}} lieux · {{km, number}} km à vol d’oiseau",
+    },
     off: "Les cartes sont désactivées dans les paramètres.",
     offline: "La carte a besoin d’une connexion internet.",
     unplaced_one: "{{count}} événement se situe dans un lieu sans coordonnées.",

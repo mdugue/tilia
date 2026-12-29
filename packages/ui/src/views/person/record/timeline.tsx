@@ -8,6 +8,7 @@ import {
 import type { EventType, FamilyType, LifeEvent } from "@urahn/core";
 import { TriangleAlertIcon } from "lucide-react";
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
 import { UNION_TYPES } from "../../../components/editors/event-draft";
 import { useGone } from "../../../components/record-field";
@@ -26,7 +27,14 @@ import { yearOfEvent } from "../../../lib/event-year";
 import { useLabels } from "../../../lib/labels";
 import { change } from "../../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../../state/app";
+import {
+  LifePath,
+  stopsByEvent,
+  useJourney,
+  usePlaceVisits,
+} from "../detail/life-path";
 import { DerivedRowView, EventRowView } from "../detail/timeline-row";
+import type { RowStop } from "../detail/timeline-row";
 import {
   addVitalEvent,
   diesBeforeBirth,
@@ -307,6 +315,7 @@ interface ReadListProps {
   rows: readonly TimelineRow[];
   openId: string | null;
   onToggle: (eventId: string) => void;
+  stopOf: (eventId: string) => RowStop | undefined;
 }
 
 const ReadList = ({
@@ -314,6 +323,7 @@ const ReadList = ({
   rows,
   openId,
   onToggle,
+  stopOf,
   undated,
 }: ReadListProps) => {
   const years = yearsOnce(rows.map((row) => yearOfEvent(row.event)));
@@ -326,6 +336,7 @@ const ReadList = ({
             onToggle={onToggle}
             open={openId === row.event.id}
             row={row}
+            stop={stopOf(row.event.id)}
             year={years[index] ?? null}
           />
         ) : (
@@ -334,6 +345,63 @@ const ReadList = ({
       )}
     </TimelineList>
   );
+};
+
+/**
+ * A life to read: its rows, and where the page is wide enough the map
+ * beside them, which stays in sight while the rows go by.
+ */
+const LifeColumns = ({
+  map,
+  children,
+}: {
+  map: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className="life-columns" data-map={map ? "" : undefined}>
+    <Timeline>{children}</Timeline>
+    {map ? <div className="life-map">{map}</div> : null}
+  </div>
+);
+
+/**
+ * The map and the timeline of one life point at each other: a row marks its
+ * place, a place its rows, and the journey the row it has come to.
+ */
+const useLifeMap = (personId: string) => {
+  const visits = usePlaceVisits(personId);
+  const journey = useJourney(visits);
+  const stops = useMemo(() => stopsByEvent(journey), [journey]);
+  /** The place pressed on the map; it stays until it is pressed again. */
+  const [chosen, setChosen] = useState<string | null>(null);
+  /** The place of the row the pointer is on. */
+  const [pointed, setPointed] = useState<string | null>(null);
+  /** The event the traveller has come to. */
+  const [visited, setVisited] = useState<string | null>(null);
+  const isNumbered = journey.stops.length > 1;
+  const stopOf = (eventId: string): RowStop | undefined => {
+    const stop = stops.get(eventId);
+    return stop
+      ? {
+          isMarked: visited ? visited === eventId : chosen === stop.placeId,
+          number: isNumbered ? stop.number : undefined,
+          onPoint: (here) => {
+            setPointed(here ? stop.placeId : null);
+          },
+        }
+      : undefined;
+  };
+  const map =
+    visits.length > 0 ? (
+      <LifePath
+        journey={journey}
+        marked={pointed ?? chosen}
+        onMark={setChosen}
+        onVisit={setVisited}
+        personId={personId}
+      />
+    ) : null;
+  return { map, stopOf };
 };
 
 interface PersonTimelineProps extends DraftProps {
@@ -393,6 +461,7 @@ export const PersonTimeline = ({
   const toggle = (eventId: string) => {
     setOpenId((current) => (current === eventId ? null : eventId));
   };
+  const { map, stopOf } = useLifeMap(personId);
   const title = t("timeline.title");
   const undatedMark = {
     hint: t("timeline.undated"),
@@ -409,12 +478,13 @@ export const PersonTimeline = ({
             {t("timeline.empty")}
           </p>
         ) : (
-          <Timeline>
+          <LifeColumns map={map}>
             {timeline.dated.length > 0 ? (
               <ReadList
                 label={title}
                 onToggle={toggle}
                 openId={openId}
+                stopOf={stopOf}
                 rows={timeline.dated}
               />
             ) : null}
@@ -423,11 +493,12 @@ export const PersonTimeline = ({
                 label={t("timeline.undated")}
                 onToggle={toggle}
                 openId={openId}
+                stopOf={stopOf}
                 rows={timeline.undated}
                 undated={undatedMark}
               />
             ) : null}
-          </Timeline>
+          </LifeColumns>
         )}
       </RecordSection>
     );
@@ -581,6 +652,7 @@ export const PersonTimeline = ({
           ) : null}
         </div>
       </Timeline>
+      {map}
     </RecordSection>
   );
 };

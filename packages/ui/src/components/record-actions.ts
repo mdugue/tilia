@@ -12,7 +12,7 @@ import { confirm } from "../lib/confirm";
 import { run, storesNow } from "../lib/run";
 import { announceDeleted } from "../lib/undo-keys";
 import { mutate, useApp } from "../state/app";
-import { currentRoute, navigate } from "../state/router";
+import { currentRoute, navigate, registerRoute } from "../state/router";
 import type { Route } from "../state/router";
 import { mediaTitleOf } from "../views/media/thumb";
 import { openMergeWith } from "../views/sanity/duplicates/open";
@@ -177,7 +177,9 @@ const afterDelete = (kind: RecordKind, id: string): Route => {
     kind === "place"
       ? useApp.getState().snapshot?.places.get(id)?.parentId
       : null;
-  return parentId ? { id: parentId, view: "places" } : { view: VIEW_OF[kind] };
+  return parentId
+    ? { id: parentId, view: "places" }
+    : registerRoute(VIEW_OF[kind]);
 };
 
 /**

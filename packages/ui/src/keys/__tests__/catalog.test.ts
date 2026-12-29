@@ -16,14 +16,13 @@ import type { CommandGroup, CommandId } from "../catalog";
 /**
  * Groups whose keys can be live at the same moment. A record's page and
  * an edit page never are (Escape means "back to the list" on one and
- * "cancel" on the other), nor are a list and the tree; everything shares
- * the moment with "app" and "go".
+ * "cancel" on the other). The lenses share the moment with a list, which is
+ * one of them; everything shares it with "app" and "go".
  */
 const TOGETHER: readonly (readonly CommandGroup[])[] = [
   ["app", "go", "record"],
   ["app", "go", "edit"],
-  ["app", "go", "list"],
-  ["app", "go", "tree"],
+  ["app", "go", "tree", "list"],
 ];
 
 /**

@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test";
 
-import { PHONE } from "./harness/app";
+import { PHONE, routeOf } from "./harness/app";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import { DEMO_PERSONS } from "./harness/fixtures";
@@ -19,6 +19,7 @@ import {
 } from "./harness/query";
 import {
   choose,
+  chooseTreeForm,
   openEditPage,
   openRoute,
   pickPerson,
@@ -32,9 +33,12 @@ import { t } from "./harness/text";
 // request to another host, so "the title shows" covers more than it says.
 const VIEWS = [
   ["/overview", "shell:nav.overview"],
-  ["/tree", "shell:nav.tree"],
-  ["/persons", "shell:nav.persons"],
-  ["/families", "shell:nav.families"],
+  ["/family", "shell:nav.family"],
+  ["/family/list", "shell:nav.family"],
+  ["/family/list?group=families", "shell:nav.family"],
+  ["/family/map", "shell:nav.family"],
+  ["/family/time", "shell:nav.family"],
+  ["/family/graph?all=1", "shell:nav.family"],
   ["/places", "shell:nav.places"],
   ["/sources", "shell:nav.sources"],
   ["/media", "shell:nav.media"],
@@ -101,7 +105,7 @@ e2e("a profile leads to the person's tree", async (app) => {
     "Johann Gottlieb Lindner"
   );
   await button(page, t("persons:detail.showInTree")).click();
-  await expect(pageTitle(page, t("shell:nav.tree"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
 });
 
 e2e("a profile leads to the family of the parents", async (app) => {
@@ -124,8 +128,8 @@ e2e("a profile leads to the family of the parents", async (app) => {
 e2e("a person is edited on a phone", { viewport: PHONE }, async (app) => {
   const { page } = app;
   await button(page, t("shell:sidebar.open")).click();
-  await byRole(page, "link", t("shell:nav.persons")).click();
-  await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
+  await byRole(page, "link", t("shell:nav.family")).click();
+  await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
 
   await openEditPage(
     app,
@@ -142,24 +146,27 @@ e2e("a person is edited on a phone", { viewport: PHONE }, async (app) => {
 });
 
 e2e(
-  "a phone picks the kind of tree from a menu",
+  "a phone changes the lens with one tap, and a fan asks whom it is about",
   { viewport: PHONE },
   async (app) => {
     const { page } = app;
-    await openRoute(app, "/tree", t("shell:nav.tree"));
-    const mode = (name: string) =>
-      button(page, `${t("shell:tree.mode")}: ${t(`shell:tree.modes.${name}`)}`);
-    await mode("graph").click();
-    await byRole(page, "menuitemradio", t("shell:tree.modes.fan")).click();
-    await expect(mode("fan")).toBeVisible();
+    await openRoute(app, "/family", t("shell:nav.family"));
+    const time = byRole(page, "radio", t("shell:tree.modes.time"));
+    await time.click();
+    await expect(time).toBeChecked();
+    await expect.poll(() => routeOf(page)).toBe("/family/time");
+    await byRole(page, "radio", t("shell:tree.modes.graph")).click();
+    await chooseTreeForm(page, "fan");
+    await expect(byRole(page, "heading", t("shell:tree.choose"))).toBeVisible();
+    await expect.poll(() => routeOf(page)).toBe("/family/fan");
   }
 );
 
 e2e("a link to a fan chart shows the generations it names", async (app) => {
   const page = await openRoute(
     app,
-    `/tree/fan/${app.demo.personId("Sabine Wolf")}?generations=7`,
-    t("shell:nav.tree")
+    `/family/fan/${app.demo.personId("Sabine Wolf")}?generations=7`,
+    t("shell:nav.family")
   );
   await button(page, t("graph:toolbar.options")).click();
   const generations = combobox(page, t("fan:generations.label"));
@@ -241,8 +248,8 @@ e2e("the circle of a person is a kind of tree", async (app) => {
   const name = "Johann Gottlieb Lindner";
   await openRoute(
     app,
-    `/tree/graph/${app.demo.personId(name)}`,
-    t("shell:nav.tree")
+    `/family/graph/${app.demo.personId(name)}`,
+    t("shell:nav.family")
   );
   // In the graph, "Umfeld" puts dots under the cards of whoever has one.
   await button(page, t("graph:toolbar.options")).click();
@@ -256,7 +263,7 @@ e2e("the circle of a person is a kind of tree", async (app) => {
     page.getByText(t("graph:circle.size", { count: 3 })).first()
   ).toBeAttached();
 
-  await byRole(page, "radio", t("shell:tree.modes.circle")).click();
+  await chooseTreeForm(page, "circle");
   const circle = byRole(page, "group", t("graph:circle.label", { name }));
   await expect(circle).toBeVisible();
   // The neighbour of the marriage entry has no person yet: a name only.
@@ -285,8 +292,8 @@ e2e(
     const name = "Johann Gottlieb Lindner";
     await openRoute(
       app,
-      `/tree/circle/${app.demo.personId(name)}`,
-      t("shell:nav.tree")
+      `/family/circle/${app.demo.personId(name)}`,
+      t("shell:nav.family")
     );
     await byRoleStarting(page, "button", t("graph:panel.title")).click();
     await expect(dialog(page, t("graph:panel.title"))).toBeVisible();
@@ -321,7 +328,7 @@ e2e("a name on the figures page shows its bearers", async (app) => {
   const row = (await first.textContent()) ?? "";
   const count = Number(row.slice(name.length));
   await link.click();
-  await expect(pageTitle(page, t("registers:persons.title"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
   await expect(
     page
       .getByText(
@@ -333,7 +340,7 @@ e2e("a name on the figures page shows its bearers", async (app) => {
 });
 
 e2e("find in page reaches persons the register has not drawn", async (app) => {
-  const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
   // A person far down the register stands in for the browser's find in
   // page, though no row of theirs is drawn yet.
   const standIn = page
@@ -412,7 +419,7 @@ e2e("the tab names the page and its record", async (app) => {
 const REGISTER_ROWS: readonly {
   name: string;
   route: string;
-  title: "places:title" | "shell:nav.families" | "shell:nav.persons";
+  title: "places:title" | "shell:nav.family";
   record: (app: App) => string;
   row: (page: App["page"]) => Locator;
 }[] = [
@@ -420,19 +427,19 @@ const REGISTER_ROWS: readonly {
     name: "a person",
     record: ({ demo }) =>
       `#/person/${demo.personId("Friedrich Wilhelm Brandt")}`,
-    route: "/persons",
+    route: "/family/list",
     row: (page) =>
       page.getByRole("row").filter({ hasText: "Brandt, Friedrich Wilhelm" }),
-    title: "shell:nav.persons",
+    title: "shell:nav.family",
   },
   {
     name: "a family",
     record: ({ demo }) =>
       `#/families/${demo.familyId("Friedrich Wilhelm Brandt", "Elsa Marie Lindner")}`,
-    route: "/families",
+    route: "/family/list?group=families",
     row: (page) =>
       page.getByRole("row").filter({ hasText: "Brandt, Friedrich Wilhelm" }),
-    title: "shell:nav.families",
+    title: "shell:nav.family",
   },
   {
     name: "a place in the tree",
@@ -471,7 +478,7 @@ for (const { name, record, route, row, title } of REGISTER_ROWS) {
 }
 
 e2e("only a link offers a new tab in the context menu", async (app) => {
-  const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
   const newTab = menuItem(page, t("common:actions.newTab"));
   // The keyboard opens the menu on the row, which holds its links.
   await page
@@ -486,8 +493,8 @@ e2e("only a link offers a new tab in the context menu", async (app) => {
   const name = "Friedrich Wilhelm Brandt";
   await openRoute(
     app,
-    `/tree/graph/${app.demo.personId(name)}`,
-    t("shell:nav.tree")
+    `/family/graph/${app.demo.personId(name)}`,
+    t("shell:nav.family")
   );
   await byRole(page, "group", t("graph:canvas.label", { name })).dispatchEvent(
     "contextmenu"
@@ -500,10 +507,11 @@ e2e(
   "a row of the persons on a phone is a link",
   { viewport: PHONE },
   async (app) => {
-    const page = await openRoute(app, "/persons", t("shell:nav.persons"));
-    await byRole(page, "searchbox", t("registers:persons.search")).fill(
-      "Sabine Wolf"
-    );
+    const page = await openRoute(app, "/family/list", t("shell:nav.family"));
+    await button(page, t("registers:persons.search")).click();
+    const search = byRole(page, "searchbox", t("registers:persons.search"));
+    await expect(search).toBeFocused();
+    await search.fill("Sabine Wolf");
     const row = linkStarting(
       byRole(page, "list", t("shell:nav.persons")),
       "Wolf, Sabine"

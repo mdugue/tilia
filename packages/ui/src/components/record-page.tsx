@@ -24,6 +24,7 @@ import {
   goUp,
   navigate,
   recordRoute,
+  registerRoute,
   useRoute,
 } from "../state/router";
 import type { ListSection, RecordSectionName } from "../state/router";
@@ -71,7 +72,7 @@ export const SectionCrumb = ({ section }: { section: RecordSectionName }) => {
   const { t } = useTranslation();
   return (
     <Crumb
-      href={formatRoute({ view: section })}
+      href={formatRoute(registerRoute(section))}
       label={t(`${section}:title`)}
     />
   );

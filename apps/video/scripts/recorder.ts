@@ -57,8 +57,8 @@ const MS_PER_S = 1000;
 const SETTLE_MS = 600;
 const POINTER_START = { x: VIEWPORT.width * 0.9, y: VIEWPORT.height * 0.95 };
 
-/** The map in the tree's details column (`components/map/map-frame.tsx`). */
-const MAP_FRAME = "aside div.isolate.overflow-hidden.rounded-2xl";
+/** The map in the tree's life card (`components/map/map-stage.tsx`). */
+const MAP_FRAME = "aside [data-slot='map-stage']";
 const TILES = "https://tiles.openfreemap.org/styles/positron";
 
 /**
@@ -174,7 +174,7 @@ export interface Recording {
    * puts them, as a download, instead of opening a dialog no one sees.
    */
   downloads?: boolean;
-  /** The address inside the app the recording starts on, e.g. `/tree`. */
+  /** The address inside the app the recording starts on, e.g. `/family`. */
   route?: string;
   /** What the recording waits for before its first frame. */
   ready: (session: Session) => Promise<void>;

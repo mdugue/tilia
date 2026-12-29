@@ -53,6 +53,12 @@ export default {
   },
   map: {
     failed: "Die Karte ließ sich nicht laden.",
+    journey: {
+      goOn: "Weiter abspielen",
+      pause: "Anhalten",
+      summary_one: "{{count, number}} Ort",
+      summary_other: "{{count, number}} Orte · {{km, number}} km Luftlinie",
+    },
     off: "Karten sind in den Einstellungen ausgeschaltet.",
     offline: "Die Karte braucht eine Internetverbindung.",
     unplaced_one: "{{count}} Ereignis liegt an einem Ort ohne Koordinaten.",

@@ -33,6 +33,7 @@ import { familyOrder } from "./register";
 import { buildFamilyStory } from "./story";
 import type { FamilyStory } from "./story";
 import { UnionFrame } from "./union-frame";
+import { FamilyWays } from "./ways";
 
 /** What one would otherwise work out in one's head, when the dates allow it. */
 const useFigures = (story: FamilyStory): Figure[] => {
@@ -271,6 +272,9 @@ export const FamilyRecord = ({ familyId, editing }: FamilyRecordProps) => {
       )}
       <FamilyChildren familyId={familyId} />
       <FamilyTime edits={eventEdits} familyId={familyId} story={story} />
+      {editing ? null : (
+        <FamilyWays familyId={familyId} partnerIds={story.partnerIds} />
+      )}
       <Parents story={story} />
       <OtherUnions familyId={familyId} story={story} />
       <RecordMedia target={target} />

@@ -14,6 +14,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import { EmptyPicture } from "../../components/empty-picture";
 import { FoundText } from "../../components/found-text";
 import { Highlight, SearchHighlight } from "../../components/highlight";
 import {
@@ -183,9 +184,7 @@ export const Gallery = ({
     body = (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia>
-            <ImagesIcon />
-          </EmptyMedia>
+          <EmptyPicture motif="media" />
           <EmptyTitle>{t("empty.title")}</EmptyTitle>
           <EmptyDescription>{t("empty.description")}</EmptyDescription>
         </EmptyHeader>

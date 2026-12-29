@@ -28,6 +28,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import { EmptyPicture } from "../../components/empty-picture";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
 import {
   updateRegisterFilter,
@@ -591,9 +592,13 @@ export const PlaceList = ({
   let body = (
     <Empty>
       <EmptyHeader>
-        <EmptyMedia>
-          <MapPinIcon />
-        </EmptyMedia>
+        {narrowed ? (
+          <EmptyMedia>
+            <MapPinIcon />
+          </EmptyMedia>
+        ) : (
+          <EmptyPicture motif="places" />
+        )}
         <EmptyTitle>
           {narrowed ? t("noMatch.title") : t("empty.title")}
         </EmptyTitle>

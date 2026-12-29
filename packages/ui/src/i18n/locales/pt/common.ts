@@ -53,6 +53,13 @@ export default {
   },
   map: {
     failed: "Não foi possível carregar o mapa.",
+    journey: {
+      goOn: "Continuar",
+      pause: "Pausar",
+      summary_one: "{{count, number}} lugar",
+      summary_other:
+        "{{count, number}} lugares · {{km, number}} km em linha reta",
+    },
     off: "Os mapas estão desativados nas configurações.",
     offline: "O mapa precisa de conexão com a internet.",
     unplaced_one: "{{count}} evento está em um lugar sem coordenadas.",

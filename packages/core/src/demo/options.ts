@@ -1,3 +1,4 @@
+import type { Locale } from "../locale";
 import type { MediaDerivativeAdapter, MediaStoreAdapter } from "../ports";
 
 export const PORTRAIT_AGE_GROUPS = ["child", "adult", "senior"] as const;
@@ -41,6 +42,11 @@ export interface DemoOptions {
    * picture fits, the portraits are generated drawings.
    */
   portraits?: PortraitProvider;
+  /**
+   * Language of the free texts (occupations, roles, notes, picture titles).
+   * German, the source language, when left out; see `texts.ts`.
+   */
+  locale?: Locale;
   /** Called with 0..1 while generating/writing, for a progress bar. */
   onProgress?: (fraction: number, phase: string) => void;
 }

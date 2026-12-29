@@ -43,6 +43,7 @@ import { PlaceEvents } from "./place-events";
 import { PlaceLookup } from "./place-lookup";
 import type { Taken } from "./place-lookup";
 import { PlaceMap } from "./place-map";
+import { PlaceMovesSection } from "./place-moves";
 import { nameFieldsOf, nameRows, PlaceNames } from "./place-names";
 import type { NameFields } from "./place-names";
 import { foundPositionText, parsePosition, positionOf } from "./position";
@@ -363,6 +364,7 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
       ) : null}
       <Details draft={draft} patch={patch} saved={saved} />
       <PlaceNames edits={nameEdits} placeId={place.id} />
+      {editing ? null : <PlaceMovesSection place={place} />}
       <PlaceEvents placeId={place.id} />
       <Within placeId={place.id} />
       <RecordMedia target={target} />

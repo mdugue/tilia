@@ -11,8 +11,6 @@ import { motionTokens } from "../../lib/css-token";
  * the same for all of them.
  */
 
-/** How long the glide takes: `--urahn-glide`. */
-const glideMs = (): number => motionTokens().glide;
 /**
  * What leaves fades for this long before the rest moves: `--urahn-quick`,
  * as long as the fade of `[data-figure="leaving"]` in styles.css.
@@ -181,35 +179,4 @@ export const useStaged = <Value, Gone>(
   }, [leaving, none, target]);
 
   return { leaving, shown };
-};
-
-/**
- * Runs one glide: `show` draws the moment `progress` (eased, 0 to 1) at
- * `time` (0 to 1) of the way, frame by frame, and `arrive` ends it;
- * `duration` is for a second beat that is longer than the usual glide.
- * Returns how to break it off where it is.
- */
-export const glide = (
-  show: (progress: number, time: number) => void,
-  arrive: () => void,
-  duration = glideMs()
-): (() => void) => {
-  const start = performance.now();
-  const ease = motionTokens().moveAt;
-  let frame = 0;
-  const step = (now: number): void => {
-    // A frame can carry a time from before the start.
-    const time = Math.min(1, Math.max(0, now - start) / duration);
-    if (time < 1) {
-      show(ease(time), time);
-      frame = requestAnimationFrame(step);
-    } else {
-      arrive();
-    }
-  };
-  show(0, 0);
-  frame = requestAnimationFrame(step);
-  return () => {
-    cancelAnimationFrame(frame);
-  };
 };

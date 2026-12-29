@@ -129,5 +129,11 @@ export default {
       yearsIn_one: "após {{count}} ano",
       yearsIn_other: "após {{count}} anos",
     },
+    ways: {
+      birth: "Nascimento de {{name}}",
+      label: "Os caminhos de {{names}}",
+      play: "Ver os dois caminhos",
+      title: "Dois caminhos que se encontram",
+    },
   },
 } as const;

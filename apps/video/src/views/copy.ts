@@ -44,12 +44,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "The tree shows parents, partners and children.",
       },
     },
-    subline: "tree, fan chart and pedigree",
     thumb: {
       lines: ["Tree, fan", "& pedigree"],
       tag: "Three views, one click",
     },
-    title: "Three views of your family",
   },
   de: {
     chips: ["Baum", "Fächer", "Ahnentafel"],
@@ -90,12 +88,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Der Baum zeigt Eltern, Partner und Kinder.",
       },
     },
-    subline: "Baum, Fächer und Ahnentafel",
     thumb: {
       lines: ["Baum, Fächer", "& Ahnentafel"],
       tag: "Drei Ansichten, ein Klick",
     },
-    title: "Drei Ansichten deiner Familie",
   },
   es: {
     chips: ["Árbol", "Abanico", "Ascendencia"],
@@ -136,12 +132,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "El árbol muestra padres, parejas e hijos.",
       },
     },
-    subline: "árbol, abanico y ascendencia",
     thumb: {
       lines: ["Árbol, abanico", "y ascendencia"],
       tag: "Tres vistas, un clic",
     },
-    title: "Tres vistas de tu familia",
   },
   fr: {
     chips: ["Arbre", "Éventail", "Ascendance"],
@@ -182,12 +176,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "L’arbre montre les parents, les conjoints et les enfants.",
       },
     },
-    subline: "arbre, éventail et ascendance",
     thumb: {
       lines: ["Arbre, éventail", "et ascendance"],
       tag: "Trois vues, un clic",
     },
-    title: "Trois vues de votre famille",
   },
   pt: {
     chips: ["Árvore", "Leque", "Ascendência"],
@@ -228,11 +220,9 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "A árvore mostra pais, cônjuges e filhos.",
       },
     },
-    subline: "árvore, leque e ascendência",
     thumb: {
       lines: ["Árvore, leque", "e ascendência"],
       tag: "Três visões, um clique",
     },
-    title: "Três visões da sua família",
   },
 };

@@ -19,7 +19,7 @@ export const prepareGraph = async (
   focusId: string
 ): Promise<void> => {
   const route = currentRoute();
-  const here = route.view === "tree" ? route : null;
+  const here = route.view === "family" ? route : null;
   const stored = useGraphView.getState();
   const look = {
     expanded: here?.open ? new Set(here.open) : undefined,

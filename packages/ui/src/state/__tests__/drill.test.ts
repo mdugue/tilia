@@ -13,19 +13,19 @@ const FIGURE = {
   field: "sex",
   from: "#/numbers",
   slot: "Frauen",
-  to: "#/persons",
+  to: "#/family/list",
 };
 
 describe("drillKind", () => {
   it("opens towards the register and closes on the way back", () => {
     setDrill(FIGURE);
-    expect(drillKind("#/numbers", "#/persons")).toBe("drill-open");
-    expect(drillKind("#/persons", "#/numbers")).toBe("drill-close");
+    expect(drillKind("#/numbers", "#/family/list")).toBe("drill-open");
+    expect(drillKind("#/family/list", "#/numbers")).toBe("drill-close");
   });
 
   it("is deeper and back up, whatever the sections", () => {
     const numbers = { view: "numbers" } as const;
-    const persons = { view: "persons" } as const;
+    const persons = { mode: "list", view: "family" } as const;
     expect(navigationKind(numbers, persons, false, "drill-open")).toBe(
       "nav-forward"
     );
@@ -36,8 +36,8 @@ describe("drillKind", () => {
 
   it("is forgotten on any other way away from either page", () => {
     setDrill(FIGURE);
-    expect(drillKind("#/persons", "#/families")).toBeNull();
-    leaveDrill("#/persons");
+    expect(drillKind("#/family/list", "#/places")).toBeNull();
+    leaveDrill("#/family/list");
     expect(useDrill.getState().mark).toBeNull();
   });
 
@@ -49,10 +49,10 @@ describe("drillKind", () => {
 
   it("leads back once, then is plain navigation again", () => {
     setDrill(FIGURE);
-    expect(drillKind("#/persons", "#/numbers")).toBe("drill-close");
+    expect(drillKind("#/family/list", "#/numbers")).toBe("drill-close");
     spendDrill();
     expect(useDrill.getState().mark?.slot).toBe("Frauen");
-    expect(drillKind("#/numbers", "#/persons")).toBeNull();
+    expect(drillKind("#/numbers", "#/family/list")).toBeNull();
     leaveDrill("#/numbers");
     expect(useDrill.getState().mark).toBeNull();
   });

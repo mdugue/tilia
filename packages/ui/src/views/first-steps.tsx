@@ -125,7 +125,7 @@ export const useFirstSteps = (): FirstStepsModel | null => {
       { act: openNewPerson, done: startId !== null, id: "person" },
       {
         act: person((id) => {
-          navigate({ edit: true, id, mode: "graph", view: "tree" });
+          navigate({ edit: true, id, mode: "graph", view: "family" });
         }),
         done: startId !== null && hasGrandparent(snapshot, startId),
         id: "ancestors",

@@ -117,6 +117,12 @@ export default {
   tree: {
     label: "Tous les lieux",
   },
+  moves: {
+    from: "Venus de",
+    label: "D’où l’on est venu à {{place}} et où l’on est parti",
+    title: "D’où et vers où",
+    to: "Partis pour",
+  },
   page: {
     withinNote:
       "Ce qui se trouve dans ce lieu se définit sur la page de chacun de ces lieux.",

@@ -47,9 +47,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Nine generations apart, and related in two ways.",
       },
     },
-    subline: "in two clicks",
     thumb: { lines: ["How are we", "related?"], tag: "Find out in two clicks" },
-    title: "Kinship",
   },
   de: {
     chips: ["Cousin 2. Grades", "Großonkel", "Schwager"],
@@ -93,12 +91,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Neun Generationen dazwischen, und sogar auf zwei Wegen verwandt.",
       },
     },
-    subline: "mit zwei Klicks",
     thumb: {
       lines: ["Wie sind wir", "verwandt?"],
       tag: "Mit zwei Klicks",
     },
-    title: "Verwandtschaft",
   },
   es: {
     chips: ["Primo segundo", "Tío abuelo", "Cuñado"],
@@ -142,12 +138,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Nueve generaciones de distancia, y emparentados por dos caminos.",
       },
     },
-    subline: "en dos clics",
     thumb: {
       lines: ["¿Qué parentesco", "tenemos?"],
       tag: "Descúbrelo en dos clics",
     },
-    title: "Parentesco",
   },
   fr: {
     chips: ["Cousin issu de germain", "Grand-oncle", "Beau-frère"],
@@ -191,12 +185,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Neuf générations d’écart, et apparentés de deux façons.",
       },
     },
-    subline: "en deux clics",
     thumb: {
       lines: ["Quel lien", "de parenté ?"],
       tag: "En deux clics",
     },
-    title: "Parenté",
   },
   pt: {
     chips: ["Primo de segundo grau", "Tio-avô", "Cunhado"],
@@ -240,11 +232,9 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Nove gerações de distância, e parentes por dois caminhos.",
       },
     },
-    subline: "em dois cliques",
     thumb: {
       lines: ["Qual é o nosso", "parentesco?"],
       tag: "Descubra em dois cliques",
     },
-    title: "Parentesco",
   },
 };

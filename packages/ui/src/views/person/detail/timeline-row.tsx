@@ -132,6 +132,16 @@ const EventDetails = ({ row }: { row: EventRow }) => {
   );
 };
 
+/** The row's place on the map beside the timeline. */
+export interface RowStop {
+  /** Its number there; left out where there is only one place. */
+  number?: number;
+  /** The map points at this place, or the journey is at this event. */
+  isMarked: boolean;
+  /** The pointer or the keyboard comes to the row, and leaves it again. */
+  onPoint: (here: boolean) => void;
+}
+
 interface EventRowViewProps {
   row: EventRow;
   /** The year before the row; `null` where the row above carries it. */
@@ -140,6 +150,7 @@ interface EventRowViewProps {
   onToggle: (eventId: string) => void;
   /** Steps back: the event is changed on another page. */
   foreign?: boolean;
+  stop?: RowStop;
 }
 
 export const EventRowView = ({
@@ -148,6 +159,7 @@ export const EventRowView = ({
   open,
   onToggle,
   foreign = false,
+  stop,
 }: EventRowViewProps) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
@@ -158,6 +170,19 @@ export const EventRowView = ({
     <Collapsible
       className="timeline-row flex flex-col"
       data-foreign={foreign ? "" : undefined}
+      data-marked={stop?.isMarked ? "" : undefined}
+      onBlur={() => {
+        stop?.onPoint(false);
+      }}
+      onFocus={() => {
+        stop?.onPoint(true);
+      }}
+      onPointerEnter={() => {
+        stop?.onPoint(true);
+      }}
+      onPointerLeave={() => {
+        stop?.onPoint(false);
+      }}
       onOpenChange={() => {
         onToggle(event.id);
       }}
@@ -167,7 +192,7 @@ export const EventRowView = ({
       <CollapsibleTrigger
         className={`timeline-press ${TIMELINE_ROW} after:hidden`}
       >
-        <TimelineMark year={year} />
+        <TimelineMark stop={stop?.number} year={year} />
         <span className={TIMELINE_TEXT}>
           <span className="font-medium">{labels.event(event)}</span>
           {event.value ? <span>{event.value}</span> : null}

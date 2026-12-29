@@ -1,4 +1,3 @@
-import { openPerson, TREE_ROOT_SLOT } from "../../components/morph";
 import {
   PERSON_ATTRIBUTE,
   personCard,
@@ -6,6 +5,7 @@ import {
 } from "../../components/person-card";
 import { useCommand, useCommandHint } from "../../keys/commands";
 import { navigate } from "../../state/router";
+import { openRootPerson } from "./root";
 
 /** The person whose box or slot on the tree has focus. */
 const focusedPerson = (): { element: Element; id: string } | null => {
@@ -16,11 +16,11 @@ const focusedPerson = (): { element: Element; id: string } | null => {
 
 /**
  * The keys of every tree variant: Space shows or hides the preview of the
- * person in focus, P opens their profile (the root person's when nobody
+ * person in focus, P opens their profile (the chosen person's when nobody
  * has focus). The arrows, Enter, zoom and Home belong to the canvas; they
  * are named here for the overview.
  */
-export const TreeKeys = ({ rootId }: { rootId: string }) => {
+export const TreeKeys = ({ rootId }: { rootId: string | null }) => {
   useCommandHint("tree.move");
   useCommandHint("tree.root");
   useCommandHint("tree.zoomIn");
@@ -42,13 +42,17 @@ export const TreeKeys = ({ rootId }: { rootId: string }) => {
     },
     { when: () => focusedPerson() !== null }
   );
-  useCommand("tree.profile", () => {
-    const person = focusedPerson();
-    if (!person || person.id === rootId) {
-      openPerson(rootId, TREE_ROOT_SLOT);
-      return;
-    }
-    navigate({ id: person.id, view: "person" });
-  });
+  useCommand(
+    "tree.profile",
+    () => {
+      const id = focusedPerson()?.id ?? rootId;
+      if (id && id === rootId) {
+        openRootPerson(id);
+      } else if (id) {
+        navigate({ id, view: "person" });
+      }
+    },
+    { when: () => rootId !== null || focusedPerson() !== null }
+  );
   return null;
 };

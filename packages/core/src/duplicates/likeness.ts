@@ -1,3 +1,4 @@
+import { kilometres } from "../distance";
 import { targetKey } from "../snapshot/types";
 import type { Citation, Place, TreeSnapshot } from "../snapshot/types";
 import { norm } from "../tree-merge/keys";
@@ -5,23 +6,13 @@ import { saysOf } from "./fields";
 
 /** Two places further apart than this are two. */
 const MAX_DISTANCE_KM = 10;
-const EARTH_RADIUS_KM = 6371;
-const DEGREES = 180;
-
 type Position = Pick<Place, "lat" | "lng">;
-
-const radians = (degrees: number): number => (degrees * Math.PI) / DEGREES;
 
 const kilometresApart = (a: Position, b: Position): number => {
   if (a.lat === null || a.lng === null || b.lat === null || b.lng === null) {
     return 0;
   }
-  const north = Math.sin(radians(b.lat - a.lat) / 2);
-  const east = Math.sin(radians(b.lng - a.lng) / 2);
-  const chord =
-    north * north +
-    Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * east * east;
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(chord)));
+  return kilometres({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng });
 };
 
 /** Both are known and not the same; for texts made comparable before. */

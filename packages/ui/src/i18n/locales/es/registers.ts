@@ -79,10 +79,6 @@ export default {
       relatives: "Padres / pareja",
     },
     count: "{{shown, number}} de {{total, number}}",
-    empty: {
-      description: "Añade la primera persona o importa un archivo GEDCOM.",
-      title: "Aún no hay personas",
-    },
     fields: {
       birthDate: "Fecha de nacimiento conocida",
       birthPlace: "Lugar de nacimiento",
@@ -93,6 +89,7 @@ export default {
       hasPortrait: "Tiene retrato",
       hasSources: "Tiene citas",
       kin: "Parentesco",
+      line: "Línea directa",
       private: "Privada",
       recent: "Modificada en los últimos 30 días",
       sex: "Sexo",
@@ -104,6 +101,10 @@ export default {
       label: "También se escribe",
       use_one: "Buscar {{spelling}}, {{count}} persona",
       use_other: "Buscar {{spelling}}, {{count}} personas",
+    },
+    line: {
+      ancestors: "Antepasados",
+      descendants: "Descendientes",
     },
     kin: {
       blood: "Pariente",
@@ -118,6 +119,7 @@ export default {
     presets: {
       all: "Todas",
       circle: "Entorno",
+      line: "Línea directa",
       living: "Vivas",
       noBirthDate: "Sin fecha de nacimiento",
       noParents: "Sin padres",

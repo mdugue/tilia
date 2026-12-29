@@ -19,7 +19,7 @@ export const PHONE = { height: 844, width: 390 } as const;
 export interface AppOptions {
   /** Which demo family the project holds. Default: `lindner`. */
   fixture?: FixtureName;
-  /** Hash route to start on, e.g. `/persons`. Default: the overview. */
+  /** Hash route to start on, e.g. `/family/list`. Default: the overview. */
   route?: string;
   viewport?: { width: number; height: number };
   /**

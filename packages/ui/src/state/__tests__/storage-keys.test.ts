@@ -16,7 +16,7 @@ test("persisted names keep their old spelling", () => {
   expect(STORAGE_KEYS.errorReports).toBe("urahn.error-reports");
   expect(STORAGE_KEYS.characterKeys).toBe("urahn.character-keys");
   expect(previewFeatureKey("x")).toBe("tilia.preview.x");
-  expect(projectKey("focus", "p1")).toBe("tilia.focus.p1");
+  expect(projectKey("name", "p1")).toBe("tilia.name.p1");
   expect(figuresKey("p1", "de")).toBe("tilia.figures.p1.de");
 });
 
@@ -33,7 +33,6 @@ test("a deleted project takes every key of its own along", () => {
       "tilia.file-behind.p1",
       "tilia.filters.p1",
       "tilia.firstSteps.p1",
-      "tilia.focus.p1",
       "tilia.name.p1",
       "tilia.picked.p1",
       "tilia.posters.p1",

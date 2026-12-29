@@ -275,6 +275,8 @@ interface FilterBarProps<Row> {
   /** Whether there is anything to reset (filters or a search text). */
   canReset: boolean;
   onReset: () => void;
+  /** A field whose choice stands elsewhere in the toolbar: no chip here. */
+  shownElsewhere?: string;
 }
 
 /**
@@ -286,6 +288,7 @@ export const FilterBar = <Row,>({
   context,
   canReset,
   onReset,
+  shownElsewhere,
 }: FilterBarProps<Row>) => {
   const { t } = useTranslation("registers");
   const fields = useMemo(
@@ -297,7 +300,7 @@ export const FilterBar = <Row,>({
       <AddFilterMenu context={context} />
       {knownFilters(context.fields, context.filters).map((filter) => {
         const field = fields.get(filter.field);
-        return field ? (
+        return field && field.id !== shownElsewhere ? (
           // Where a figure that set this filter arrives (`markDrill`).
           <DrillTarget field={field.id} key={filter.field}>
             <FilterChip context={context} field={field} filter={filter} />

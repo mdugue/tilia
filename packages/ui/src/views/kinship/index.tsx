@@ -1,15 +1,15 @@
 import { Button } from "@ui-sdk/react/button";
 import { homePersonOf } from "@urahn/core";
-import { NetworkIcon, UsersIcon } from "lucide-react";
+import { NetworkIcon } from "lucide-react";
 import { useState } from "react";
 
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import { EmptyPicture } from "../../components/empty-picture";
 import { ActionLabel, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
@@ -51,9 +51,7 @@ export const KinshipView = () => {
       <Page title={t("title")}>
         <Empty>
           <EmptyHeader>
-            <EmptyMedia>
-              <UsersIcon />
-            </EmptyMedia>
+            <EmptyPicture motif="kinship" />
             <EmptyTitle>{t("empty.noPersons")}</EmptyTitle>
             <EmptyDescription>{t("empty.noPersonsHint")}</EmptyDescription>
           </EmptyHeader>

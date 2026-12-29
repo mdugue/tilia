@@ -75,6 +75,13 @@ export const shot = (
 export const versionHeroUrl = (version: string): string =>
   `/heroes/${version}.webp`;
 
+/**
+ * The same picture in the shape of a link preview, drawn by
+ * `scripts/og-images.ts`.
+ */
+export const versionShareUrl = (version: string): string =>
+  `/heroes/${version}-share.jpg`;
+
 /** The picture at the top of a version, the same in every language and scheme. */
 export const versionHero = (
   version: string,

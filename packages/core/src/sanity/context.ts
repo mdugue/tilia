@@ -1,4 +1,4 @@
-import { fromCanonical, fromJdn } from "../dates";
+import { fromCanonical, fromJdn, toJdn } from "../dates";
 import {
   isOpenAfter,
   isOpenBefore,
@@ -30,6 +30,21 @@ export const todayAsJdn = (): number => {
 export const yearOfJdn = (jdn: number): number => {
   const point = fromJdn(jdn);
   return point.bce ? 1 - point.year : point.year;
+};
+
+/**
+ * A day as a moment in years: 1848.5 is the middle of 1848. The whole part
+ * is the calendar's year, so the first of January never falls into the
+ * year before.
+ */
+export const momentOfJdn = (jdn: number): number => {
+  const year = yearOfJdn(jdn);
+  const { max, min } = toJdn(
+    year > 0
+      ? { calendar: "GREGORIAN", year }
+      : { bce: true, calendar: "GREGORIAN", year: 1 - year }
+  );
+  return year + (jdn - min) / (max - min + 1);
 };
 
 /**

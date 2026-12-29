@@ -92,11 +92,11 @@ export const useGraphView = create<GraphViewState>(() => ({
   unionOf: null,
 }));
 
-type TreeRoute = Extract<Route, { view: "tree" }>;
+type TreeRoute = Extract<Route, { view: "family" }>;
 
 const treeRoute = (): TreeRoute | null => {
   const route = currentRoute();
-  return route.view === "tree" ? route : null;
+  return route.view === "family" ? route : null;
 };
 
 /** What the tree shows: the address first, then the viewer's setting. */
@@ -107,7 +107,7 @@ interface GraphLook extends GraphSettings {
 
 export const useGraphLook = (): GraphLook => {
   const route = useRoute();
-  const look: TreeLook = route.view === "tree" ? route : {};
+  const look: TreeLook = route.view === "family" ? route : {};
   // Only the two switches: the store also changes with every pointed node.
   const storedPartners = useGraphView((state) => state.includePartners);
   const storedSiblings = useGraphView((state) => state.includeSiblings);
@@ -251,7 +251,7 @@ export const selectUnion = (unionId: string | null): void => {
 /** The picked union, as long as the tree is still the one it was picked on. */
 export const useSelectedUnion = (): string | null => {
   const route = useRoute();
-  const rootId = route.view === "tree" ? (route.id ?? null) : null;
+  const rootId = route.view === "family" ? (route.id ?? null) : null;
   return useGraphView((state) =>
     state.unionOf === rootId ? state.unionId : null
   );

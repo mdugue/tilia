@@ -17,8 +17,7 @@ import { FileTextIcon, PencilIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
-import { JourneyMap } from "../../components/map/journey-map";
-import { Morph, openPerson, TREE_PANEL_SLOT } from "../../components/morph";
+import { Morph, TREE_PANEL_SLOT } from "../../components/morph";
 import type { MorphAt } from "../../components/morph";
 import { Section } from "../../components/page";
 import { MediaTiles, personMedia } from "../../components/panels/media-gallery";
@@ -29,8 +28,12 @@ import { KeyTip } from "../../keys/key-tip";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { formatRoute, navigate } from "../../state/router";
-import { usePlaceVisits } from "../person/detail/places-section";
-import { treePlace, useTreeEditing, useTreeMode } from "./root";
+import {
+  LifePath,
+  useJourney,
+  usePlaceVisits,
+} from "../person/detail/life-path";
+import { openRootPerson, useTreeEditing } from "./root";
 
 /** Phone-sized touch targets; no effect from `md` upwards. */
 export const TOUCH = "max-md:min-h-11";
@@ -129,20 +132,14 @@ const Media = ({ personId }: { personId: string }) => {
 
 const Places = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
-  const labels = useLabels();
   const visits = usePlaceVisits(personId);
+  const journey = useJourney(visits);
   if (visits.length === 0) {
     return null;
   }
   return (
     <Section title={t("places.title")}>
-      <JourneyMap
-        className="h-44"
-        empty={t("places.noCoordinates")}
-        label={t("places.mapLabel", { name: labels.person(personId) })}
-        narrow
-        visits={visits}
-      />
+      <LifePath className="h-52" journey={journey} personId={personId} />
     </Section>
   );
 };
@@ -155,7 +152,6 @@ const Places = ({ personId }: { personId: string }) => {
 export const ProfileLink = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
   const editing = useTreeEditing();
-  const mode = useTreeMode();
   const labels = useLabels();
   if (editing) {
     // Whoever the tree is built around is edited on their profile; what
@@ -182,7 +178,7 @@ export const ProfileLink = ({ personId }: { personId: string }) => {
         className={TOUCH}
         data-variant="solid"
         onClick={() => {
-          openPerson(personId, treePlace(mode));
+          openRootPerson(personId);
         }}
       >
         <FileTextIcon aria-hidden="true" />

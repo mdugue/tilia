@@ -48,9 +48,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Öffne den Stammbaum.",
       },
     },
-    subline: "direkt im Stammbaum",
     thumb: { lines: ["Verwandte", "hinzufügen"], tag: "Direkt im Stammbaum" },
-    title: "Verwandte hinzufügen",
   },
   en: {
     chips: ["Parents", "Partners", "Children", "Siblings"],
@@ -95,9 +93,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Open the family tree.",
       },
     },
-    subline: "right in the family tree",
     thumb: { lines: ["Add", "relatives"], tag: "Right in the tree" },
-    title: "Add relatives",
   },
   es: {
     chips: ["Padres", "Parejas", "Hijos", "Hermanos"],
@@ -142,12 +138,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Abre el árbol.",
       },
     },
-    subline: "directamente en el árbol",
     thumb: {
       lines: ["Añadir", "familiares"],
       tag: "Directamente en el árbol",
     },
-    title: "Añadir familiares",
   },
   fr: {
     chips: ["Parents", "Conjoints", "Enfants", "Frères et sœurs"],
@@ -192,12 +186,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Ouvrez l’arbre.",
       },
     },
-    subline: "directement dans l’arbre",
     thumb: {
       lines: ["Ajouter", "des proches"],
       tag: "Directement dans l’arbre",
     },
-    title: "Ajouter des proches",
   },
   pt: {
     chips: ["Pais", "Cônjuges", "Filhos", "Irmãos"],
@@ -242,11 +234,9 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Abra a árvore.",
       },
     },
-    subline: "direto na árvore",
     thumb: {
       lines: ["Adicionar", "parentes"],
       tag: "Direto na árvore",
     },
-    title: "Adicionar parentes",
   },
 };

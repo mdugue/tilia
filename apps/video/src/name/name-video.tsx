@@ -10,10 +10,10 @@ import {
   useVideoConfig,
 } from "remotion";
 
-import { OPEN_GEDCOM } from "../open-gedcom";
 import { COLOR, DISPLAY, SANS } from "../parts/brand";
 import { progress, rise } from "../parts/motion";
 import { Opener } from "../parts/opener";
+import type { Flight } from "../parts/opener";
 import { Closing } from "../parts/scenes";
 import { Sound } from "../parts/sound";
 import { FPS } from "../parts/timing";
@@ -495,7 +495,14 @@ const Caption = () => {
 
 // ---- The whole video -------------------------------------------------------
 
-export const NAME_PICTURE = "openers/open-gedcom.en.jpg";
+/** Taken by `bun run opener`. */
+export const NAME_PICTURE = "openers/tree.en.jpg";
+/** From Sabine Wolf up her line into the past. */
+const NAME_FLIGHT: Flight = {
+  from: { x: 1080, y: 1240 },
+  to: { x: 1040, y: 900 },
+  turn: -10,
+};
 
 export const NameVideo = () => {
   const { fps } = useVideoConfig();
@@ -517,7 +524,7 @@ export const NameVideo = () => {
         SCENES.split,
         "Dark",
         <Opener
-          flight={OPEN_GEDCOM.opener}
+          flight={NAME_FLIGHT}
           picture={NAME_PICTURE}
           seconds={SCENES.split}
         >

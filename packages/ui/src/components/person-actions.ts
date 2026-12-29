@@ -13,7 +13,7 @@ import { i18n } from "../i18n";
 import { confirm } from "../lib/confirm";
 import { run, storesNow } from "../lib/run";
 import { setHomePerson, useApp } from "../state/app";
-import { currentRoute, navigate } from "../state/router";
+import { registerRoute, currentRoute, navigate } from "../state/router";
 import { showInTree } from "../views/tree/root";
 import type { MenuAction } from "./context-menu";
 import { mergeMenuAction, removed } from "./record-actions";
@@ -93,7 +93,7 @@ export const askDeletePerson = async (personId: string): Promise<void> => {
   // on any other page leaves that page, and an unsaved edit on it, alone.
   const route = currentRoute();
   if (done && route.view === "person" && route.id === personId) {
-    navigate({ view: "persons" }, { force: true, replace: true });
+    navigate(registerRoute("persons"), { force: true, replace: true });
   }
 };
 

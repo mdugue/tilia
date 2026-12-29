@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
-import { appearing, byData, glide, mixRoute, useStaged } from "../tree/glide";
+import { glide } from "../../lib/glide";
+import { appearing, byData, mixRoute, useStaged } from "../tree/glide";
 import type { Move } from "../tree/glide";
 import { isStill, leavingOf, mixShape, planChartMotion } from "./motion";
 import type { ChartMotion, Leaving } from "./motion";

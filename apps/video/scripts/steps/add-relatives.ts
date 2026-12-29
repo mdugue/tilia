@@ -1,6 +1,7 @@
 // "Add relatives": in the tree of the demo family, edit mode, a partner and
 // a child for Sabine Wolf, each typed as a new person, then Save.
 import type { Recording, Session } from "../recorder";
+import { openTreeOf } from "../tree";
 
 const ROOT_PERSON = "Sabine Wolf";
 const PARTNER = "Thomas Berger";
@@ -48,9 +49,9 @@ const addInSlot = async (
 export const ADD_RELATIVES: Recording = {
   demo: true,
   ready: async (session) => {
-    await treeOf(session).waitFor();
+    await openTreeOf(session, ROOT_PERSON);
   },
-  route: "/tree",
+  route: "/family",
   steps: async (session) => {
     const { click, mark, page, pause, stepAside, t } = session;
     await pause(2400);
@@ -83,7 +84,7 @@ export const ADD_RELATIVES: Recording = {
     );
     await stepAside("aside-save", QUIET_ON_TREE);
     await page
-      .getByRole("heading", { level: 1, name: t("shell:nav.tree") })
+      .getByRole("heading", { level: 1, name: t("shell:nav.family") })
       .waitFor();
     await mark("saved", treeOf(session));
     await pause(4600);
