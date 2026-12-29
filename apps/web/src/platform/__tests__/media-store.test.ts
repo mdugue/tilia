@@ -63,6 +63,19 @@ describe("media store of the browser", () => {
     expect([...files.keys()]).toEqual([]);
   });
 
+  test("a second write that fails leaves the stored file alone", async () => {
+    const { files, storeWith } = fakeStorage();
+    await storeWith().put(REF, BYTES);
+    const failing = storeWith(async () => {
+      await Promise.resolve();
+      throw new Error("QuotaExceededError");
+    });
+    expect(await rejectionOf(failing.put(REF, BYTES))).toBe(
+      "QuotaExceededError"
+    );
+    expect([...files.values()]).toEqual([BYTES]);
+  });
+
   test("an empty file of a closed tab counts as missing", async () => {
     const { files, storeWith } = fakeStorage();
     const store = storeWith();

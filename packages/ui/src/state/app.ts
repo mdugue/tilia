@@ -230,9 +230,20 @@ export const mayLeaveProject = async (): Promise<boolean> => {
 const leavePage = async (): Promise<void> => {
   const last = lastStep()?.states;
   const isGivenUp = last !== undefined && last === givenUp;
-  if (isDrafting() && !isGivenUp && !(await canLeavePage())) {
+  if (isDrafting() && !isGivenUp && !(await mayLeaveProject())) {
     throw new DraftUnsupportedError("Opening another project");
   }
+};
+
+/**
+ * The project before could be worked on until now. What its page stores on
+ * the way out goes to its file on the computer as well; the page is there
+ * while that is written, so it is asked again after it.
+ */
+const leaveProject = async (): Promise<void> => {
+  await leavePage();
+  await settleProject();
+  await leavePage();
 };
 
 const EXTENSION = /\.[^.]+$/u;
@@ -342,6 +353,19 @@ export const beforeProjectCloses = (
   };
 };
 
+/** Work in several steps on the open project, which stays open until its end. */
+const whileOpen = async <T>(work: () => Promise<T>): Promise<T> => {
+  const running = work();
+  const settled = beforeProjectCloses(async () => {
+    await Promise.allSettled([running]);
+  });
+  try {
+    return await running;
+  } finally {
+    settled();
+  }
+};
+
 const settleProject = async (): Promise<void> => {
   await Promise.all(
     [...closing].map(async (settle) => {
@@ -384,14 +408,18 @@ const nothingToPrepare: Prepare<null> = async () => await Promise.resolve(null);
 /** How the address follows a project that opens, see `enterTree`. */
 type Arrival = Parameters<typeof enterTree>[0];
 
-/** The projects open one after the other, never two at once. */
-let turn: Promise<unknown> = Promise.resolve();
-
-const inTurn = async <T>(work: () => Promise<T>): Promise<T> => {
-  const next = turn.then(work);
-  turn = next.catch(() => null);
-  return await next;
+/** Runs what it is given one after the other, never two at once. */
+const createQueue = () => {
+  let last: Promise<unknown> = Promise.resolve();
+  return async <T>(work: () => Promise<T>): Promise<T> => {
+    const next = last.then(work);
+    last = next.catch(() => null);
+    return await next;
+  };
 };
+
+/** The projects open one after the other. */
+const inTurn = createQueue();
 
 /** Shows a project that was just made or picked, once it is its turn. */
 const activate = async <T>(
@@ -456,17 +484,13 @@ const replaceProject = async <T>(
     const prepared = await prepare(store);
     // Only what is known of the project's files depends on it.
     await rememberTree(project.ref.id, project.db).catch(() => null);
-    if (previous) {
-      await settleProject();
-    }
     const [rows, designs, depths] = await whileBusy(
       "opening",
       async () =>
         await Promise.all([store.rows(), store.designs(), depthsOf(store)])
     );
     const snapshots = snapshotsOf(rows, null);
-    // The project before could be worked on until now.
-    await leavePage();
+    await leaveProject();
     const replaced = isUntouchedBlank(useApp.getState()) ? previous : null;
     openedAt = Date.now();
     nameTree(project.ref.id);
@@ -518,6 +542,10 @@ const tryOpen = async (
     await activateKept(ref, arrival);
     return null;
   } catch (error) {
+    if (error instanceof DraftUnsupportedError) {
+      // The page being edited stays, whichever project would be next.
+      throw error;
+    }
     return { failed: error };
   }
 };
@@ -528,7 +556,7 @@ const openBlankProject = async (): Promise<void> => {
     i18n.t("start:create.defaultName")
   );
   setBlank(project.ref.id);
-  await activate(project, nothingToPrepare, "instead");
+  await activateNew(project, nothingToPrepare, "instead");
 };
 
 /**
@@ -723,15 +751,16 @@ const requireGenealogyFile = (file: PickedFile): void => {
 };
 
 /**
- * Opens a project that was just made for a file or a demo family. If that
- * fails, the project goes again, so nothing half made is left behind.
+ * Opens a project that was just made. If that fails, the project goes
+ * again, so nothing half made is left behind.
  */
 const activateNew = async <T>(
   project: OpenProject,
-  prepare: Prepare<T>
+  prepare: Prepare<T>,
+  arrival?: Arrival
 ): Promise<T> => {
   try {
-    return await activate(project, prepare);
+    return await activate(project, prepare, arrival);
   } catch (error) {
     await dropProject(project.ref).catch(() => null);
     await refreshProjects().catch(() => null);
@@ -923,13 +952,15 @@ export const mutateMany = async (build: (tx: Tx) => void): Promise<void> => {
     return;
   }
   const store = requireStore();
-  await store.write(build, { reindex: false });
-  try {
-    await store.rebuildSearchIndex();
-  } finally {
-    // It is stored already, so the app shows it.
-    await refresh();
-  }
+  await whileOpen(async () => {
+    await store.write(build, { reindex: false });
+    try {
+      await store.rebuildSearchIndex();
+    } finally {
+      // It is stored already, so the app shows it.
+      await refresh();
+    }
+  });
 };
 
 /**
@@ -1256,7 +1287,7 @@ export const mergeFile = async (
   if (!project) {
     return null;
   }
-  const merged = await asLongWork(async () => {
+  const work = async (): Promise<MergedFile> => {
     const [before = null] = await store.stepsAfter(null);
     // Read before the file's media are stored: what is said of an item goes
     // by whether it was here already.
@@ -1279,30 +1310,36 @@ export const mergeFile = async (
       { reindex: false }
     );
     await store.rebuildSearchIndex();
-    return { plan, steps: await store.stepsAfter(before) };
-  });
-  await refresh();
-  return merged;
+    const steps = await store.stepsAfter(before);
+    await refresh();
+    return { plan, steps };
+  };
+  return await whileOpen(async () => await asLongWork(work));
 };
+
+/**
+ * Every step through the change history waits for the one before, from the
+ * keys as from a button: so what it says it took back is what it took back.
+ */
+const stepInTurn = createQueue();
 
 /**
  * Takes a merged file back, with the files it brought, as long as nothing
  * was changed since. False when something was.
  */
-export const undoMerge = async (steps: readonly string[]): Promise<boolean> => {
-  if (steps.length === 0) {
+export const undoMerge = async (steps: readonly string[]): Promise<boolean> =>
+  steps.length === 0 ||
+  (await stepInTurn(async () => {
+    const store = storeToStep("Undo");
+    const [newest, ...older] = await store.stepsAfter(null);
+    if (newest !== steps[0]) {
+      return false;
+    }
+    // The oldest of its steps may have left the history (`HISTORY_KEEP`).
+    await store.undo(1 + older.filter((step) => steps.includes(step)).length);
+    await refresh();
     return true;
-  }
-  const store = storeToStep("Undo");
-  const [newest, ...older] = await store.stepsAfter(null);
-  if (newest !== steps[0]) {
-    return false;
-  }
-  // The oldest of its steps may have left the history (`HISTORY_KEEP`).
-  await store.undo(1 + older.filter((step) => steps.includes(step)).length);
-  await refresh();
-  return true;
-};
+  }));
 
 /** Whether what a merge wrote is still in the open tree. */
 export const mergeStands = async ([
@@ -1334,29 +1371,28 @@ const storeToStep = (what: string): TreeStore => {
   return requireStore();
 };
 
-export const undo = async (): Promise<boolean> => {
-  const undone = await storeToStep("Undo").undo();
-  if (undone) {
-    await refresh();
-  }
-  return undone;
-};
+export const undo = async (): Promise<boolean> =>
+  await stepInTurn(async () => {
+    const undone = await storeToStep("Undo").undo();
+    if (undone) {
+      await refresh();
+    }
+    return undone;
+  });
 
-export const redo = async (): Promise<boolean> => {
-  const redone = await storeToStep("Redo").redo();
-  if (redone) {
-    await refresh();
-  }
-  return redone;
-};
+export const redo = async (): Promise<boolean> =>
+  await stepInTurn(async () => {
+    const redone = await storeToStep("Redo").redo();
+    if (redone) {
+      await refresh();
+    }
+    return redone;
+  });
 
 /** What Cmd/Ctrl+Z or Shift+Cmd/Ctrl+Z went back or forward over. */
 export type Stepped =
   | { kind: "draft" }
   | { kind: "stored"; entry: ChangeEntry | null };
-
-/** The presses still being worked through, one after the other. */
-let pressQueue: Promise<unknown> = Promise.resolve();
 
 const stepOnce = async (
   direction: "undo" | "redo"
@@ -1384,10 +1420,8 @@ const stepOnce = async (
     return null;
   }
   // Newest first: undone actions on top, the oldest of them is redone next,
-  // so the page asked for holds every undone one.
-  const entries = await store.history(
-    direction === "undo" ? 1 : await store.redoDepth()
-  );
+  // and the one below them is undone next.
+  const entries = await store.history((await store.redoDepth()) + 1);
   const entry =
     direction === "undo"
       ? entries.find((candidate) => !candidate.undone)
@@ -1409,16 +1443,12 @@ const stepOnce = async (
  * Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z: on an edit page a step of its draft,
  * elsewhere a stored change, but only one made or undone since the project
  * was opened; older ones are in the change history. `null` when there was
- * nothing to step over. Presses that come faster than a step is stored
- * wait for the one before.
+ * nothing to step over.
  */
 export const stepRecent = async (
   direction: "undo" | "redo"
-): Promise<Stepped | null> => {
-  const next = pressQueue.then(async () => await stepOnce(direction));
-  pressQueue = next.catch(() => null);
-  return await next;
-};
+): Promise<Stepped | null> =>
+  await stepInTurn(async () => await stepOnce(direction));
 
 /** How many steps in effect the list of the change history shows. */
 const HISTORY_LENGTH = 40;
@@ -1433,21 +1463,30 @@ export const recentHistory = async (store: TreeStore): Promise<ChangeEntry[]> =>
 
 /**
  * Jumps to the state right before (`undo`) or right after (`redo`) an action
- * of the change history by stepping through everything in between.
+ * of the change history by stepping through everything in between. `steps`
+ * was counted in a list read at `revision`: once the tree has gone on (the
+ * second press of a double click), it leads somewhere else, and nothing
+ * happens.
  */
 export const stepHistory = async (
   direction: "undo" | "redo",
-  steps: number
+  steps: number,
+  revision: number
 ): Promise<void> => {
-  const store = storeAtOnce("The change history");
-  for (let step = 0; step < steps; step += 1) {
-    const moved =
-      direction === "undo" ? await store.undo() : await store.redo();
-    if (!moved) {
-      break;
+  await stepInTurn(async () => {
+    const store = storeAtOnce("The change history");
+    if (useApp.getState().revision !== revision) {
+      return;
     }
-  }
-  await refresh();
+    for (let step = 0; step < steps; step += 1) {
+      const moved =
+        direction === "undo" ? await store.undo() : await store.redo();
+      if (!moved) {
+        break;
+      }
+    }
+    await refresh();
+  });
 };
 
 /**
@@ -1508,6 +1547,7 @@ export const setHomePerson = async (personId: string): Promise<void> => {
  * name belongs to no record, and the draft stays on top of it.
  */
 export const renameProject = async (name: string): Promise<void> => {
+  const { project } = useApp.getState();
   // A name of its own marks an empty project as one the user keeps.
   keepProject();
   await requireStore().write(
@@ -1517,7 +1557,6 @@ export const renameProject = async (name: string): Promise<void> => {
     { log: false }
   );
   await refresh();
-  const { project } = useApp.getState();
   if (project) {
     rememberName(project.ref.id, name);
     await refreshProjects();

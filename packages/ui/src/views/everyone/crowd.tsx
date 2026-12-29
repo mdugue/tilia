@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import type { PointerEvent, RefObject } from "react";
 
 import { isIn } from "../../components/canvas/ahead";
@@ -91,7 +91,8 @@ const PersonNearView = ({
       {...pale}
       className={`urahn-near urahn-card ${leaving ? LEAVING : ""}`}
       data-detail={detail}
-      data-near={personKey(personId)}
+      // Whoever flies here flies to their own place.
+      data-near={dot.beside === undefined ? personKey(personId) : undefined}
       lead={isRoot}
       render={trigger}
       // Moved there, not laid out there: a place is rounded to whole units of
@@ -170,7 +171,7 @@ export const useCrowdPointer = (
     }
     const scale = unit.width;
     return nearestTo(
-      crowd.dots,
+      [...crowd.dots, ...crowd.beside],
       { x: (at.x - unit.left) / scale, y: (at.y - unit.top) / scale },
       NEAR / scale
     );
@@ -226,28 +227,25 @@ export const Crowd = ({
   const hits = useHits();
   const tintOf = useTints();
   const hrefOf = useTreeHref();
-  const { dots, height, width } = crowd;
+  const { beside, dots, height, width } = crowd;
   const { pointed } = pointer;
   const goes = leaving.size > 0;
   const line = useMemo(
     () => (rootId ? straightLine(snapshot, rootId) : NOBODY),
     [snapshot, rootId]
   );
-  const isOwnDot = useOwnDots(dots);
-  // Whoever flies here flies to their own place.
-  const isOwn = useCallback(
-    (dot: Dot) => dot.beside === undefined && isOwnDot(dot),
-    [isOwnDot]
-  );
+  const isOwn = useOwnDots(dots);
+  // Their own place first: that is where somebody is looked for.
+  const places = useMemo(() => [...dots, ...beside], [dots, beside]);
   const strokes = useMemo(
     () =>
       strokesOf(
-        dots.filter((dot) => !isOwn(dot)),
+        [...dots.filter((dot) => !isOwn(dot)), ...beside],
         hits,
         tintOf,
         leaving
       ),
-    [dots, hits, isOwn, tintOf, leaving]
+    [beside, dots, hits, isOwn, tintOf, leaving]
   );
   // Apart from the dots, which change with every year that is played.
   const threads = useMemo(
@@ -280,15 +278,15 @@ export const Crowd = ({
   // Who has a box: as many as the window holds, however large the family.
   const near = useMemo(() => {
     const box = seen?.box;
-    return box ? dots.filter((dot) => isIn(dot, box)) : [];
-  }, [dots, seen]);
+    return box ? places.filter((dot) => isIn(dot, box)) : [];
+  }, [places, seen]);
   const boxes = useMemo(
     () => new Set(near.map(({ personId }) => personId)),
     [near]
   );
   const links = goes
     ? []
-    : dots.filter(
+    : places.filter(
         ({ personId }) =>
           !boxes.has(personId) && (linked.has(personId) || personId === pointed)
       );

@@ -72,14 +72,18 @@ const orderOf = (
   }
   // "Dr. /Nagy/ Imre" with `NPFX Dr.` and `GIVN Imre`: the family name
   // comes first, behind a title.
+  const afterSurname = [pieces.given, pieces.suffix].filter(Boolean).join(" ");
   if (
     !parsed.surnameFirst &&
-    pieces.given !== undefined &&
-    pieces.suffix === undefined &&
-    parsed.suffix === pieces.given &&
+    pieces.given &&
+    parsed.suffix === afterSurname &&
     parsed.given === (pieces.prefix ?? null)
   ) {
-    return { given: parsed.suffix, suffix: null, surnameFirst: true };
+    return {
+      given: pieces.given,
+      suffix: pieces.suffix ?? null,
+      surnameFirst: true,
+    };
   }
   return parsed;
 };
@@ -112,14 +116,22 @@ interface NameState {
   variants: { node: GedcomNode; type: NameType }[];
   /** `TRAN`, `ROMN`, `FONE`: the name in other scripts. */
   forms: NameForm[];
+  hasType: boolean;
 }
 
 const isPlainValue = (candidate: GedcomNode): boolean =>
   Boolean(candidate.value?.trim()) && candidate.children.length === 0;
 
+/** Some programs write every piece, also those a name does not have. */
+const isBlank = (candidate: GedcomNode): boolean =>
+  !candidate.value?.trim() && candidate.children.length === 0;
+
 const piece =
   (key: PieceKey): Handler<NameState> =>
   (_ctx, state, part) => {
+    if (isBlank(part)) {
+      return true;
+    }
     if (!isPlainValue(part) || state.row[key]) {
       return false;
     }
@@ -142,9 +154,10 @@ const readType: Handler<NameState> = (ctx, state, type) => {
   const phrase = childValue(type, "PHRASE");
   const isOther = type.value?.toUpperCase() === "OTHER";
   const text = isOther && phrase ? phrase : type.value;
-  if (!text) {
+  if (!text || state.hasType) {
     return false;
   }
+  state.hasType = true;
   const known = decodeNameType(text);
   state.row.type = known ?? "other";
   if (foldLabel(text) !== known) {
@@ -343,7 +356,16 @@ export const addNameVariant = (
 };
 
 const isEmptyName = (row: NameRow): boolean =>
-  !(row.given || row.surname || row.prefix || row.suffix || row.nickname);
+  !(
+    row.given ||
+    row.surname ||
+    row.prefix ||
+    row.suffix ||
+    row.nickname ||
+    row.callName ||
+    row.dateValue ||
+    row.forms
+  );
 
 /** Maps one NAME structure; the first name of a person is the primary. */
 export const mapName = (
@@ -358,6 +380,7 @@ export const mapName = (
     pieces: {},
     row: { id, personId: person.target.id, type: "birth" },
     forms: [],
+    hasType: false,
     target: { id, kind: "name" },
     variants: [],
   };

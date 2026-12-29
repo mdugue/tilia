@@ -11,6 +11,7 @@ import {
 import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
+  hasExtension,
   inSortOrder,
   isModern,
   markWritten,
@@ -69,29 +70,23 @@ const childNode = (
     return undefined;
   }
   markWritten(ctx, link.id);
-  const { taken } = takeExtensions(
+  const kept = takeExtensions(
     link.extensions,
     (extension) => extension.tag === "CHIL"
-  );
+  ).taken.flatMap((shell) => shell.children ?? []);
   const toFather =
     tags[0] === "HUSB" ? link.relationToPartner1 : link.relationToPartner2;
   const toMother =
     tags[0] === "HUSB" ? link.relationToPartner2 : link.relationToPartner1;
   const isShared = toFather === toMother;
   const isPlain = isShared && toFather === "biological";
-  const needsPair = !isPlain && !(isShared && encodePedigree(toFather));
+  const hasDetails = hasExtension(kept, "_FREL") || hasExtension(kept, "_MREL");
+  const needsPair =
+    hasDetails || (!isPlain && !(isShared && encodePedigree(toFather)));
   const relations = needsPair
     ? [relationNode("_FREL", toFather), relationNode("_MREL", toMother)]
     : [];
-  return pointerNode(
-    "CHIL",
-    xref,
-    withExtensions(
-      ctx,
-      relations,
-      taken.flatMap((shell) => shell.children ?? [])
-    )
-  );
+  return pointerNode("CHIL", xref, withExtensions(ctx, relations, kept));
 };
 
 /**

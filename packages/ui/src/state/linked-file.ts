@@ -325,15 +325,23 @@ export const chooseNewProjectFile = async (
   return chosen?.place ?? null;
 };
 
-/** Ties a chosen file to the open project and writes it. */
-export const linkFile = async (choice: LinkedFileChoice): Promise<void> => {
-  const projectId = openProjectId();
+/**
+ * Ties a chosen file to a project and writes it: at once where the project
+ * is open, else when it is opened next.
+ */
+export const linkFile = async (
+  choice: LinkedFileChoice,
+  projectId = openProjectId()
+): Promise<void> => {
   if (!projectId) {
     return;
   }
   const file = await choice.linkTo(projectId);
-  keepProject();
   markBehind(projectId);
+  if (openProjectId() !== projectId) {
+    return;
+  }
+  keepProject();
   moveTo(file);
   await write();
 };
@@ -394,7 +402,8 @@ export const linkProjectFile = async (): Promise<{
     file !== null &&
     problem !== "missing" &&
     !chosen.owners.includes(projectId);
-  await linkFile(chosen.place);
+  // Another project may have been opened while the dialog was.
+  await linkFile(chosen.place, projectId);
   return { leftBehind: stays ? file.name : null };
 };
 

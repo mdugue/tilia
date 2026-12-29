@@ -1,9 +1,12 @@
 import { expect, test } from "bun:test";
 
-import { createTree } from "../../kinship/__tests__/fixture";
+import { createTree, inYear } from "../../kinship/__tests__/fixture";
 import type { ParentRelation } from "../../schema";
 import { META_KEYS } from "../../store/meta-keys";
+import { livingStatusOf } from "../living";
 import {
+  deathOf,
+  hasGenderChange,
   homePersonOf,
   isChildOfUnion,
   isTakenIn,
@@ -74,4 +77,27 @@ test("a view shows whom it wants, else the home person, else the first", () => {
   expect(personToShow(home, null, "gone")).toBe("berta");
   expect(personToShow(tree)).toBe(first ?? null);
   expect(personToShow(createTree().build(), "anna")).toBeNull();
+});
+
+test("somebody recorded as not dead did not die", () => {
+  const tree = createTree()
+    .person("anna", "F")
+    .event({
+      date: inYear(2020),
+      id: "denied",
+      isNegated: true,
+      personId: "anna",
+      type: "death",
+    })
+    .event({ isNegated: true, personId: "anna", type: "gender_change" });
+  const alive = tree.build();
+  expect(deathOf(alive, "anna")).toBeUndefined();
+  expect(hasGenderChange(alive, "anna")).toBe(false);
+  expect(livingStatusOf(alive, "anna")).toBe("unknown");
+  // A real death beside it counts, though the other one came first.
+  const dead = tree
+    .event({ date: inYear(2024), id: "real", personId: "anna", type: "death" })
+    .build();
+  expect(deathOf(dead, "anna")?.id).toBe("real");
+  expect(livingStatusOf(dead, "anna")).toBe("deceased");
 });

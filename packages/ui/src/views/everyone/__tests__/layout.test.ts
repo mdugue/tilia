@@ -6,8 +6,11 @@ import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { nearestTo } from "../../../components/canvas/placement";
 import { syntheticSnapshot } from "../../graph/model/__tests__/fixtures";
+import { standsInCrowd } from "../../tree/picture/stands";
+import { personKey } from "../../tree/picture/types";
 import { dotKey, groupsOfTree, layoutGroups, PHONE_SHAPE } from "../layout";
 import type { Everyone } from "../layout";
+import { CHOSEN_ZOOM } from "../near";
 
 let snapshot: TreeSnapshot;
 let picture: Everyone;
@@ -53,7 +56,7 @@ describe("everybody as dots", () => {
 
   test("who stands beside a partner of a later generation too is told apart", () => {
     // Father and son marry daughter and mother.
-    const { dots } = layoutGroups(
+    const crowd = layoutGroups(
       groupsOfTree(
         syntheticSnapshot(
           ["father", "first", "son", "mother", "late", "daughter"],
@@ -66,10 +69,10 @@ describe("everybody as dots", () => {
         )
       )
     );
-    const keys = dots.map(dotKey);
+    const { beside, dots } = crowd;
+    const keys = [...dots, ...beside].map(dotKey);
     expect(new Set(keys).size).toBe(keys.length);
-    const own = dots.filter(({ beside }) => beside === undefined);
-    expect(own.map(({ personId }) => personId).toSorted()).toEqual([
+    expect(dots.map(({ personId }) => personId).toSorted()).toEqual([
       "daughter",
       "father",
       "first",
@@ -77,6 +80,11 @@ describe("everybody as dots", () => {
       "mother",
       "son",
     ]);
-    expect(dots.length).toBeGreaterThan(own.length);
+    expect(beside.length).toBeGreaterThan(0);
+    // The view goes to their own place, and so does whoever flies there.
+    const stands = standsInCrowd(crowd, CHOSEN_ZOOM);
+    for (const { personId, x, y } of dots) {
+      expect(stands.get(personKey(personId))).toMatchObject({ x, y });
+    }
   });
 });

@@ -87,9 +87,7 @@ export const livingStatusOf = (
   if (person?.isLiving === true) {
     return "living";
   }
-  const death = deathOf(snapshot, personId);
-  // A negated death ("did not die") is no death.
-  if (person?.isLiving === false || (death && !death.isNegated)) {
+  if (person?.isLiving === false || deathOf(snapshot, personId)) {
     return "deceased";
   }
   const born = birthEstimate(snapshot, personId);

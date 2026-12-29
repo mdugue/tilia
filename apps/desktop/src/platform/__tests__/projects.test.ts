@@ -186,6 +186,23 @@ describe("desktop platform", () => {
     expect(closings()).toBe(1);
   });
 
+  test("a late goodbye to a deleted project leaves its successor open", async () => {
+    const deps = createFakeDeps();
+    const platform = createDesktopPlatform(deps);
+    const deleted = await platform.createProject("Meier");
+    await platform.deleteProject(deleted.ref);
+    const next = await platform.createProject("Meier");
+    expect(next.ref.id).toBe(deleted.ref.id);
+    const closings = () =>
+      deps.calls.filter(({ command }) => command === "db_close").length;
+    const before = closings();
+
+    await deleted.db.close();
+    expect(closings()).toBe(before);
+    await next.db.close();
+    expect(closings()).toBe(before + 1);
+  });
+
   test("a folder handed over with a slash at its end is the one in the list", async () => {
     const deps = createFakeDeps();
     const projects = createProjectManager(deps);

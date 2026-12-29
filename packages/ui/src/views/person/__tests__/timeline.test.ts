@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { addChild, addEvent, addPerson } from "@urahn/core";
+import { addChild, addEvent, addFamily, addPerson, events } from "@urahn/core";
 
 import {
   date,
@@ -8,6 +8,7 @@ import {
   seededStore,
 } from "../../../components/editors/__tests__/fixture";
 import { siblingGroupsOf, parentFamiliesOf, unionsOf } from "../relatives";
+import { summarize } from "../summary";
 import { ageStyleOf, buildTimeline } from "../timeline";
 import type { TimelineRow } from "../timeline";
 
@@ -47,6 +48,25 @@ describe("life timeline", () => {
         : []
     );
     expect(others).toEqual([ids.mother, ids.mother, ids.secondWife]);
+  });
+
+  test("a death that did not happen stays a fact and ends no life", async () => {
+    const { store, ids } = await seededStore();
+    const { childId, eventId } = await store.write((tx) => {
+      const child = addPerson(tx, { name: { given: "Emil" } });
+      addChild(tx, addFamily(tx, { partner1Id: ids.anna }), child);
+      const death = fact(tx, ids.anna, "death", "1770");
+      tx.update(events, death, { isNegated: true });
+      return { childId: child, eventId: death };
+    });
+    const snapshot = await store.snapshot();
+    expect(summarize(snapshot, ids.anna).death).toBeUndefined();
+    expect(summarize(snapshot, ids.anna).ageAtDeath).toBeNull();
+    const rows = buildTimeline(snapshot, ids.anna);
+    expect([...rows.dated, ...rows.undated].map((row) => row.key)).toContain(
+      eventId
+    );
+    expect(buildTimeline(snapshot, childId).dated).toEqual([]);
   });
 
   test("ages are approximate for imprecise dates", async () => {

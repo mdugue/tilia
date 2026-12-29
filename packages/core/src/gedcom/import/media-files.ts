@@ -132,7 +132,7 @@ export const storeMediaFiles = async (
       }
       resolved.set(key, {
         height: null,
-        isNew: !staged.deduplicated,
+        isNew: false,
         mediaId,
         width: null,
       });
@@ -149,7 +149,9 @@ export const storeMediaFiles = async (
     store,
     [...resolved.values()].map((entry) => entry.mediaId)
   );
+  const newIds = new Set([...added.values()].map((row) => row.id));
   for (const entry of resolved.values()) {
+    entry.isNew = newIds.has(entry.mediaId);
     const fact = facts.get(entry.mediaId);
     entry.width = fact?.width ?? null;
     entry.height = fact?.height ?? null;

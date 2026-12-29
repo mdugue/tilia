@@ -11,6 +11,7 @@ export const WORDS: PosterWords = {
   leads: ["Branch", "Side", "Stem"],
   name: (personId) => personId,
   shortName: (personId) => personId,
+  role: () => "",
   side: (name) => `Side ${name}`,
   stem: (name) => `Stem ${name}`,
   unknown: "Not recorded",

@@ -33,7 +33,7 @@ export const writeWithWritable: FileWriter = async (
     await writable.close();
   } catch (error) {
     // Lets go of the file, so what was begun can be removed.
-    await writable.abort();
+    await writable.abort().catch(() => null);
     throw error;
   }
 };
@@ -60,18 +60,24 @@ const findFile = async (
   }
 };
 
-/** A write that broke off (the tab was closed) leaves its file empty. */
-const isWritten = async (handle: FileSystemFileHandle): Promise<boolean> => {
+const sizeOf = async (handle: FileSystemFileHandle): Promise<number> => {
   const { size } = await handle.getFile();
-  return size > 0;
+  return size;
 };
 
+/**
+ * Removes what a failed write left, unless the file is whole: stored before,
+ * or by another tab meanwhile.
+ */
 const removeUnfinished = async (
   shard: FileSystemDirectoryHandle,
-  fileName: string
+  handle: FileSystemFileHandle,
+  wholeSize: number
 ): Promise<void> => {
   try {
-    await shard.removeEntry(fileName);
+    if ((await sizeOf(handle)) !== wholeSize) {
+      await shard.removeEntry(handle.name);
+    }
   } catch {
     // The error of the write says more than this one.
   }
@@ -122,7 +128,8 @@ export const createDirectoryMediaStore = (
   },
   has: async (ref) => {
     const handle = await findFile(await getRoot(), ref);
-    return handle !== null && (await isWritten(handle));
+    // A write that broke off (the tab was closed) leaves its file empty.
+    return handle !== null && (await sizeOf(handle)) > 0;
   },
   list: async () => {
     const root = await getRoot();
@@ -148,7 +155,7 @@ export const createDirectoryMediaStore = (
     try {
       await write(handle, location, bytes);
     } catch (error) {
-      await removeUnfinished(shard, location.fileName);
+      await removeUnfinished(shard, handle, bytes.byteLength);
       throw error;
     }
   },

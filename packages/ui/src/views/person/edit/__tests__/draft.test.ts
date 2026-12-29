@@ -7,9 +7,12 @@ import {
   addNote,
   addSource,
   birthOf,
+  citationsFor,
   createDemoTree,
   deathOf,
   displayName,
+  events as eventsTable,
+  importGedcom,
   linkMedia,
   mediaItems,
   openTreeStore,
@@ -319,6 +322,67 @@ describe("person draft: vital events", () => {
       removedEvents: [id],
     });
     expect(deathOf(after, ids.karl)).toBeUndefined();
+  });
+
+  test("a death without its date keeps the age it names", async () => {
+    const { store } = await seededStore();
+    await importGedcom(
+      { store },
+      new TextEncoder().encode(
+        [
+          "0 HEAD",
+          "1 GEDC",
+          "2 VERS 7.0",
+          "0 @I1@ INDI",
+          "1 NAME Ahn /Lindner/",
+          "1 DEAT",
+          "2 DATE 1900",
+          "2 AGE 60y",
+          "0 TRLR",
+        ].join("\n")
+      )
+    );
+    const before = await store.snapshot();
+    const personId =
+      [...before.persons.keys()].find(
+        (id) => displayName(before, id) === "Ahn Lindner"
+      ) ?? "";
+    const draft = draftFromSnapshot(before, personId);
+    const undated: PersonDraft = {
+      ...draft,
+      vitals: { ...draft.vitals, death: clearedVital(draft.vitals.death) },
+    };
+    const after = await save(store, personId, undated);
+    expect(deathOf(after, personId)?.dateValue).toBeNull();
+  });
+
+  test("a date typed for somebody recorded as not dead makes a death beside it", async () => {
+    const { store, ids } = await seededStore();
+    const id = await store.write((tx) => {
+      const eventId = fact(tx, ids.karl, "death");
+      tx.update(eventsTable, eventId, { isNegated: true });
+      const sourceId = addSource(tx, { title: "Familienbuch" });
+      addCitation(tx, { sourceId, targets: [{ id: eventId, kind: "event" }] });
+      return eventId;
+    });
+    const before = await store.snapshot();
+    const draft = draftFromSnapshot(before, ids.karl);
+    expect(draft.vitals.death.eventId).toBeNull();
+    expect(otherEventsOf(before, ids.karl).map((event) => event.id)).toContain(
+      id
+    );
+    const after = await save(store, ids.karl, {
+      ...draft,
+      vitals: {
+        ...draft.vitals,
+        death: { ...draft.vitals.death, date: date("1801") },
+      },
+    });
+    const death = deathOf(after, ids.karl);
+    expect(death?.dateValue).toBe("1801");
+    expect(death?.isNegated).toBe(false);
+    expect(after.events.get(id)?.isNegated).toBe(true);
+    expect(citationsFor(after, "event", id)).toHaveLength(1);
   });
 
   test("adding a death creates the event with its principal", async () => {

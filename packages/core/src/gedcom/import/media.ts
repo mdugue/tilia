@@ -20,7 +20,6 @@ import {
   warn,
 } from "./context.ts";
 import type {
-  Handler,
   Handlers,
   ImportContext,
   ResolvedMedia,
@@ -44,16 +43,21 @@ interface ItemState {
 const AREA =
   /^\{?\s*(?<left>\d+)\s*,\s*(?<top>\d+)\s*,\s*(?<right>\d+)\s*,\s*(?<bottom>\d+)\s*\}?$/u;
 
-const readTitle: Handler<ItemState> = (_ctx, state, titl) => {
-  if (state.patch.title || !titl.value || titl.children.length > 0) {
+/** Takes a title the item does not have yet; the same one says nothing new. */
+const takeTitle = (patch: ItemPatch, titl: GedcomNode): boolean => {
+  if (!titl.value || (patch.title && patch.title !== titl.value)) {
     return false;
   }
-  state.patch.title = titl.value;
+  patch.title = titl.value;
   return true;
 };
 
 const OBJECT_HANDLERS: Handlers<ItemState> = new Map([
-  ["TITL", readTitle],
+  [
+    "TITL",
+    (_ctx, state, titl) =>
+      titl.children.length === 0 && takeTitle(state.patch, titl),
+  ],
   ["FORM", (_ctx, _state, form) => form.children.length === 0],
   ["UID", (ctx, state, uid) => takeUid(ctx, state.patch, uid)],
   [
@@ -78,7 +82,8 @@ const OBJECT_HANDLERS: Handlers<ItemState> = new Map([
         state.patch.transcriptionStatus = status;
         return true;
       }
-      if (text !== undefined && !state.patch.description) {
+      const { description } = state.patch;
+      if (text !== undefined && (!description || description === text)) {
         state.patch.description = text;
         return true;
       }
@@ -106,6 +111,7 @@ const formShell = (
   return preserveShell(ctx, form, leftover);
 };
 
+/** What a FILE says that Urahn has no field for. */
 const readFile = (
   ctx: ImportContext,
   file: GedcomNode,
@@ -113,8 +119,7 @@ const readFile = (
 ): GedcomExtensionNode[] => {
   const inner: GedcomExtensionNode[] = [];
   for (const child of file.children) {
-    if (child.tag === "TITL" && child.value && !patch.title) {
-      patch.title = child.value;
+    if (child.tag === "TITL" && takeTitle(patch, child)) {
       inner.push(...preserveShell(ctx, child, child.children));
     } else if (child.tag === "_ONAME" && child.value) {
       patch.originalName = child.value;
@@ -125,8 +130,23 @@ const readFile = (
       inner.push(...preserve(ctx, [child]));
     }
   }
-  return inner.length === 0 ? [] : [shellNode(file, inner)];
+  return inner;
 };
+
+/** Kept structures with those of `more` that are not among them already. */
+const addNew = (
+  kept: readonly GedcomExtensionNode[],
+  more: readonly GedcomExtensionNode[]
+): GedcomExtensionNode[] => {
+  const known = new Set(kept.map((extension) => JSON.stringify(extension)));
+  return [
+    ...kept,
+    ...more.filter((extension) => !known.has(JSON.stringify(extension))),
+  ];
+};
+
+const isFileShell = (extension: GedcomExtensionNode): boolean =>
+  extension.tag === "FILE" && Boolean(extension.shell);
 
 interface ResolvedFile {
   file: GedcomNode;
@@ -177,7 +197,10 @@ const resolveFiles = (
   return { missing, resolved };
 };
 
-/** Fills the catalogue row of a file, stored or missing, from its OBJE data. */
+/**
+ * Fills the catalogue row of a file, stored or missing, from its OBJE data.
+ * A second record of the same file adds what the first one did not say.
+ */
 const describeItem = (
   ctx: ImportContext,
   entry: ResolvedFile,
@@ -185,7 +208,7 @@ const describeItem = (
   xref: string | undefined
 ): void => {
   const state: ItemState = {
-    patch: {
+    patch: ctx.mediaUpdates.get(entry.media.mediaId) ?? {
       description: null,
       gedcomXref: xref ?? null,
       originalName: entry.media.missingPath ?? baseName(entry.file.value ?? ""),
@@ -194,10 +217,19 @@ const describeItem = (
     },
     target: { id: entry.media.mediaId, kind: "media" },
   };
-  const extensions = readFile(ctx, entry.file, state.patch);
+  const kept = state.patch.extensions ?? [];
+  const inFile = addNew(
+    kept.find(isFileShell)?.children ?? [],
+    readFile(ctx, entry.file, state.patch)
+  );
   const leftover = dispatch(ctx, state, shared, OBJECT_HANDLERS);
-  extensions.push(...preserve(ctx, leftover));
-  state.patch.extensions = orNull(extensions);
+  state.patch.extensions = orNull([
+    ...(inFile.length === 0 ? [] : [shellNode(entry.file, inFile)]),
+    ...addNew(
+      kept.filter((extension) => !isFileShell(extension)),
+      preserve(ctx, leftover)
+    ),
+  ]);
   ctx.mediaUpdates.set(entry.media.mediaId, state.patch);
 };
 
@@ -227,19 +259,18 @@ const mapMediaObject = (
   const unclaimed: GedcomNode[] = [];
   for (const [index, entry] of resolved.entries()) {
     const extras = index === 0 ? [...shared, ...missing] : [];
-    const isClaimable =
-      entry.media.isNew && !ctx.mediaUpdates.has(entry.media.mediaId);
-    if (isClaimable) {
+    const known = ctx.mediaUpdates.get(entry.media.mediaId);
+    // An inline object of a known item describes this use of it.
+    if (entry.media.isNew && (!known || object.xref !== undefined)) {
       describeItem(ctx, entry, extras, index === 0 ? object.xref : undefined);
     } else {
       // A title the item does not have yet belongs to this use of it.
-      const title = ctx.mediaUpdates.get(entry.media.mediaId)?.title;
       const titles = index === 0 ? findChildren(entry.file, "TITL") : [];
       unclaimed.push(
         ...[...extras, ...titles].filter(
           (child) =>
             child.tag !== "FORM" &&
-            !(child.tag === "TITL" && child.value === title)
+            !(child.tag === "TITL" && child.value === known?.title)
         )
       );
     }
@@ -256,7 +287,7 @@ export const mapMediaRecords = (ctx: ImportContext): void => {
       if (mapped.unclaimed.length > 0) {
         warn(
           ctx,
-          `Media object ${xref} has the same file content as an existing item; its own description was not imported`
+          `Media object ${xref} has the same file content as an item of the tree; its own description was not imported`
         );
       }
     } else {

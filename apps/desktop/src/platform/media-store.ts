@@ -23,15 +23,6 @@ export const createMediaStore = (
     return { directory, file: joinPath(separator, directory, fileName) };
   };
 
-  /** Half a file must not be taken for the whole one (`has`). */
-  const removeUnfinished = async (file: string): Promise<void> => {
-    try {
-      await fs.remove(file);
-    } catch {
-      // The error of the write says more than this one.
-    }
-  };
-
   const listPrefix = async (prefix: string): Promise<MediaFileRef[]> => {
     const refs: MediaFileRef[] = [];
     for (const entry of await fs.readDir(
@@ -69,13 +60,19 @@ export const createMediaStore = (
       }
       return refs;
     },
+    /**
+     * The file gets its name once all of it is written: half of one, also
+     * one the app did not live to finish, is never taken for it.
+     */
     put: async (ref, bytes) => {
       const { directory, file } = locate(ref);
+      const unfinished = `${file}.part`;
       await fs.mkdir(directory, { recursive: true });
       try {
-        await fs.writeFile(file, bytes);
+        await fs.writeFile(unfinished, bytes);
+        await fs.rename(unfinished, file);
       } catch (error) {
-        await removeUnfinished(file);
+        await fs.remove(unfinished).catch(() => null);
         throw error;
       }
     },

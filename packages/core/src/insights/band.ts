@@ -130,9 +130,7 @@ interface Life {
 }
 
 const spanOfEvent = (event: LifeEvent | undefined): Span | null =>
-  event?.dateValue && !event.isNegated
-    ? yearSpanOf(fromCanonical(event.dateValue))
-    : null;
+  event?.dateValue ? yearSpanOf(fromCanonical(event.dateValue)) : null;
 
 const shifted = (span: Span, years: number): Span => ({
   from: span.from + years,

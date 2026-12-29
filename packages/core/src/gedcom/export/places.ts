@@ -2,12 +2,15 @@ import type { GedcomExtensionNode } from "../../schema";
 import { placeChain } from "../../snapshot/selectors";
 import type { Place, PlaceName } from "../../snapshot/types";
 import { fromExtension } from "../shared/extensions.ts";
-import { LOCATION_TAG, POLITICAL_LINK } from "../shared/places.ts";
+import {
+  coordinatesOf,
+  LOCATION_TAG,
+  POLITICAL_LINK,
+} from "../shared/places.ts";
 import { decodePlaceTypeHint, encodePlaceType } from "../shared/vocabulary.ts";
 import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
-  hasExtension,
   inIdOrder,
   piece,
   present,
@@ -76,6 +79,12 @@ const parentNode = (
   ]);
 };
 
+const isMapOf = (place: Place, extension: GedcomExtensionNode): boolean => {
+  const at =
+    extension.tag === "MAP" ? coordinatesOf(fromExtension(extension)) : null;
+  return at !== null && at.lat === place.lat && at.lng === place.lng;
+};
+
 /**
  * A place as a `_LOC` record of the GEDCOM-L addendum: what a PLAC line
  * cannot say (type, other names, the coordinates of every level, notes,
@@ -84,13 +93,16 @@ const parentNode = (
 export const placeRecord = (ctx: ExportContext, place: Place): GedcomNode => {
   const { id } = place;
   const { rest, taken } = takeExtensions(place.extensions, isParentDetail);
-  // A MAP or _GOV the import kept says it already, with what it could not read.
-  const has = (tag: string): boolean => hasExtension(rest, tag);
+  // A MAP or _GOV the import kept may say the same, and more besides.
+  const isMapKept = rest.some((extension) => isMapOf(place, extension));
+  const isGovKept = rest.some(
+    ({ tag, value }) => tag === "_GOV" && value === place.govId
+  );
   const children = present([
     ...nameNodes(ctx, place),
     typeNode(place),
-    has("_GOV") ? undefined : piece("_GOV", place.govId),
-    has("MAP") ? undefined : mapNode(place),
+    isGovKept ? undefined : piece("_GOV", place.govId),
+    isMapKept ? undefined : mapNode(place),
     parentNode(ctx, place, taken),
     uidNode(place),
     ...attachmentNodes(ctx, "place", id),

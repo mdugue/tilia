@@ -34,6 +34,7 @@ import {
 import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
+  hasExtension,
   inSortOrder,
   isModern,
   markWritten,
@@ -59,13 +60,15 @@ const RESTRICTION_SEPARATOR = ", ";
 const nameTypeNode = (
   ctx: ExportContext,
   name: PersonName,
-  originalText: string | undefined
+  originalText: string | undefined,
+  hasFurther: boolean
 ): GedcomNode | undefined => {
   const isCurrent =
     originalText !== undefined &&
     (decodeNameType(originalText) ?? "other") === name.type;
   const text = isCurrent ? originalText : name.type;
-  if (text === "birth") {
+  // Said where a further TYPE follows, which would be read in its place.
+  if (text === "birth" && !hasFurther) {
     return undefined;
   }
   if (!isModern(ctx)) {
@@ -123,13 +126,16 @@ const formNode = (ctx: ExportContext, form: NameForm): GedcomNode => {
 const nameNode = (ctx: ExportContext, name: PersonName): GedcomNode => {
   const { rest, taken } = takeExtensions(
     name.extensions,
+    (extension) => extension.tag === "TYPE" && Boolean(extension.read)
+  );
+  const hasFurtherType = rest.some(
     (extension) => extension.tag === "TYPE" && extension.value !== undefined
   );
   markWritten(ctx, name.id);
   const children = present([
     ...pieceNodes(name),
     piece("_RUFNAME", name.callName),
-    nameTypeNode(ctx, name, taken[0]?.value),
+    nameTypeNode(ctx, name, taken[0]?.value, hasFurtherType),
     dateNode(ctx, name.dateValue, "_DATE"),
     piece("_LANG", name.language),
     ...(name.forms ?? []).map((form) => formNode(ctx, form)),
@@ -147,9 +153,11 @@ const nameNode = (ctx: ExportContext, name: PersonName): GedcomNode => {
 const restrictionNode = (
   ctx: ExportContext,
   person: Person,
-  preserved: string | undefined
+  preserved: readonly string[]
 ): GedcomNode | undefined => {
-  const flags = (preserved ?? "").split(RESTRICTION_SEPARATOR).filter(Boolean);
+  const flags = [
+    ...new Set(preserved.flatMap((text) => text.split(RESTRICTION_SEPARATOR))),
+  ];
   const isMarkedPrivate = flags.some((flag) => PRIVATE_RESTRICTIONS.has(flag));
   let current = flags;
   if (person.isPrivate && !isMarkedPrivate) {
@@ -174,7 +182,9 @@ const sexNodes = (
   preserved: string | undefined
 ): GedcomNode[] => {
   if (person.sex === "U") {
-    return present([piece("SEX", preserved)]);
+    // Unsaid, unless something is kept with it.
+    const isSaid = hasExtension(person.extensions, "SEX");
+    return isSaid ? [node("SEX", preserved ?? "U")] : [];
   }
   if (person.sex === "X" && !isModern(ctx)) {
     return [node("SEX", "U"), node("_SEX", "X")];
@@ -326,7 +336,7 @@ const lineageNode = (person: Person): GedcomNode | undefined =>
     ? node("FACT", person.lineage, [node("TYPE", LINEAGE_TYPE)])
     : undefined;
 
-/** Values kept beside the field they were read into, which may have changed. */
+/** Read into a field that may have changed, and kept as the file says it. */
 const FIELD_TAGS: ReadonlySet<string> = new Set(["RESN", "SEX"]);
 
 export const personRecord = (
@@ -336,11 +346,12 @@ export const personRecord = (
   const { id } = person;
   const { rest, taken } = takeExtensions(
     person.extensions,
-    (extension) =>
-      FIELD_TAGS.has(extension.tag) && extension.value !== undefined
+    (extension) => FIELD_TAGS.has(extension.tag) && Boolean(extension.read)
   );
-  const preserved = (tag: string): string | undefined =>
-    taken.find((extension) => extension.tag === tag)?.value;
+  const preserved = (tag: string): string[] =>
+    taken.flatMap(({ tag: own, value }) =>
+      own === tag && value !== undefined ? [value] : []
+    );
   const events = eventsOf(ctx, id);
   const names = (ctx.snapshot.namesByPerson.get(id) ?? []).filter(
     (name) => !isNameWithheld(ctx.snapshot, name, ctx.todayJdn)
@@ -353,7 +364,7 @@ export const personRecord = (
   );
   const children = present([
     ...names.map((name) => nameNode(ctx, name)),
-    ...sexNodes(ctx, person, preserved("SEX")),
+    ...sexNodes(ctx, person, preserved("SEX")[0]),
     restrictionNode(ctx, person, preserved("RESN")),
     uidNode(person),
     livingNode(person, events),

@@ -83,6 +83,7 @@ const usePosterWords = (
 ): PosterWords => {
   const templates = useWordTemplates(metrics, nameStyle);
   const labels = useLabels();
+  const role = useRoleLine();
   return useMemo(
     () => ({
       ...wordsFromData({
@@ -92,10 +93,11 @@ const usePosterWords = (
         years: NO_ONE,
       }),
       name: (personId: string) => labels.person(personId, nameStyle),
+      role,
       shortName: (personId: string) => labels.person(personId, "short"),
       years: (personId: string) => labels.lifespan(personId),
     }),
-    [templates, labels, nameStyle]
+    [templates, labels, nameStyle, role]
   );
 };
 
@@ -111,14 +113,12 @@ const once = <T>(make: () => T): (() => T) => {
 /** The words a drawing looks up, in the page's language and tree. */
 export const useArtWords = (): ArtWords => {
   const { t } = useTranslation("poster");
-  const roleLine = useRoleLine();
   return useMemo(
     () => ({
       era: (id) => t(`era.${id}`),
-      role: (entry, middle) => roleLine(entry.member, middle),
       undated: t("arrangement.undated"),
     }),
-    [t, roleLine]
+    [t]
   );
 };
 

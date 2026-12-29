@@ -433,6 +433,27 @@ describe("buildGraphModel on special shapes", () => {
     ]);
   });
 
+  test("an adoption by one parent shows beside an unknown relation to the other", () => {
+    const snapshot = syntheticSnapshot(
+      ["father", "mother", "child"],
+      [
+        {
+          children: [{ id: "child", r1: "unknown", r2: "adopted" }],
+          id: "f",
+          partners: ["father", "mother"],
+        },
+      ]
+    );
+    const model = buildGraphModel(snapshot, {
+      down: 0,
+      focusId: "child",
+      up: 1,
+    });
+    expect(childEdges(model)).toMatchObject([
+      { appliesToPersonId: "mother", relation: "adopted" },
+    ]);
+  });
+
   test("handles unions without partners, same-sex and childless unions", () => {
     const snapshot = syntheticSnapshot(
       ["a", "b", "foundling", "sibling"],

@@ -19,6 +19,8 @@ export interface FsApi {
   readFile: (path: string) => Promise<Uint8Array>;
   readTextFile: (path: string) => Promise<string>;
   remove: (path: string, options?: { recursive?: boolean }) => Promise<void>;
+  /** Puts a file in the place of another, if there is one, in one step. */
+  rename: (from: string, to: string) => Promise<void>;
   stat: (path: string) => Promise<{ mtime: Date | null }>;
   writeFile: (path: string, data: Uint8Array) => Promise<void>;
   writeTextFile: (path: string, data: string) => Promise<void>;

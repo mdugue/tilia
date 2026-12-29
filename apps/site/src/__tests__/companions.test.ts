@@ -2,6 +2,9 @@ import { describe, expect, test } from "bun:test";
 
 import { glossaryDe } from "../content/glossary-de";
 import { glossaryEn } from "../content/glossary-en";
+import { glossaryEs } from "../content/glossary-es";
+import { glossaryFr } from "../content/glossary-fr";
+import { glossaryPt } from "../content/glossary-pt";
 import { COMPANION_IDS, GLOSSARY_IDS } from "../content/types";
 import { gedcomDate, parseFuzzy, sortRange } from "../fuzzy-date";
 import { kekuleTree, kekuleWay } from "../kekule-tree";
@@ -189,6 +192,28 @@ describe("the companions", () => {
     expect(urWordDe(5)).toBe("Urururgroßeltern");
     expect(urWordEn(5)).toBe("great-great-great-grandparents");
   });
+
+  test.each([
+    ["de", glossaryDe, "Vor einer Generation,"],
+    ["en", glossaryEn, "One generation back,"],
+    ["es", glossaryEs, "Una generación atrás,"],
+    ["fr", glossaryFr, "Une génération en arrière,"],
+    ["pt", glossaryPt, "Uma geração atrás,"],
+  ] as const)(
+    "one generation is not counted as several (%s)",
+    (locale, glossary, start) => {
+      const answer = (generations: string): string =>
+        widgetView(
+          "doubling",
+          { generations },
+          glossary.widgets.doubling,
+          locale,
+          2026
+        ).markup;
+      expect(answer("1")).toContain(`${start} `);
+      expect(answer("2")).not.toContain(start);
+    }
+  );
 
   test("every widget answers its first example", () => {
     expect<string[]>(WIDGET_NAMES.toSorted()).toEqual(

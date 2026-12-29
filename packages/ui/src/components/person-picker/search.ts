@@ -140,11 +140,11 @@ export const searchPersons = (
   // "Maria Schröder geb. Müller" looks for Maria by either name or both,
   // and names her exactly when either name is hers as a whole.
   const queryWords = searchWords(withoutBornMarker(query));
-  const names = namesFromText(query);
+  const names = namesFromText(query).map((name) =>
+    wholeName([name.given, name.surnamePrefix, name.surname])
+  );
   const nameWords =
-    names.length > 1
-      ? names.map((name) => searchWords(`${name.given ?? ""} ${name.surname}`))
-      : [];
+    names.length > 1 ? names.map((name) => name.split(" ")) : [];
   if (queryWords.length === 0) {
     return { hits: [], total: 0 };
   }
@@ -153,7 +153,6 @@ export const searchPersons = (
     .map((word) => colognePhonetic(word))
     .filter(Boolean);
   const phoneticAllowed = queryKeys.length === queryWords.length;
-  const typedNames = names.map((name) => wholeName([name.given, name.surname]));
   const buckets: PickerHit[][] = [[], [], []];
   for (const entry of index) {
     if (exclude?.has(entry.id)) {
@@ -162,7 +161,7 @@ export const searchPersons = (
     const score = bestScore(entry, [queryWords, ...nameWords]);
     if (score !== null) {
       buckets[score]?.push({
-        exact: typedNames.some((name) => entry.wholeNames.includes(name)),
+        exact: names.some((name) => entry.wholeNames.includes(name)),
         id: entry.id,
         match: "name",
       });

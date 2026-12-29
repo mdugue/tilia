@@ -8,7 +8,13 @@ import { kekuleAnswer, kekuleNumber } from "./kekule";
 import type { KekuleTexts } from "./kekule";
 import { kekuleTree } from "./kekule-tree";
 import type { KekuleTreeTexts } from "./kekule-tree";
-import { isDirectLine, kinDegree, kinTermDe, kinTermEn } from "./kinship";
+import {
+  isDirectLine,
+  kinDegree,
+  kinTermDe,
+  kinTermEn,
+  shortOrdinal,
+} from "./kinship";
 import type { KinSex } from "./kinship";
 import { KINSHIP_TERMS } from "./kinship-terms";
 import { soundCode, soundSteps } from "./phonetic";
@@ -613,10 +619,7 @@ const shortWord = (generations: number, locale: string): string => {
   }
   return isGerman(locale)
     ? `${greats}×-Urgroßeltern`
-    : `${greats}th great-grandparents`
-        .replace("1th", "1st")
-        .replace("2th", "2nd")
-        .replace("3th", "3rd");
+    : `${shortOrdinal(greats)} great-grandparents`;
 };
 
 const joinNames = (names: readonly string[], and: string): string =>
@@ -657,6 +660,8 @@ const urahnView = (
 export interface DoublingTexts {
   /** `{generations}`, `{count}`, `{year}` */
   result: string;
+  /** The same for one generation: `{count}`, `{year}`. */
+  resultOne: string;
   /** All generations together: `{total}`. */
   total: string;
   /** From 33 generations on: more places than people alive today. */
@@ -707,7 +712,7 @@ const doublingView = (
   const year = Math.round((now - generations * GENERATION_YEARS) / 10) * 10;
   return html`<output aria-live="polite">
       <span class="calc-result"
-        >${fill(texts.result, { count: formatNumber(locale, count), generations, year })}</span
+        >${fill(generations === 1 ? texts.resultOne : texts.result, { count: formatNumber(locale, count), generations, year })}</span
       >
       <span class="calc-facts"
         >${fill(texts.total, { total: formatNumber(locale, count * 2 - 2) })}${count > PEOPLE_TODAY ? ` ${texts.more}` : ""}</span

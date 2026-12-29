@@ -439,6 +439,8 @@ export const companionsFr: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       more: "C’est plus de personnes qu’il n’en vit aujourd’hui. Les mêmes ancêtres occupent donc de nombreuses places, et c’est l’implexe.",
       result:
         "{generations} générations en arrière, vers {year}, chacun a sur le papier {count} ancêtres.",
+      resultOne:
+        "Une génération en arrière, vers {year}, chacun a sur le papier {count} ancêtres.",
       total: "Toutes les générations jusque-là ont ensemble {total} places.",
     },
     kekule: {
@@ -468,7 +470,7 @@ export const companionsFr: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       twice: "La même personne a aussi {numbers}.",
     },
     kinship: {
-      alt: "Deux lignes descendent des ancêtres communs, {up} générations jusqu’à vous et {down} jusqu’à l’autre personne. Pour vous, c’est : {term}.",
+      alt: "Deux lignes descendent des ancêtres communs. Générations jusqu’à vous : {up}, jusqu’à l’autre personne : {down}. Pour vous, c’est : {term}.",
       collateral:
         "Parenté en ligne collatérale, degré {degree} selon le comput du droit civil (comme au § 1589 du Code civil allemand).",
       common: "ancêtres communs",

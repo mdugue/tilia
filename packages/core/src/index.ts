@@ -9,6 +9,7 @@ export * from "./distance";
 export * from "./duplicates";
 export * from "./evidence";
 export * from "./gedcom";
+export { splitSurnamePrefix } from "./gedcom/shared/names";
 export * from "./insights";
 export * from "./flusher";
 export * from "./ids";

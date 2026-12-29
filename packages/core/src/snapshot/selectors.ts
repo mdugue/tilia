@@ -142,7 +142,11 @@ export const eventsOfPerson = (
   );
 };
 
-/** The preferred event of a type where the person is a principal. */
+/**
+ * The preferred event of a type where the person is a principal. One that
+ * is recorded as not having happened (GEDCOM `NO DEAT`) is a fact of its
+ * own and never stands for the event.
+ */
 export const principalEvent = (
   snapshot: TreeSnapshot,
   personId: string,
@@ -155,7 +159,7 @@ export const principalEvent = (
       continue;
     }
     const event = snapshot.events.get(participation.eventId);
-    if (!event || !types.includes(event.type)) {
+    if (!event || event.isNegated || !types.includes(event.type)) {
       continue;
     }
     const better =

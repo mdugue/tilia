@@ -57,7 +57,7 @@ export default {
     doneWith_other: "Fusionné : {{name}} et {{count}} autres personnes",
     noTwin: "Absent de l’autre fiche",
     parentAndChild:
-      "Ces deux personnes sont liées comme parent et enfant ; elles ne peuvent donc pas être fusionnées.",
+      "Ces deux personnes sont liées comme ancêtre et descendant ; elles ne peuvent donc pas être fusionnées.",
     portraitOf: "Portrait de la fiche {{number}} : {{name}}",
     rows: {
       child: "Enfants",

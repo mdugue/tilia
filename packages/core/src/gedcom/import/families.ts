@@ -1,4 +1,4 @@
-import type { ParentRelation } from "../../schema";
+import type { GedcomExtensionNode, ParentRelation } from "../../schema";
 import {
   decodeFamilyStatus,
   encodeFamilyStatus,
@@ -13,6 +13,7 @@ import {
   orNull,
   preserve,
   preserveShell,
+  shellNode,
   readAndKept,
   readRecordStamp,
   takeUid,
@@ -97,18 +98,22 @@ const readChild: Handler<FamilyMapping> = (ctx, state, child) => {
     return false;
   }
   const link = childLink(state.family, childId);
-  const leftover: GedcomNode[] = [];
+  const kept: GedcomExtensionNode[] = [];
   for (const detail of child.children) {
     const relation = decodeRelation(detail.value);
     if (detail.tag === "_FREL" && relation && !link.fatherRelation) {
       link.fatherRelation = relation;
+      kept.push(...preserveShell(ctx, detail, detail.children));
     } else if (detail.tag === "_MREL" && relation && !link.motherRelation) {
       link.motherRelation = relation;
+      kept.push(...preserveShell(ctx, detail, detail.children));
     } else {
-      leftover.push(detail);
+      kept.push(...preserve(ctx, [detail]));
     }
   }
-  link.familyExtensions.push(...preserveShell(ctx, child, leftover));
+  if (kept.length > 0) {
+    link.familyExtensions.push(shellNode(child, kept));
+  }
   return true;
 };
 

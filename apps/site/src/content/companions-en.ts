@@ -432,6 +432,8 @@ export const companionsEn: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       more: "That is more people than are alive today. So the same ancestors fill many places, which is pedigree collapse.",
       result:
         "{generations} generations back, around {year}, everyone has {count} ancestors on paper.",
+      resultOne:
+        "One generation back, around {year}, everyone has {count} ancestors on paper.",
       total: "All generations up to there together have {total} places.",
     },
     kekule: {
@@ -461,7 +463,7 @@ export const companionsEn: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       twice: "The same person also has {numbers}.",
     },
     kinship: {
-      alt: "Two lines lead down from the common ancestors, {up} generations to you and {down} to the other person. To you they are: {term}.",
+      alt: "Two lines lead down from the common ancestors. Generations to you: {up}, to the other person: {down}. To you they are: {term}.",
       collateral:
         "Related in the collateral line, of degree {degree} by the civil law count (as in § 1589 of the German Civil Code).",
       common: "common ancestors",

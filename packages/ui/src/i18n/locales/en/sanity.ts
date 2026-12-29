@@ -55,7 +55,7 @@ export default {
     doneWith_other: "Merged: {{name}} and {{count}} more people",
     noTwin: "Not listed there",
     parentAndChild:
-      "The two are linked as parent and child, so they cannot be merged.",
+      "The two are linked as ancestor and descendant, so they cannot be merged.",
     portraitOf: "Portrait from record {{number}}: {{name}}",
     rows: {
       child: "Children",

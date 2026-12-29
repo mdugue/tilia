@@ -57,7 +57,7 @@ export default {
     doneWith_other: "Zusammengeführt: {{name}} und {{count}} weitere Personen",
     noTwin: "Nicht dabei",
     parentAndChild:
-      "Die beiden sind als Elternteil und Kind verbunden. Deshalb lassen sie sich nicht zusammenführen.",
+      "Die beiden sind als Vorfahr und Nachkomme verbunden. Deshalb lassen sie sich nicht zusammenführen.",
     portraitOf: "Porträt aus Eintrag {{number}}: {{name}}",
     rows: {
       child: "Kinder",

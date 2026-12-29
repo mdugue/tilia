@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 
 import { createDemoTree } from "../../demo";
 import { exportGedcom, importGedcom } from "../../gedcom";
-import { citations, familyPartners, persons } from "../../schema";
+import {
+  citations,
+  familyChildren,
+  familyPartners,
+  persons,
+} from "../../schema";
 import { citationsFor, displayName, eventsOfPerson } from "../../snapshot";
 import type { LifeEvent, TreeSnapshot } from "../../snapshot";
 import { ChildTies } from "../../store/child-ties";
@@ -12,6 +17,7 @@ import {
   addFamily,
   addPartner,
   addPerson,
+  addRepository,
   addSource,
   updateEvent,
 } from "../../store/commands";
@@ -93,6 +99,14 @@ const REGISTER = "0 @S1@ SOUR\n1 TITL Kirchenbuch\n";
 const cited = (text: string, page = "2 PAGE 5\n") =>
   `1 SOUR @S1@\n${page}${text ? `2 DATA\n3 TEXT ${text}\n` : ""}`;
 
+/** Karl with a name and a death that differ by the year. */
+const knownSince = (year: string) =>
+  `${KARL}1 NAME Karl /Lang/\n2 TYPE aka\n2 _DATE ${year}\n1 DEAT\n2 DATE 1900\n2 CAUS Fall ${year}\n`;
+
+/** Karl's birth with its place, and the source that has it. */
+const bornAt = (map: string, source: string) =>
+  `${KARL}2 PLAC Kirchheim\n${map}1 SOUR @S1@\n${REGISTER}${source}`;
+
 const idOf = (snapshot: TreeSnapshot, name: string): string =>
   [...snapshot.persons.keys()].find(
     (id) => displayName(snapshot, id) === name
@@ -106,6 +120,16 @@ const eventsOf = (
   eventsOfPerson(snapshot, idOf(snapshot, name)).flatMap(({ event }) =>
     event.type === type ? [event] : []
   );
+
+const datesAndCauses = (snapshot: TreeSnapshot) => [
+  ...[...snapshot.names.values()].map(({ dateValue }) => dateValue),
+  ...eventsOf(snapshot, "death").map(({ cause }) => cause),
+];
+
+const relationsIn = (snapshot: TreeSnapshot) =>
+  [...snapshot.childrenByFamily.values()]
+    .flat()
+    .map((link) => [link.relationToPartner1, link.relationToPartner2]);
 
 const godparents = (snapshot: TreeSnapshot) =>
   [...snapshot.participantsByEvent.values()]
@@ -165,6 +189,123 @@ describe("details of the file on what is here already (D-106)", () => {
     expect(eventsOf(await store.snapshot(), "death")).toMatchObject([
       { agency: null, cause: null },
     ]);
+  });
+
+  test("the adoption by one parent is not said of the other", async () => {
+    const known = `${couple("1 CHIL @I3@\n")}0 @I3@ INDI\n1 NAME Emil /Kern/\n1 BIRT\n2 DATE 1880\n1 FAMC @F1@\n`;
+    const store = await treeWith(known);
+    const { childrenByFamily } = await store.snapshot();
+    const [link] = [...childrenByFamily.values()].flat();
+    await store.write((tx) => {
+      tx.update(familyChildren, link?.id ?? "", {
+        relationToPartner1: "unknown",
+        relationToPartner2: "unknown",
+      });
+    });
+    const byAnna = fileWith(
+      `${known.replace("1 HUSB @I1@\n", "")}2 PEDI adopted\n`
+    );
+    const filled = await merge(store, byAnna);
+    expect(relationsIn(filled.after)).toEqual([["unknown", "adopted"]]);
+    const childless = await merge(await treeWith(couple("")), byAnna);
+    expect(relationsIn(childless.after)).toEqual([["unknown", "adopted"]]);
+  });
+
+  test("what differs is added once, however often either file comes", async () => {
+    const store = await treeWith(knownSince("1880"));
+    const first = await merge(store, fileWith(knownSince("1890")));
+    const both = [null, "1880", "1890", "Fall 1880", "Fall 1890"];
+    expect(datesAndCauses(first.after)).toEqual(both);
+    const own = exportGedcom(first.after, { version: "7.0" }).bytes;
+    for (const file of [fileWith(knownSince("1880")), own, own]) {
+      // oxlint-disable-next-line no-await-in-loop -- one file after the other
+      const { after } = await merge(store, file);
+      expect(datesAndCauses(after)).toEqual(both);
+    }
+  });
+
+  test("an event is found by all it says, in whatever order", async () => {
+    const first = "1 RESI\n2 DATE 1880\n";
+    const second = `${first}2 ADDR Hof 1\n`;
+    const store = await treeWith(KARL + first + second);
+    const { after } = await merge(store, fileWith(KARL + second + first));
+    expect(eventsOf(after, "residence").map(({ address }) => address)).toEqual([
+      null,
+      "Hof 1",
+    ]);
+  });
+
+  test("a place and a source take in only what they do not say", async () => {
+    const store = await treeWith(bornAt("", "1 PUBL Kiel 1900\n"));
+    const said = async (map: string, source: string) => {
+      const { after } = await merge(store, fileWith(bornAt(map, source)));
+      const [place] = after.places.values();
+      const [record] = after.sources.values();
+      expect([after.places.size, after.sources.size]).toEqual([1, 1]);
+      return [place?.lat, place?.lng, record?.publication, record?.text];
+    };
+    const full = [48.5, 9.5, "Kiel 1900", "Taufen"];
+    expect(
+      await said(
+        "3 MAP\n4 LATI N48.5\n4 LONG E9.5\n",
+        "1 PUBL Bonn\n1 TEXT Taufen\n"
+      )
+    ).toEqual(full);
+    expect(
+      await said("3 MAP\n4 LATI N50\n4 LONG E9.5\n", "1 TEXT Tote\n")
+    ).toEqual(full);
+    await store.undo();
+    await store.undo();
+    const { places } = await store.snapshot();
+    const [place] = places.values();
+    expect(place?.lat).toBeNull();
+  });
+
+  test("an archive a source here is in comes with it", async () => {
+    const store = await treeWith(KARL + cited("") + REGISTER);
+    const here = await store.snapshot();
+    const archive = "1 REPO @R1@\n";
+    const incoming = await readIncoming(
+      null,
+      fileWith(
+        `${KARL}${cited("")}0 @I2@ INDI\n1 NAME Anna /Lang/\n1 SOUR @S2@\n${REGISTER}${archive}0 @S2@ SOUR\n1 TITL Chronik\n${archive}0 @R1@ REPO\n1 NAME Archiv\n`
+      ),
+      { now: NOW }
+    );
+    const plan = planMerge(here, incoming, {
+      fileSource: null,
+      leave: new Set([idOf(incoming.snapshot, "Anna Lang")]),
+      pairs: pairPersons(here, incoming.snapshot),
+    });
+    await store.write((tx) => {
+      writeMerge(tx, plan);
+    });
+    const { repositories, sources } = await store.snapshot();
+    expect(
+      [...sources.values()].map(({ repositoryId, title }) => [
+        title,
+        repositories.get(repositoryId ?? "")?.name,
+      ])
+    ).toEqual([["Kirchenbuch", "Archiv"]]);
+  });
+
+  test("a shelf mark of one archive is not put at another", async () => {
+    const store = await openStore();
+    const ids = await store.write((tx) => {
+      const repositoryId = addRepository(tx, { name: "Archiv A" });
+      const sourceId = addSource(tx, { repositoryId, title: "Kirchenbuch" });
+      return { repositoryId, sourceId };
+    });
+    const { after } = await merge(
+      store,
+      fileWith(
+        `${REGISTER}1 REPO @R1@\n2 CALN KB 7\n0 @R1@ REPO\n1 NAME Archiv B\n`
+      )
+    );
+    expect(after.sources.get(ids.sourceId)).toMatchObject({
+      callNumber: null,
+      repositoryId: ids.repositoryId,
+    });
   });
 
   test("a union nobody gave a type gets the one of the file", async () => {

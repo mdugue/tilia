@@ -63,7 +63,7 @@ export const useSheets = (
 ): Sheets | null => {
   const layout = laid?.layout;
   const style = useMemo(
-    () => (layout ? { ...look, words: artWordsData(words, layout) } : null),
+    () => (layout ? { ...look, words: artWordsData(words) } : null),
     [look, words, layout]
   );
   const isCard = card !== null;

@@ -5,6 +5,8 @@ export default {
     label: "Date",
     understood: "Understood as: {{value}}",
   },
+  /** An event recorded as not having happened (GEDCOM `NO MARR`). */
+  eventNegated: "{{event}} (did not happen)",
   eventType: {
     first_communion: "First communion",
     gender_change: "Change of gender marker",

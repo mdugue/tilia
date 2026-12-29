@@ -136,16 +136,21 @@ const askDeleteMedia = async (mediaId: string): Promise<boolean> => {
   if (!agreed) {
     return false;
   }
-  const pruned = await run(async () => {
+  const done = await run(async () => {
     await mutate((tx) => {
       deleteMedia(tx, mediaId);
     });
-    // Files stay while a (soft-deleted) row still needs them for undo.
-    return await pruneOrphanMedia({ files: project.media, store });
+    return true;
   });
-  if (pruned === undefined) {
+  if (!done) {
     return false;
   }
+  // Files stay while a (soft-deleted) row still needs them for undo. The
+  // record is gone, whether its file could be removed or not.
+  const pruned =
+    (await run(
+      async () => await pruneOrphanMedia({ files: project.media, store })
+    )) ?? 0;
   announceDeleted(
     pruned > 0 ? i18n.t("media:delete.pruned", { count: pruned }) : undefined
   );

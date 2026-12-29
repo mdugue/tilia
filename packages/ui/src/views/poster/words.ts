@@ -55,6 +55,8 @@ export const wordsFromData = (data: PosterWordsData): PosterWords => ({
       : data.generations.down[-generation]) ?? "",
   name: (personId) => data.names.get(personId) ?? data.unnamed,
   nameStyle: data.nameStyle,
+  // Only a fan has a ring, and the page lays a fan out itself.
+  role: () => "",
   shortName: (personId) => data.shortNames.get(personId) ?? data.unnamed,
   side: (name) => fill(data.side, name),
   stem: (name) => fill(data.stem, name),

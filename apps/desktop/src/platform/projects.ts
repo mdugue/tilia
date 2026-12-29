@@ -95,8 +95,8 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
     }
   };
 
-  /** How many ports are open on a database file. */
-  const openPorts = new Map<string, number>();
+  /** The ports that are open on a database file. */
+  const openPorts = new Map<string, Set<DatabaseAdapter>>();
 
   /**
    * The backend holds one connection per file. A project opened while it is
@@ -108,24 +108,18 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
     options: { create: boolean }
   ): Promise<DatabaseAdapter> => {
     const db = await openDatabase(invoke, file, options);
-    openPorts.set(file, (openPorts.get(file) ?? 0) + 1);
-    let closed = false;
-    return {
+    const ports = openPorts.get(file) ?? new Set();
+    openPorts.set(file, ports);
+    const port: DatabaseAdapter = {
       ...db,
       close: async () => {
-        if (closed) {
-          return;
+        if (ports.delete(port) && ports.size === 0) {
+          await db.close();
         }
-        closed = true;
-        const others = (openPorts.get(file) ?? 1) - 1;
-        if (others > 0) {
-          openPorts.set(file, others);
-          return;
-        }
-        openPorts.delete(file);
-        await db.close();
       },
     };
+    ports.add(port);
+    return port;
   };
 
   const open = async (
@@ -264,7 +258,8 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
      */
     deleteProject: async (ref) => {
       const file = join(ref.id, DATABASE_FILE_NAME);
-      openPorts.delete(file);
+      // A port that is still held must not close a later project of this name.
+      openPorts.get(file)?.clear();
       await invoke("db_close", { path: file });
       if (!(await isInLibrary(ref.id))) {
         await registry.forget(ref.id);

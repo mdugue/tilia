@@ -71,7 +71,10 @@ interface Thread {
 }
 
 export interface Everyone {
+  /** Everybody once, at their own place. */
   dots: Dot[];
+  /** Who stands beside a partner as well. */
+  beside: Dot[];
   threads: Thread[];
   width: number;
   height: number;
@@ -99,7 +102,7 @@ const placed = (
   groups: Groups,
   left: number,
   top: number
-): Pick<Everyone, "dots" | "threads"> => {
+): { dots: Dot[]; threads: Thread[] } => {
   const heads = new Map(net.boxes.map(({ head, id }) => [id, head]));
   const rows = net.boxes.map(({ head, id, x, y }) =>
     rowOf(
@@ -212,8 +215,10 @@ const packed = (
   const parts = spots.map(({ left, net, top }) =>
     placed(net, groups, left, top)
   );
+  const dots = parts.flatMap((part) => part.dots);
   return {
-    dots: parts.flatMap(({ dots }) => dots),
+    beside: dots.filter(({ beside }) => beside !== undefined),
+    dots: dots.filter(({ beside }) => beside === undefined),
     height,
     threads: parts.flatMap(({ threads }) => threads),
     width,

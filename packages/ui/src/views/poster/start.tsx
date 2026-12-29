@@ -188,7 +188,7 @@ const SmallPoster = ({
               marked: null,
               measure,
               tone,
-              words: artWordsData(words, layout),
+              words: artWordsData(words),
             },
           })
         : null,

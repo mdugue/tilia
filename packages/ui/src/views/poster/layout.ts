@@ -32,14 +32,14 @@ import {
 } from "./paper";
 import type { Panels } from "./paper";
 import type { PosterPeriod } from "./periods";
-import { byBirth } from "./rings";
+import { birthParents, byBirth } from "./rings";
 import type { Descent } from "./rings";
 import { layoutSun } from "./sun";
 import type { SunColouring, SunLayout, SunWords } from "./sun";
 import { everyoneColours, layoutTimeline, TIMELINE_FONT } from "./timeline";
 import type { TimelineLayout, TimelineWords } from "./timeline";
 import { umfeldRing } from "./umfeld";
-import type { UmfeldRing } from "./umfeld";
+import type { UmfeldRing, UmfeldWords } from "./umfeld";
 
 /**
  * Lays a poster out, in millimetres at scale 1. Four kinds: a family tree
@@ -51,7 +51,8 @@ import type { UmfeldRing } from "./umfeld";
  */
 
 /** Words a layout prints but cannot know itself. */
-export interface PosterWords extends SunWords, FanWords, TimelineWords {
+export interface PosterWords
+  extends SunWords, FanWords, TimelineWords, UmfeldWords {
   /** When a generation was born: "um 1850". */
   around: (year: number) => string;
   /** Over families that nothing in the tree joins to the others. */
@@ -573,16 +574,11 @@ const descendantTree = (
   return node;
 };
 
-/** The two parents in Kekulé order: father first, mother second. */
-const twoParents = (snapshot: TreeSnapshot, personId: string) =>
-  parentsOf(snapshot, personId)
-    .filter((parent) => isBiological(parent.relation))
-    .toSorted((a, b) => {
-      const sexA = snapshot.persons.get(a.parentId)?.sex === "F" ? 1 : 0;
-      const sexB = snapshot.persons.get(b.parentId)?.sex === "F" ? 1 : 0;
-      return sexA - sexB;
-    })
-    .slice(0, 2);
+/** The parents a person was born to, father first. */
+const twoParents = (snapshot: TreeSnapshot, personId: string): string[] => {
+  const { father, mother } = birthParents(snapshot, personId);
+  return [father, mother].filter((id) => id !== undefined);
+};
 
 /** How many generations up each ancestor stands, by the shortest way. */
 const generationsUp = (
@@ -593,7 +589,7 @@ const generationsUp = (
   // A map also hands out what is added while it is walked, here in the
   // order of the generations.
   for (const [id, generation] of up) {
-    for (const { parentId } of twoParents(snapshot, id)) {
+    for (const parentId of twoParents(snapshot, id)) {
       if (!up.has(parentId)) {
         up.set(parentId, generation + 1);
       }
@@ -629,24 +625,21 @@ const ancestorTree = (
   if (depth <= 1) {
     return node;
   }
-  const parents = twoParents(snapshot, personId);
-  for (const [order, parent] of parents.entries()) {
-    const mother =
-      parents.length === 1
-        ? snapshot.persons.get(parent.parentId)?.sex === "F"
-        : order === 1;
+  const { father, mother } = birthParents(snapshot, personId);
+  for (const [order, parent] of [father, mother].entries()) {
     if (
-      !seen.has(parent.parentId) &&
-      nearest.get(parent.parentId) === generation + 1
+      parent !== undefined &&
+      !seen.has(parent) &&
+      nearest.get(parent) === generation + 1
     ) {
       node.children.push(
         ancestorTree(
           snapshot,
-          parent.parentId,
+          parent,
           depth - 1,
           nearest,
           seen,
-          sosa * 2 + (mother ? 1 : 0),
+          sosa * 2 + order,
           generation + 1
         )
       );
@@ -1098,13 +1091,13 @@ const halfSiblingsAround = (
     parentRow.every((box) => Math.abs(box.x - x) >= STEP - 0.01);
   for (const [index, parent] of twoParents(snapshot, rootId).entries()) {
     const box = drawing.boxes.find(
-      (each) => each.personId === parent.parentId && each.generation === 1
+      (each) => each.personId === parent && each.generation === 1
     );
     const parentCentre = box ? centreX(box) : centre;
     const towards = Math.sign(parentCentre - centre) || (index === 0 ? -1 : 1);
     const side = towards < 0 ? "left" : "right";
     const top = box ? box.y + box.height : mid;
-    const families = otherFamiliesOf(snapshot, parent.parentId, own);
+    const families = otherFamiliesOf(snapshot, parent, own);
     for (const family of families) {
       const children = family.children.filter((id) => !drawn.has(id));
       if (children.length === 0) {
@@ -2590,13 +2583,7 @@ const fanPoster = (snapshot: TreeSnapshot, options: BuildOptions): Built => {
     options.before
   );
   const ring = options.umfeld
-    ? umfeldRing(
-        snapshot,
-        options.rootId,
-        fan,
-        options.words.name,
-        options.words.width
-      )
+    ? umfeldRing(snapshot, options.rootId, fan, options.words)
     : null;
   return {
     boxes: [],

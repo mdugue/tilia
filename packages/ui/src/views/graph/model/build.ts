@@ -1,5 +1,6 @@
 import {
   displayName,
+  isBiological,
   marriageOf,
   partnersInOrder,
   relationIn,
@@ -133,8 +134,11 @@ export const toChildEdge = (
   link: FamilyChild
 ): ChildEdge => {
   const relations = relationsOf(snapshot, link);
+  // An adoption by one says more than nothing known of the other.
   const decisive =
-    relations.find((entry) => entry.relation !== "biological") ?? relations[0];
+    relations.find((entry) => !isBiological(entry.relation)) ??
+    relations.find((entry) => entry.relation !== "biological") ??
+    relations[0];
   const relation = decisive?.relation ?? "biological";
   const uniform = relations.every((entry) => entry.relation === relation);
   return {

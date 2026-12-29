@@ -173,6 +173,10 @@ const openKnown = async (
     project.db,
     file.bytes
   );
+  if (useApp.getState().project !== project) {
+    // Another project was opened meanwhile: the file is not of its tree.
+    return false;
+  }
   // A copy to pass on holds neither what was deleted nor the change
   // history: it does not take the project's place, though it is ahead.
   const relation =

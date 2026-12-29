@@ -307,18 +307,24 @@ describe("TreeStore", () => {
     };
     const [ofChild, ofFather, scanOfChild] = links;
 
-    for (const other of [ofFather, scanOfChild]) {
+    // A file read in can show one picture twice, with two regions.
+    const twice = await store.write((tx) =>
+      linkMedia(tx, portrait ?? "", { id: ids.child, kind: "person" })
+    );
+    for (const other of [ofFather, scanOfChild, twice]) {
       const link = await linkOf(other);
+      const before = await store.snapshot();
       await store.write((tx) => {
-        removeMediaLink(tx, link);
+        removeMediaLink(tx, before, link);
       });
     }
     let snapshot = await store.snapshot();
     expect(snapshot.persons.get(ids.child)?.primaryMediaId).toBe(portrait);
 
     const link = await linkOf(ofChild);
+    const last = snapshot;
     await store.write((tx) => {
-      removeMediaLink(tx, link);
+      removeMediaLink(tx, last, link);
     });
     snapshot = await store.snapshot();
     expect(snapshot.persons.get(ids.child)?.primaryMediaId).toBeNull();

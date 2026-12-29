@@ -224,7 +224,11 @@ export const emptyDraft = (): PersonDraft => ({
   vitals: { birth: emptyVital(), death: emptyVital() },
 });
 
-/** The event a vital row edits: the preferred one of exactly that type. */
+/**
+ * The event a vital row edits: the preferred one of exactly that type. A
+ * "did not die" is none: it has a row of its own, and a date typed here
+ * makes a new event beside it.
+ */
 export const vitalEventOf = (
   snapshot: TreeSnapshot,
   personId: string,
@@ -565,7 +569,8 @@ export const addVitalEvent = (
 
 /**
  * Whether an event holds more than its row shows as fields: other people,
- * citations, files, notes, a place's address.
+ * the age it names, citations, files, notes, a place's address, GEDCOM
+ * structures that are only kept.
  */
 const holdsMore = (
   snapshot: TreeSnapshot,
@@ -581,8 +586,9 @@ const holdsMore = (
   return (
     attached ||
     Boolean(event.value || event.address || event.agency) ||
+    (event.extensions?.length ?? 0) > 0 ||
     (snapshot.participantsByEvent.get(event.id) ?? []).some(
-      (participant) => participant.personId !== personId
+      ({ age, personId: id }) => id !== personId || Boolean(age)
     )
   );
 };

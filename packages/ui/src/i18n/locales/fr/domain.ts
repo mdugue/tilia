@@ -5,6 +5,8 @@ export default {
     label: "Date",
     understood: "Interprétée comme\u00A0: {{value}}",
   },
+  /** An event recorded as not having happened (GEDCOM `NO MARR`). */
+  eventNegated: "{{event}} (n’a pas eu lieu)",
   eventType: {
     first_communion: "Première communion",
     gender_change: "Changement de mention du sexe",

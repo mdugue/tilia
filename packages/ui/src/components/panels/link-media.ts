@@ -5,6 +5,7 @@ import { useState } from "react";
 import { change, run } from "../../lib/run";
 import {
   letGoOfFile,
+  useApp,
   usePlatform,
   useSnapshot,
   whileFilesArrive,
@@ -18,9 +19,12 @@ import type { Target } from "./target";
  * edited goes with its last link, so Save stores no file nothing shows.
  */
 export const unlinkMedia = async (link: MediaLink): Promise<void> => {
-  await change((tx) => {
-    removeMediaLink(tx, link);
-  });
+  const { snapshot } = useApp.getState();
+  if (snapshot) {
+    await change((tx) => {
+      removeMediaLink(tx, snapshot, link);
+    });
+  }
   letGoOfFile(link.mediaId);
 };
 

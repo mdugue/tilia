@@ -63,10 +63,6 @@ interface UnionEnd {
   end: NonNullable<FamilyStory["end"]>;
 }
 
-/** A person's birth or death, unless the entry says that it did not happen. */
-const happened = (event: LifeEvent | undefined): LifeEvent | undefined =>
-  event?.isNegated ? undefined : event;
-
 /** The earlier of the recorded end and a partner's death, after the start. */
 const endOfUnion = (
   snapshot: TreeSnapshot,
@@ -80,7 +76,7 @@ const endOfUnion = (
     candidates.push({ end: { reason: ending.type }, year });
   }
   const deaths = partnerIds.flatMap((personId) => {
-    const death = personId && happened(deathOf(snapshot, personId));
+    const death = personId && deathOf(snapshot, personId);
     return death ? [{ personId, year: yearOfEvent(death) }] : [];
   });
   const dated = deaths.flatMap(({ personId, year: died }): UnionEnd[] =>
@@ -123,8 +119,8 @@ const childRows = (
   childIds: readonly string[]
 ): Omit<StoryRow, "yearsIn">[] =>
   childIds.flatMap((personId) => {
-    const birth = happened(birthOf(snapshot, personId));
-    const death = happened(deathOf(snapshot, personId));
+    const birth = birthOf(snapshot, personId);
+    const death = deathOf(snapshot, personId);
     const age = death ? (ageAt(birth, death, death)?.years ?? null) : null;
     const rows: Omit<StoryRow, "yearsIn">[] = [];
     if (birth) {
@@ -186,7 +182,7 @@ export const buildFamilyStory = (
     })),
     ...children,
     ...partnerIds.flatMap((personId) => {
-      const death = personId && happened(deathOf(snapshot, personId));
+      const death = personId && deathOf(snapshot, personId);
       return death
         ? [
             {

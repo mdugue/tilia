@@ -1,5 +1,6 @@
 import { pushTo } from "../collections";
 import type { GedcomExtensionNode } from "../schema";
+import { extensionsTakingIn, fileIdentitiesOf } from "../store/merge";
 import { joinedNodes } from "../store/merge-links";
 import { norm } from "./keys";
 
@@ -38,6 +39,30 @@ export const PARTICIPANT_DETAILS = [
   "age",
   "roleDetail",
   "note",
+] as const;
+
+/*
+ * What a place, a source or a repository takes in: a group of columns only
+ * together, since a shelf mark is one of its archive and coordinates are of
+ * the place with that GOV id. `type` stands apart: "other" says nothing.
+ */
+export const PLACE_DETAILS = [["govId"], ["govId", "lat", "lng"]] as const;
+
+export const SOURCE_DETAILS = [
+  ["abbreviation"],
+  ["author"],
+  ["publication"],
+  ["repositoryId", "callNumber"],
+  ["text"],
+  ["note"],
+] as const;
+
+export const REPOSITORY_DETAILS = [
+  ["address"],
+  ["url"],
+  ["email"],
+  ["phone"],
+  ["note"],
 ] as const;
 
 /** A detail as it is compared: empty when nothing is said. */
@@ -81,6 +106,69 @@ export const takenIn = <Ours extends Extended>(
 export const isNothing = (patch: object): boolean =>
   Object.keys(patch).length === 0;
 
+interface FiledRecord extends Extended {
+  id: string;
+  uid: string | null;
+  extensions: GedcomExtensionNode[] | null;
+  type?: string;
+}
+
+/**
+ * Fills records here from those of the file they were found to be, one
+ * after the other. A record is not told twice, so what it says stays, and
+ * only what it says nothing of is taken.
+ */
+export const recordFiller = <Row extends FiledRecord>(
+  groups: readonly (readonly (keyof Row)[])[],
+  write: (id: string, patch: Partial<Row>) => void
+): ((here: Row | undefined, theirs: Partial<Row>) => void) => {
+  const filled = new Map<string, Row>();
+  return (here, theirs) => {
+    if (!here) {
+      return;
+    }
+    const ours = filled.get(here.id) ?? here;
+    const patch: Partial<Row> = {};
+    for (const group of groups) {
+      Object.assign(
+        patch,
+        takenIn(ours, { ...theirs, extensions: null }, group)
+      );
+    }
+    if (ours.type === "other" && theirs.type && theirs.type !== "other") {
+      patch.type = theirs.type;
+    }
+    const extensions = extensionsTakingIn(
+      ours,
+      fileIdentitiesOf(theirs),
+      theirs.extensions ?? null
+    );
+    if (extensions !== ours.extensions) {
+      patch.extensions = extensions;
+    }
+    if (!isNothing(patch)) {
+      filled.set(here.id, { ...ours, ...patch });
+      write(here.id, patch);
+    }
+  };
+};
+
+/**
+ * The first of `rows` that says all the row of the file does, else the first
+ * that can take in what it lacks; none where all of them contradict it.
+ */
+export const twinOf = <Row extends Extended>(
+  rows: readonly Row[],
+  theirs: Partial<Row>,
+  details: readonly (keyof Row)[]
+): { row: Row; patch: Partial<Row> } | undefined => {
+  const fitting = rows.flatMap((row) => {
+    const patch = takenIn(row, theirs, details);
+    return patch ? [{ patch, row }] : [];
+  });
+  return fitting.find(({ patch }) => isNothing(patch)) ?? fitting.at(0);
+};
+
 /**
  * Rows of the file that are not here yet, by a key both sides share. A row
  * already there that says the same speaks for the one of the file and takes
@@ -104,17 +192,19 @@ export const unfolded = <
   const added: There[] = [];
   for (const row of fileRows) {
     const key = keyOf(row);
-    const fitting = (known.get(key) ?? []).flatMap((entry) => {
-      const patch = takenIn<Partial<Here>>(entry.says, row, details);
-      return patch ? [{ entry, patch }] : [];
-    });
-    const twin = fitting.find(({ patch }) => isNothing(patch)) ?? fitting.at(0);
-    if (!twin) {
+    const entries = known.get(key) ?? [];
+    const twin = twinOf<Partial<Here>>(
+      entries.map(({ says }) => says),
+      row,
+      details
+    );
+    const entry = entries.find(({ says }) => says === twin?.row);
+    if (!twin || !entry) {
       pushTo(known, key, { says: row });
       added.push(row);
       continue;
     }
-    const { entry, patch } = twin;
+    const { patch } = twin;
     if (isNothing(patch)) {
       continue;
     }

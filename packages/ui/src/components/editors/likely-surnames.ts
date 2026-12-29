@@ -6,13 +6,18 @@ import type { LinkRequest } from "./family-plan";
 /** More than two would be a list to read, not a help. */
 const MAX_SURNAMES = 2;
 
-/** The surname a person was born with, else the one they are known by. */
+/**
+ * The surname a person was born with, else the one they are known by, with
+ * its particle: the child of an Anna von Berg is a von Berg as well.
+ */
 const surnameOf = (snapshot: TreeSnapshot, personId: string): string => {
   const names = snapshot.namesByPerson.get(personId) ?? [];
-  const born = names.find(
-    (name) => name.type === "birth" && name.surname
-  )?.surname;
-  return (born ?? primaryName(snapshot, personId)?.surname ?? "").trim();
+  const name =
+    names.find(({ type, surname }) => type === "birth" && surname) ??
+    primaryName(snapshot, personId);
+  return name?.surname
+    ? [name.surnamePrefix, name.surname].filter(Boolean).join(" ").trim()
+    : "";
 };
 
 const childIdsIn = (snapshot: TreeSnapshot, familyId: string): string[] =>

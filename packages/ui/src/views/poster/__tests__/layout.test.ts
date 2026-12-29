@@ -399,7 +399,6 @@ const marksIn = (mark: Mark): Mark[] => [
 
 const ART_WORDS: ArtWords = {
   era: (id) => id,
-  role: () => "",
   undated: "",
 };
 
@@ -412,7 +411,7 @@ const drawnLinks = (tree: TreeSnapshot) => {
   }
   const art = TimelineArt({
     colours: { ...POSTER_THEMES.night, hues: ["#336699"] },
-    eras: artWordsData(ART_WORDS, layout).eras,
+    eras: artWordsData(ART_WORDS).eras,
     measure: WORDS.width,
     timeline,
   });
@@ -1067,4 +1066,41 @@ test("on a timeline of descendants a partner has the colour of the branch, also 
   expect(barOf("Frau")?.group).toBe(barOf("Sohn")?.group ?? Number.NaN);
   expect(barOf("Frau")?.married).toBe(true);
   expect(barOf("Sohn")?.married).toBe(false);
+});
+
+test("two parents of one sex, or of none entered, both have their line on every kind", async () => {
+  // `treeOf` enters nobody's sex.
+  const family = await treeOf([
+    [["Eins", "Zwei"], ["Ich"]],
+    [["Oma"], ["Zwei"]],
+  ]);
+  const root = called(family, "Ich");
+  const forebears = ["Eins", "Oma", "Zwei"];
+  const { fan } = posterOf(family, "fan", "ancestors", root);
+  const { boxes } = posterOf(family, "tree", "ancestors", root);
+  const { timeline } = posterOf(family, "timeline", "ancestors", root);
+  const namesOf = (drawn: readonly { personId: string }[] = []) =>
+    drawn.map(({ personId }) => givenOf(family, personId)).toSorted();
+  expect(namesOf(fan?.segments)).toEqual(forebears);
+  expect(namesOf(boxes)).toEqual(["Eins", "Ich", "Oma", "Zwei"]);
+  expect(namesOf(timeline?.bars)).toEqual(["Eins", "Ich", "Oma", "Zwei"]);
+});
+
+test("a child linked to two families of one father keeps the mother", async () => {
+  const family = await treeOf([
+    [["Vater", "Mutter"], ["Ich"]],
+    [["Vater", "Andere"], ["Ich"]],
+  ]);
+  const root = called(family, "Ich");
+  const sexes: Record<string, "M" | "F"> = { Mutter: "F", Vater: "M" };
+  const persons = new Map(
+    [...family.persons].map(([id, person]) => [
+      id,
+      { ...person, sex: sexes[givenOf(family, id)] ?? person.sex },
+    ])
+  );
+  const { boxes } = posterOf({ ...family, persons }, "tree", "ancestors", root);
+  expect(
+    boxes.map(({ personId }) => givenOf(family, personId)).toSorted()
+  ).toEqual(["Ich", "Mutter", "Vater"]);
 });

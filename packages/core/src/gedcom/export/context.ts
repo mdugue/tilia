@@ -141,7 +141,7 @@ const mergeTarget = (
 ): GedcomNode | undefined => {
   const isPointerShell =
     shell.pointer === undefined || POINTER_SHELL_TAGS.has(shell.tag);
-  if (shell.value !== undefined || !isPointerShell) {
+  if (!(shell.shell && isPointerShell)) {
     return undefined;
   }
   return nodes.find(

@@ -163,7 +163,6 @@ const decodeSingleByte = (
 };
 
 const UTF16 = new Set<GedcomEncoding>(["UTF-16LE", "UTF-16BE"]);
-const REPLACEMENT_CHARACTER = "\uFFFD";
 /** A character beyond ASCII that is not the mark of an unreadable byte. */
 const READ_BEYOND_ASCII = /[\u0080-\uFFFC\u{10000}-\u{10FFFF}]/u;
 
@@ -176,9 +175,9 @@ const decodeDeclaredUtf8 = (
   notes: string[]
 ): DecodedGedcom => {
   const decoded = done(bytes, "UTF-8", notes);
+  // A file may hold the mark itself, from a program that lost its umlauts.
   const isMislabelled =
-    decoded.text.includes(REPLACEMENT_CHARACTER) &&
-    !READ_BEYOND_ASCII.test(decoded.text);
+    tryDecodeUtf8(bytes) === undefined && !READ_BEYOND_ASCII.test(decoded.text);
   if (!isMislabelled) {
     return decoded;
   }

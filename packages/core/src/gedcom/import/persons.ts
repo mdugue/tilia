@@ -44,6 +44,10 @@ const BAPTISM_WITNESS_PREFIX = "taufzeug";
 
 const readSex: Handler<PersonState> = (ctx, state, sex) => {
   const known = decodeSex(sex.value);
+  if (state.row.sex !== "U") {
+    // A second one: kept where it says something else.
+    return known === state.row.sex && sex.children.length === 0;
+  }
   state.row.sex = known ?? "U";
   if (!known && sex.value) {
     state.extensions.push(readExtension("SEX", sex.value));

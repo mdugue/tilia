@@ -19,6 +19,7 @@ import {
   importBytes,
   importText,
   tagsOf,
+  withoutUids,
   xrefsOf,
 } from "./helpers.ts";
 
@@ -156,6 +157,9 @@ const HEADER = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n";
 const objectTitled = (title: string): string =>
   `1 OBJE\n2 FILE foto.jpg\n2 FORM jpg\n2 TITL ${title}\n`;
 
+const pictureRecord = (id: string, title: string, rest = ""): string =>
+  `0 @${id}@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n3 TYPE photo\n2 TITL ${title}\n1 NOTE Atelier Schmidt\n${rest}`;
+
 const personCiting = (id: number, answer: string): string =>
   `0 @I${id}@ INDI\n1 SOUR @S1@\n2 PAGE 7\n${answer}`;
 
@@ -222,6 +226,70 @@ describe("details a file may carry", () => {
       .flat()
       .map((link) => link.caption);
     expect(captions).toEqual([null, null, "Anna als Braut"]);
+  });
+
+  test("a second record of the same picture adds what the first did not say", async () => {
+    const first = await importText(
+      `${HEADER}0 @I1@ INDI\n1 OBJE @O1@\n0 @I2@ INDI\n1 OBJE @O2@\n${pictureRecord("O1", "Hochzeit")}${pictureRecord("O2", "Anna als Braut", "1 NOTE Rückseite beschriftet\n1 _DATE 1920\n")}0 TRLR\n`
+    );
+    expect(first.report.warnings).toEqual([]);
+    const [item, ...others] = first.snapshot.media.values();
+    expect(others).toEqual([]);
+    expect(item).toMatchObject({
+      dateValue: "1920",
+      description: "Atelier Schmidt",
+      title: "Hochzeit",
+    });
+    expect([...first.snapshot.notes.values()].map(({ body }) => body)).toEqual([
+      "Rückseite beschriftet",
+    ]);
+    const { bytes, text } = exportGedcom(first.snapshot, {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    expect(text).toContain(
+      "2 FORM jpg\n3 TYPE photo\n2 TITL Hochzeit\n2 TITL Anna als Braut\n"
+    );
+    const second = await importBytes(bytes);
+    expect(describeTree(second.snapshot, xrefsOf(first.snapshot))).toEqual(
+      describeTree(first.snapshot)
+    );
+  });
+
+  test.each(VERSIONS)(
+    "a second value of what a person has once is kept (%s)",
+    async (version) => {
+      const lines = [
+        "1 NAME Anna /Alt/\n2 GIVN Anna\n2 SURN Alt\n2 TYPE BIRTH\n2 TYPE MAIDEN\n",
+        "1 SEX F\n1 SEX M\n",
+        "1 SEX U\n2 SOUR @S1@\n",
+        "1 RESN locked\n1 RESN confidential\n",
+      ];
+      const { snapshot } = await importText(
+        `${HEADER}${lines.map((line, index) => `0 @I${index + 1}@ INDI\n${line}`).join("")}0 @S1@ SOUR\n1 TITL Buch\n0 TRLR\n`
+      );
+      expect([...snapshot.names.values()][0]?.type).toBe("birth");
+      const { text } = exportGedcom(snapshot, { now: fixedNow, version });
+      const written = withoutUids(text).toUpperCase();
+      for (const line of lines.slice(0, 3)) {
+        expect(written).toContain(line.toUpperCase());
+      }
+      expect(written).toContain("1 RESN LOCKED, CONFIDENTIAL\n");
+    }
+  );
+
+  test("what stands below the relation to a parent is kept", async () => {
+    const child = "1 CHIL @I1@\n2 _FREL Adopted\n3 NOTE laut Taufbuch\n";
+    const { snapshot } = await importText(
+      `${HEADER}0 @I1@ INDI\n1 FAMC @F1@\n0 @F1@ FAM\n${child}0 TRLR\n`
+    );
+    const { text } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    const [family] = snapshot.childrenByFamily.values();
+    expect(family?.[0]?.relationToPartner1).toBe("adopted");
+    expect(text).toContain(child);
   });
 
   test("a use without QUAY does not take the one of the next use", async () => {

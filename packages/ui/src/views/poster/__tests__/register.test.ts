@@ -8,6 +8,7 @@ import { layoutPoster } from "../layout";
 import type { PosterLayout, PosterOptions } from "../layout";
 import { POSTER_MARGIN } from "../paper";
 import { drawingOrigin, posterGrid, registerOf, squareAt } from "../register";
+import { UMFELD_ROLE } from "../umfeld";
 import { WORDS } from "./words";
 
 /** A fan of ancestors with the person's circle around it. */
@@ -142,5 +143,26 @@ describe("name register", () => {
       );
     });
     expect(crossed).toEqual([]);
+  });
+
+  test("what someone was to the person stands on the sheet, however long", async () => {
+    const snapshot = await demoFamily();
+    const role = "Pate, Trauzeuge und Vormund nach dem Tod der Eltern";
+    const long = WORDS.width(role) * UMFELD_ROLE;
+    const words = { ...WORDS, name: () => "Ida", role: () => role };
+    const rings = [...snapshot.persons.keys()].flatMap(
+      (rootId) => layoutPoster(snapshot, { ...FAN, rootId, words }).umfeld ?? []
+    );
+    const beyond = rings.flatMap(({ entries, shift, width }) =>
+      entries.filter(({ anchor, labelX }) => {
+        const at = labelX + shift.x;
+        const left = { end: at - long, middle: at - long / 2, start: at }[
+          anchor
+        ];
+        return left < 0 || left + long > width;
+      })
+    );
+    expect(rings.length).toBeGreaterThan(0);
+    expect(beyond).toEqual([]);
   });
 });

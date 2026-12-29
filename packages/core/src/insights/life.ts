@@ -6,11 +6,11 @@ import { birthOf } from "../snapshot/selectors";
 import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
 
 const dateOfEvent = (event: LifeEvent | undefined): HistoricalDate | null =>
-  event?.dateValue && !event.isNegated ? fromCanonical(event.dateValue) : null;
+  event?.dateValue ? fromCanonical(event.dateValue) : null;
 
 /**
- * The year of a dated event that happened; null otherwise, and for a date
- * that names no year ("between 1800 and 1899", `isWideDate`).
+ * The year of a dated event; null otherwise, and for a date that names no
+ * year ("between 1800 and 1899", `isWideDate`).
  */
 export const yearOfEvent = (event: LifeEvent | undefined): number | null =>
   yearOf(dateOfEvent(event));

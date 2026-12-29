@@ -190,6 +190,11 @@ describe("decodeGedcomBytes", () => {
     });
   });
 
+  test("a UTF-8 file that already lost its umlauts is still UTF-8", () => {
+    const text = `${header("UTF-8")}1 NAME J\uFFFDrgen\n`;
+    expect(decodeGedcomBytes(utf8(text))).toEqual({ encoding: "UTF-8", text });
+  });
+
   test("an 8-bit file labelled UNICODE is read by its bytes", () => {
     const text = `${header("UNICODE")}1 NAME Jürgen /Größe/\n`;
     expect(decodeGedcomBytes(utf8(text))).toEqual({ encoding: "UTF-8", text });

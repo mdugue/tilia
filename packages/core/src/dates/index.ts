@@ -8,6 +8,8 @@ export {
   ageBetween,
   compareDates,
   dateToColumns,
+  isOpenAfter,
+  isOpenBefore,
   isWideDate,
   OPEN_BOUND_WINDOW_DAYS,
   sortRange,

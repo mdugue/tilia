@@ -367,7 +367,6 @@ export const Drawing = ({
               colours={colours}
               line={colours.line}
               ring={layout.umfeld}
-              roles={words.roles}
             />
           ) : null}
         </g>

@@ -7,7 +7,7 @@ import {
   primaryName,
   shownForm,
 } from "@urahn/core";
-import type { NameStyle, PersonName, TreeSnapshot } from "@urahn/core";
+import type { NameStyle, PersonName, Sex, TreeSnapshot } from "@urahn/core";
 
 import { narrowestSplit } from "./metrics";
 
@@ -37,7 +37,7 @@ export const DESCENTS: readonly Descent[] = ["father", "mother", "both"];
 export const LINE_DESCENTS: readonly Descent[] = ["father", "mother"];
 
 export interface Family {
-  /** Father, else the parent of unknown sex; biological or unknown links. */
+  /** The parents by birth or an unknown link, as `birthParents` places them. */
   father: Map<string, string>;
   mother: Map<string, string>;
   partners: Map<string, string[]>;
@@ -84,6 +84,37 @@ const partnersIn = (snapshot: TreeSnapshot, id: string): string[] => {
   return own;
 };
 
+const SEX_ORDER: Readonly<Record<Sex, number>> = { F: 2, M: 0, U: 1, X: 1 };
+
+/**
+ * The parents a person was born to, in the father's and in the mother's
+ * place: the man and the woman, and where that does not decide it (two
+ * mothers, or a sex nobody entered) the two in their order, so that no
+ * parent's line is lost.
+ */
+export const birthParents = (
+  snapshot: TreeSnapshot,
+  personId: string
+): { father?: string; mother?: string } => {
+  const sexOf = (id: string) => snapshot.persons.get(id)?.sex ?? "U";
+  // Each once: a child may be linked to two families of the same father.
+  const born = [
+    ...new Set(
+      parentsOf(snapshot, personId)
+        .filter(({ relation }) => isBiological(relation))
+        .map(({ parentId }) => parentId)
+    ),
+  ].toSorted((a, b) => SEX_ORDER[sexOf(a)] - SEX_ORDER[sexOf(b)]);
+  const [first, ...others] = born;
+  if (first !== undefined && others.length === 0 && sexOf(first) === "F") {
+    return { mother: first };
+  }
+  return {
+    father: first,
+    mother: others.find((id) => sexOf(id) === "F") ?? others[0],
+  };
+};
+
 export const familyOf = (
   snapshot: TreeSnapshot,
   descent: Descent = "father"
@@ -95,16 +126,17 @@ export const familyOf = (
   const lineChildren = new Map<string, string[]>();
   const line = new Map<string, string>();
   for (const id of snapshot.persons.keys()) {
-    for (const link of parentsOf(snapshot, id)) {
-      if (!isBiological(link.relation)) {
-        continue;
+    for (const { parentId, relation } of parentsOf(snapshot, id)) {
+      if (isBiological(relation)) {
+        add(children, parentId, id);
       }
-      add(children, link.parentId, id);
-      const sex = snapshot.persons.get(link.parentId)?.sex;
-      const target = sex === "F" ? mother : father;
-      if (!target.has(id)) {
-        target.set(id, link.parentId);
-      }
+    }
+    const places = birthParents(snapshot, id);
+    if (places.father !== undefined) {
+      father.set(id, places.father);
+    }
+    if (places.mother !== undefined) {
+      mother.set(id, places.mother);
     }
     partners.set(id, partnersIn(snapshot, id));
   }

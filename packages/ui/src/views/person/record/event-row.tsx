@@ -71,11 +71,15 @@ export const EVENT_ROWS: RowKind<EventFields> = {
 
 export const useEventName = (
   familyType?: FamilyType
-): ((fields: EventFields) => string) => {
+): ((fields: EventFields, isNegated?: boolean) => string) => {
   const { t } = useTranslation("persons");
-  return (fields) =>
+  return (fields, isNegated = false) =>
     eventTitle(
-      { customLabel: fields.customLabel.trim() || null, type: fields.type },
+      {
+        customLabel: fields.customLabel.trim() || null,
+        isNegated,
+        type: fields.type,
+      },
       t,
       familyType
     );
@@ -401,7 +405,9 @@ export const EventEditRow = ({
 }: EventEditRowProps) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
-  const name = useEventName(familyType)(fields);
+  // Its title says that it did not happen, which a list of types cannot.
+  const isNegated = useSnapshot().events.get(eventId ?? "")?.isNegated ?? false;
+  const name = useEventName(familyType)(fields, isNegated);
   const addWord = useAddWord()(fields.type);
   const [asked, setAsked] = useState<readonly Extra[]>([]);
   const [picking, setPicking] = useState(false);
@@ -444,7 +450,7 @@ export const EventEditRow = ({
           family={family}
           familyType={familyType}
           fields={fields}
-          fixedType={fixedType}
+          fixedType={fixedType || isNegated}
           name={name}
           omit={omit}
           patch={patch}

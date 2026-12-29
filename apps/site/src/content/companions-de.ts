@@ -426,6 +426,8 @@ export const companionsDe: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       more: "Das sind mehr, als heute Menschen leben. Dieselben Vorfahren stehen also auf vielen Plätzen, das ist der Ahnenschwund.",
       result:
         "Vor {generations} Generationen, etwa um {year}, hat jeder Mensch rechnerisch {count} Vorfahren.",
+      resultOne:
+        "Vor einer Generation, etwa um {year}, hat jeder Mensch rechnerisch {count} Vorfahren.",
       total: "Alle Generationen bis dorthin zusammen haben {total} Plätze.",
     },
     kekule: {
@@ -455,7 +457,7 @@ export const companionsDe: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       twice: "Dieselbe Person steht auch unter {numbers}.",
     },
     kinship: {
-      alt: "Zwei Linien führen von den gemeinsamen Vorfahren hinab, {up} Generationen zu dir und {down} zur anderen Person. Für dich ist sie: {term}.",
+      alt: "Zwei Linien führen von den gemeinsamen Vorfahren hinab. Generationen bis zu dir: {up}, bis zur anderen Person: {down}. Für dich ist sie: {term}.",
       collateral:
         "In der Seitenlinie verwandt, im {degree}. Grad nach § 1589 BGB.",
       common: "gemeinsame Vorfahren",

@@ -2,7 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { addPerson, linkMedia, mediaLinks, removeMediaLink } from "@urahn/core";
-import type { CropRect, MediaLink, Tx } from "@urahn/core";
+import type { CropRect, MediaLink, TreeSnapshot, Tx } from "@urahn/core";
 import { PlusIcon, ScanIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -58,9 +58,12 @@ const setRegion = async (
   });
 };
 
-const unlink = async (link: MediaLink): Promise<void> => {
+const unlink = async (
+  snapshot: TreeSnapshot,
+  link: MediaLink
+): Promise<void> => {
   await change((tx) => {
-    removeMediaLink(tx, link);
+    removeMediaLink(tx, snapshot, link);
   });
 };
 
@@ -233,7 +236,7 @@ const LinkRow = ({ link, image, regions }: LinkRowProps) => {
           <RemoveButton
             label={t("links.unlinkNamed", { name })}
             onClick={() => {
-              void unlink(link);
+              void unlink(snapshot, link);
             }}
           />
         ) : null}

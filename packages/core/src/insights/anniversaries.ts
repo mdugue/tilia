@@ -99,9 +99,7 @@ export const upcomingAnniversaries = (
       first && event.type !== "marriage"
         ? principalEvent(snapshot, first, [event.type])
         : undefined;
-    const isOvershadowed =
-      preferred !== undefined && preferred !== event && !preferred.isNegated;
-    if (!first || isOvershadowed) {
+    if (!first || (preferred && preferred !== event)) {
       continue;
     }
     found.push({
