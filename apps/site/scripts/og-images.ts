@@ -56,15 +56,22 @@ const HERO_WIDTH = 1120;
 const HERO_HEIGHT = 700;
 
 /**
+ * Pictures without a plain ground at their sides, whose mirror image would
+ * show a seam: they fill the preview and lose a little above and below.
+ */
+const FULL_BLEED: ReadonlySet<string> = new Set(["0.7.0"]);
+
+/**
  * The picture of a version, wider than it is: its plain ground goes on at
  * both sides as its own mirror image, so that nothing on it is cut off.
  */
 const heroPage = (
-  hero: string
+  hero: string,
+  fullBleed: boolean
 ): string => `<!doctype html><meta charset="utf-8">
 <style>
   body { align-items: center; display: flex; height: ${HEIGHT}px; justify-content: center; margin: 0; overflow: hidden; width: ${WIDTH}px; }
-  img { flex: none; height: ${HERO_HEIGHT}px; width: ${HERO_WIDTH}px; }
+  img { flex: none; height: ${fullBleed ? (HERO_HEIGHT * WIDTH) / HERO_WIDTH : HERO_HEIGHT}px; width: ${fullBleed ? WIDTH : HERO_WIDTH}px; }
   .mirror { transform: scaleX(-1); }
 </style>
 <img class="mirror" src="${hero}"><img src="${hero}"><img class="mirror" src="${hero}">`;
@@ -96,7 +103,10 @@ try {
   for (const { hero, version } of STORIES) {
     if (hero !== undefined) {
       const picture = await dataUrl(versionHeroUrl(version), "image/webp");
-      await draw(heroPage(picture), versionShareUrl(version));
+      await draw(
+        heroPage(picture, FULL_BLEED.has(version)),
+        versionShareUrl(version)
+      );
     }
   }
 } finally {
