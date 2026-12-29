@@ -8,6 +8,7 @@ import {
   byRoleStarting,
   combobox,
   dialog,
+  menuItem,
   pageTitle,
   question,
   region,
@@ -20,6 +21,7 @@ import {
   clearPicker,
   openEditPage,
   openRoute,
+  pickFiles,
   saveRecord,
 } from "./harness/steps";
 import { t } from "./harness/text";
@@ -483,4 +485,65 @@ e2e("a person is found by the new name of a place", async (app) => {
   await expect(found).toBeVisible();
   await search.fill("Görlitz");
   await expect(found).toHaveCount(0);
+});
+
+/** Places as another program writes them: a name and nothing else. */
+const PLACES_FILE = {
+  buffer: Buffer.from(
+    [
+      "0 HEAD",
+      "1 SOUR Ahnenblatt",
+      "1 GEDC",
+      "2 VERS 5.5.1",
+      "2 FORM LINEAGE-LINKED",
+      "1 CHAR UTF-8",
+      ...["Freital", "Breslau", "Nirgendwo"].flatMap((place, index) => [
+        `0 @I${index}@ INDI`,
+        `1 NAME Anna /Tannfeld${index}/`,
+        "1 BIRT",
+        `2 PLAC ${place}`,
+      ]),
+      "0 TRLR",
+      "",
+    ].join("\n")
+  ),
+  mimeType: "text/plain",
+  name: "orte.ged",
+};
+
+e2e("places from a file are completed in one step", async (app) => {
+  const page = await openRoute(app, "/overview", t("shell:nav.overview"));
+  await button(page, t("shell:project.menu")).click();
+  await menuItem(page, t("shell:project.all")).click();
+  await pickFiles(
+    button(dialog(page, t("start:projects.title")), t("start:import.action")),
+    [PLACES_FILE]
+  );
+  // The report offers it; nothing is filled until the button says so.
+  await byRole(
+    dialog(page, t("transfer:report.title")),
+    "link",
+    t("transfer:report.placesLink")
+  ).click();
+  await expect(pageTitle(page, t("places:complete.title"))).toBeVisible();
+  const take = (name: string) =>
+    byRole(page, "checkbox", t("places:complete.take", { name }));
+  await expect(take("Freital")).toBeChecked();
+  await expect(take("Breslau")).not.toBeChecked();
+  await expect(take("Nirgendwo")).toHaveCount(0);
+  // Several are called so: the likeliest is shown and waits for a yes.
+  await expect(
+    combobox(page, t("places:complete.choose", { name: "Breslau" }))
+  ).toHaveText("Wrocław: Stadt · Niederschlesien, Polen");
+  await take("Breslau").check();
+  await button(page, t("places:complete.action", { count: 2 })).click();
+  await expect(take("Freital")).toHaveCount(0);
+
+  await app.reopen();
+  await openRoute(app, "/places", t("shell:nav.places"));
+  await page.getByText("Breslau", { exact: true }).click();
+  await expect(pageTitle(page, "Breslau")).toBeVisible();
+  const path = page.getByRole("paragraph").filter({ hasText: "›" });
+  await expect(path.getByRole("link")).toHaveText(["Niederschlesien", "Polen"]);
+  await expect(page.getByText("Wrocław", { exact: true })).toBeVisible();
 });

@@ -1,4 +1,31 @@
 export default {
+  complete: {
+    title: "Complete places",
+    ready_one: "{{count, number}} place can be completed",
+    ready_other: "{{count, number}} places can be completed",
+    text: "Urahn only fills in what is empty: coordinates, type and what a place lies in. The search runs on this device.",
+    action_one: "Complete {{count, number}} place",
+    action_other: "Complete {{count, number}} places",
+    done_one: "{{count, number}} place completed",
+    done_other: "{{count, number}} places completed",
+    groups: {
+      certain: "Clear matches",
+      choice: "Please check",
+      unknown: "Not in the place directory",
+    },
+    unknownHint:
+      "On the page of a place you can look it up or enter the details yourself.",
+    busy: "Searching for places…",
+    failed: {
+      title: "The place directory is not here yet",
+      text: "Urahn loads it from the internet the first time. Are you online?",
+      retry: "Try again",
+    },
+    empty: "Nothing is missing here",
+    choose: "Which place is “{{name}}”?",
+    take: "Complete “{{name}}”",
+    credit: "Place data from GeoNames",
+  },
   list: {
     all: "All",
     count: "{{shown, number}} of {{total, number}}",

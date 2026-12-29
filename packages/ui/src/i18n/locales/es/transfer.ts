@@ -254,6 +254,11 @@ export default {
     },
   },
   report: {
+    places_one:
+      "Urahn puede añadir las coordenadas y el tipo de {{count, number}} lugar.",
+    places_other:
+      "Urahn puede añadir las coordenadas y el tipo de {{count, number}} lugares.",
+    placesLink: "Ver lugares",
     keptHere: "El proyecto está ahora en este navegador.",
     counts: {
       citations: "Citas",

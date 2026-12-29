@@ -26,7 +26,7 @@ export type Route =
   | ({ view: "family"; mode?: Lens; id?: string; edit?: boolean } & TreeLook)
   | { view: "person"; id: string; edit?: boolean }
   | { view: "families"; id: string; edit?: boolean }
-  | { view: "places"; id?: string; edit?: boolean }
+  | { view: "places"; id?: string; edit?: boolean; part?: "complete" }
   | { view: "sources"; id?: string; edit?: boolean }
   | { view: "media"; id?: string; edit?: boolean }
   | { view: "kinship"; id?: string; other?: string }
@@ -194,6 +194,8 @@ const isView = (value: string | undefined): value is ViewName =>
 const EDIT = "edit";
 /** The other half of "Prüfung": `#/sanity/duplicates`. */
 const DUPLICATES = "duplicates";
+/** The places that lack something, with what is known: `#/places/complete`. */
+const COMPLETE = "complete";
 /** The steps after designing a poster, the last part of their address. */
 export const POSTER_STEPS = ["print", "register"] as const;
 export type PosterStep = (typeof POSTER_STEPS)[number];
@@ -411,6 +413,9 @@ export const parseRoute = (hash: string): Route => {
   if (view === "poster") {
     return posterRoute(id, other, query);
   }
+  if (view === "places" && id === COMPLETE) {
+    return { part: COMPLETE, view };
+  }
   if (view === "person" || isRecordSection(view)) {
     if (!id) {
       return registerRoute(view === "person" ? "persons" : view);
@@ -447,7 +452,10 @@ export const formatRoute = (route: Route): string => {
     if (route.id && lens !== "list") {
       parts.push(route.id);
     }
-  } else if (route.view === "sanity" && route.part) {
+  } else if (
+    (route.view === "sanity" || route.view === "places") &&
+    route.part
+  ) {
     parts.push(route.part);
   } else if ("id" in route && route.id) {
     parts.push(route.id);

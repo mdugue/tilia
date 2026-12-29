@@ -119,7 +119,6 @@ describe("planParent", () => {
     const plan = planParent(snapshot, {
       ...FREITAL,
       levels: [{ name: "Freital", type: "city" }, ...FREITAL.levels],
-      name: "Christuskirche",
       type: "building",
     });
     expect(plan?.create).toEqual([{ name: "Freital", type: "city" }]);

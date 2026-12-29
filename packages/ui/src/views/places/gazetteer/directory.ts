@@ -1,0 +1,154 @@
+import { LOCALES, plainName } from "@urahn/core";
+import type { PlaceType } from "@urahn/core";
+
+/*
+ * The place directory that comes with the app: the places of GeoNames,
+ * packed into `gazetteer.bin` by `packages/ui/scripts/gazetteer.ts`. It is
+ * a text of lines, read from top to bottom, each inside the ones before:
+ *
+ *   *DE                                   a country
+ *   +Sachsen  Saxony  …                   a state, in the languages of the app
+ *   -Landkreis Görlitz                    a county, or nothing
+ *   Freital  T15  51002  13649  town  …   a place
+ *
+ * The cells of a place, between tabs, are its name, its kind (`KINDS`) with
+ * the size, latitude and longitude in thousandths, the town it belongs to,
+ * and its other names. The size is the power of two its inhabitants come to.
+ */
+
+/** A place of the directory. */
+export interface DirectoryPlace {
+  name: string;
+  /** What else it is called or was. */
+  others: readonly string[];
+  type: PlaceType;
+  /** `null` for a state and a country. */
+  position: { lat: number; lng: number } | null;
+  /** How many live there, as a power of two; 0 when nobody counted. */
+  size: number;
+  /** The town or municipality it belongs to, if it is not that itself. */
+  town: string;
+  /** Where that town is, of a part of one. */
+  townPosition?: { lat: number; lng: number };
+  county: string;
+  /** One name for all languages, or one for each of `LOCALES`. */
+  state: readonly string[];
+  /** ISO 3166, "DE". */
+  country: string;
+}
+
+const KINDS: Readonly<Record<string, PlaceType>> = {
+  D: "district",
+  O: "other",
+  T: "city",
+  V: "village",
+};
+
+const SCALE = 1000;
+
+const COUNTRY = "*";
+const STATE = "+";
+const COUNTY = "-";
+const NO_NAMES: readonly string[] = [];
+
+/** The names of a country in the languages of the app, in their order. */
+export const countryNames = (code: string): string[] =>
+  LOCALES.map(
+    (locale) => new Intl.DisplayNames(locale, { type: "region" }).of(code) ?? ""
+  );
+
+const placeOf = (
+  cells: readonly string[],
+  around: Pick<DirectoryPlace, "country" | "county" | "state">
+): DirectoryPlace => {
+  const [name = "", kind = "", lat, lng, town = "", ...others] = cells;
+  return {
+    ...around,
+    name,
+    others,
+    position: { lat: Number(lat) / SCALE, lng: Number(lng) / SCALE },
+    size: Number(kind.slice(1)),
+    town,
+    type: KINDS[kind.charAt(0)] ?? "other",
+  };
+};
+
+/** Where the names in the cells of a place go on after its own. */
+const FIRST_OTHER = 5;
+
+export type Found = Map<string, DirectoryPlace[]>;
+
+/**
+ * The places, states and countries called one of `names`, which are written
+ * as `plainName` writes them. Reads the whole text once: that takes about a
+ * second, so it runs in a worker.
+ */
+export const findNamed = (text: string, names: ReadonlySet<string>): Found => {
+  const found: Found = new Map([...names].map((name) => [name, []]));
+  /** Where the towns are, for the parts of them that were found. */
+  const towns = new Map<string, DirectoryPlace["townPosition"]>();
+  const districts: DirectoryPlace[] = [];
+  const add = (called: readonly string[], place: () => DirectoryPlace) => {
+    const keys = new Set(called.map(plainName).filter((key) => names.has(key)));
+    if (keys.size > 0) {
+      const made = place();
+      if (made.type === "district") {
+        districts.push(made);
+      }
+      for (const key of keys) {
+        found.get(key)?.push(made);
+      }
+    }
+  };
+  const area = { others: [], position: null, size: 0, town: "" };
+  /** What the lines read so far say of the next place. */
+  const at = { country: "", county: "", state: NO_NAMES };
+  const readPlace = (line: string): void => {
+    const cells = line.split("\t");
+    if (cells[1]?.startsWith("T")) {
+      const { name, position } = placeOf(cells, at);
+      towns.set(`${at.country}:${name}`, position ?? undefined);
+    }
+    add([cells[0] ?? "", ...cells.slice(FIRST_OTHER)], () =>
+      placeOf(cells, at)
+    );
+  };
+  const readState = (line: string): void => {
+    at.state = line === STATE ? NO_NAMES : line.slice(1).split("\t");
+    at.county = "";
+    add(at.state, () => ({
+      ...area,
+      ...at,
+      name: at.state[0] ?? "",
+      type: "state",
+    }));
+  };
+  const readCountry = (line: string): void => {
+    at.country = line.slice(1);
+    at.county = "";
+    at.state = NO_NAMES;
+    const called = countryNames(at.country);
+    add(called, () => ({
+      ...area,
+      ...at,
+      name: called[0] ?? at.country,
+      type: "country",
+    }));
+  };
+  for (const line of text.split("\n")) {
+    const mark = line.charAt(0);
+    if (mark === COUNTY) {
+      at.county = line.slice(1);
+    } else if (mark === STATE) {
+      readState(line);
+    } else if (mark === COUNTRY) {
+      readCountry(line);
+    } else {
+      readPlace(line);
+    }
+  }
+  for (const district of districts) {
+    district.townPosition = towns.get(`${district.country}:${district.town}`);
+  }
+  return found;
+};

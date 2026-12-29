@@ -5,6 +5,7 @@ import type { GeocodeHit, GeocodeLevel } from "../../components/map/geocode";
 import { addLevels } from "../../lib/new-place";
 import { INSIDE_SETTLEMENT } from "../../lib/place-path";
 import { foundPositionText, positionOf } from "./position";
+import type { Position } from "./position";
 
 /*
  * What a hit of the lookup means for a place of the tree. It fills only
@@ -29,7 +30,9 @@ const TOWNS: ReadonlySet<PlaceType> = new Set(["village", "city"]);
 const WIDE: ReadonlySet<PlaceType> = new Set(["country", "region", "state"]);
 
 /** The levels to make when the tree lacks them. */
-const neededLevels = (hit: GeocodeHit): ReadonlySet<GeocodeLevel> => {
+const neededLevels = (
+  hit: Pick<GeocodeHit, "levels" | "type">
+): ReadonlySet<GeocodeLevel> => {
   const needed = new Set<GeocodeLevel>();
   const town = hit.levels.find((level) => TOWNS.has(level.type));
   // What lies in a town: its town is worth making.
@@ -97,21 +100,37 @@ interface NamedPlace {
   names: string[];
 }
 
+/** Everything a level is called, as `plainName` compares it. */
+const namesOfLevel = ({ name, also = [] }: GeocodeLevel): string[] =>
+  [name, ...also].map(plainName);
+
+const named = new WeakMap<TreeSnapshot, readonly NamedPlace[]>();
+
+/** All places with their names, worked out once for a whole list of hits. */
+const namedPlaces = (snapshot: TreeSnapshot): readonly NamedPlace[] => {
+  const all =
+    named.get(snapshot) ??
+    [...snapshot.places.values()].map((place) => ({
+      names: namesOfPlace(snapshot, place),
+      place,
+    }));
+  named.set(snapshot, all);
+  return all;
+};
+
 /** The places that can be a level of the hit, read once for all levels. */
 const placesAround = (
   snapshot: TreeSnapshot,
-  hit: GeocodeHit,
+  hit: Pick<GeocodeHit, "levels">,
   hidden: ReadonlySet<string>
 ): NamedPlace[] => {
-  const around = new Set(hit.levels.map(({ name }) => plainName(name)));
-  return [...snapshot.places.values()]
-    .filter(({ id }) => !hidden.has(id))
-    .map((place) => ({ names: namesOfPlace(snapshot, place), place }))
-    .filter(
-      ({ names, place }) =>
-        names.some((name) => around.has(name)) &&
-        liesAlike(snapshot, place, around)
-    );
+  const around = new Set(hit.levels.flatMap(namesOfLevel));
+  return namedPlaces(snapshot).filter(
+    ({ names, place }) =>
+      !hidden.has(place.id) &&
+      names.some((name) => around.has(name)) &&
+      liesAlike(snapshot, place, around)
+  );
 };
 
 /** The place of the tree that is `level`; the one placed best, if several. */
@@ -119,12 +138,13 @@ const knownLevel = (
   candidates: readonly NamedPlace[],
   level: GeocodeLevel
 ): Place | undefined => {
-  const said = plainName(level.name);
+  const said = namesOfLevel(level);
   const rank = (place: Place): number =>
     (place.type === level.type ? 2 : 0) + (place.parentId === null ? 0 : 1);
   return candidates
     .filter(
-      ({ names, place }) => names.includes(said) && isKindOf(place, level)
+      ({ names, place }) =>
+        names.some((name) => said.includes(name)) && isKindOf(place, level)
     )
     .map(({ place }) => place)
     .toSorted((a, b) => rank(b) - rank(a) || a.id.localeCompare(b.id))[0];
@@ -137,7 +157,7 @@ const knownLevel = (
  */
 export const planParent = (
   snapshot: TreeSnapshot,
-  hit: GeocodeHit,
+  hit: Pick<GeocodeHit, "levels" | "type">,
   hidden: ReadonlySet<string> = new Set()
 ): ParentPlan | null => {
   const needed = neededLevels(hit);
@@ -219,7 +239,7 @@ export const takenValues = (
   ...(fields.includes("type") ? { type: hit.type } : {}),
 });
 
-const isSameSpot = (text: string, hit: GeocodeHit): boolean => {
+const isSameSpot = (text: string, hit: Position): boolean => {
   const at = positionOf(text);
   return (
     at !== null &&
@@ -231,7 +251,7 @@ const isSameSpot = (text: string, hit: GeocodeHit): boolean => {
 /** Sorts what the hit says into empty fields and ones that say otherwise. */
 export const compareHit = (
   snapshot: TreeSnapshot,
-  hit: GeocodeHit,
+  hit: Pick<GeocodeHit, "type"> & { lat: number | null; lng: number | null },
   plan: ParentPlan | null,
   holds: Fillable
 ): { empty: FillField[]; differs: FillField[] } => {
@@ -252,10 +272,13 @@ export const compareHit = (
       differs.push("parentId");
     }
   }
-  if (holds.position.trim() === "") {
-    empty.push("position");
-  } else if (!isSameSpot(holds.position, hit)) {
-    differs.push("position");
+  const { lat, lng } = hit;
+  if (lat !== null && lng !== null) {
+    if (holds.position.trim() === "") {
+      empty.push("position");
+    } else if (!isSameSpot(holds.position, { lat, lng })) {
+      differs.push("position");
+    }
   }
   return { differs, empty };
 };

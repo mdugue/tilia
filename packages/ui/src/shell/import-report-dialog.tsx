@@ -22,7 +22,9 @@ import { useTranslation } from "../i18n";
 import { summarizeKept } from "../lib/kept-structures";
 import type { KeptOverview } from "../lib/kept-structures";
 import { run } from "../lib/run";
-import { splitImportedSurnames, useApp } from "../state/app";
+import { splitImportedSurnames, useApp, useSnapshot } from "../state/app";
+import { formatRoute } from "../state/router";
+import { useCompletions } from "../views/places/gazetteer/use-completions";
 
 const COUNT_KEYS = [
   "persons",
@@ -108,6 +110,33 @@ const KeptStructures = ({ groups, total }: KeptOverview) => {
   );
 };
 
+const close = (): void => {
+  useApp.setState({ lastImport: null });
+};
+
+/** Offers what the place directory knows; quiet until that is found. */
+const PlacesOffer = () => {
+  const { t } = useTranslation("transfer");
+  const { completions } = useCompletions(useSnapshot());
+  const count = completions?.filter(({ certain }) => certain).length ?? 0;
+  return (
+    <Collapsible className="text-sm" open={count > 0}>
+      <CollapsiblePanel>
+        <p className="m-0 text-pretty">
+          {t("report.places", { count })}{" "}
+          <a
+            className="font-medium"
+            href={formatRoute({ part: "complete", view: "places" })}
+            onClick={close}
+          >
+            {t("report.placesLink")}
+          </a>
+        </p>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+};
+
 /** Summary shown once after a GEDCOM / GEDZIP import. */
 export const ImportReportDialog = () => {
   const { t } = useTranslation("transfer");
@@ -117,7 +146,7 @@ export const ImportReportDialog = () => {
     <Dialog
       onOpenChange={(open: boolean) => {
         if (!open) {
-          useApp.setState({ lastImport: null });
+          close();
         }
       }}
       open={report !== null}
@@ -155,6 +184,7 @@ export const ImportReportDialog = () => {
                 {t("report.missingMedia", { count: report.missingMediaFiles })}
               </p>
             ) : null}
+            {report.counts.places > 0 ? <PlacesOffer /> : null}
             {report.splitSurnameIds.length > 0 ? (
               <SurnamePrefixes nameIds={report.splitSurnameIds} />
             ) : null}

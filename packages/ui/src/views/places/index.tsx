@@ -1,11 +1,14 @@
-import { MapPinIcon, PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { MapPinIcon, MapPinPlusIcon, PlusIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { ActionLabel, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { CommandButton } from "../../keys/command-button";
 import { useSnapshot } from "../../state/app";
+import { formatRoute, useRoute } from "../../state/router";
+import { incompletePlaces } from "./gazetteer/complete";
+import { CompletePlacesPage } from "./gazetteer/complete-page";
 import { NewPlaceDialog } from "./new-place-dialog";
 import { PlaceList, PlaceToolbar, useVisiblePlaces } from "./place-list";
 import { PlaceRecord } from "./place-record";
@@ -19,23 +22,38 @@ const PlacesRegister = () => {
   const snapshot = useSnapshot();
   const places = useVisiblePlaces();
   const [creating, setCreating] = useState(false);
+  const lacking = useMemo(
+    () => incompletePlaces(snapshot).length > 0,
+    [snapshot]
+  );
   const create = () => {
     setCreating(true);
   };
   return (
     <Page
       actions={
-        <CommandButton
-          command="list.new"
-          data-variant="solid"
-          label={t("new.action")}
-          run={create}
-          // In the tree, letters jump to the place that starts with them.
-          when={outsideTree}
-        >
-          <PlusIcon aria-hidden="true" />
-          <ActionLabel>{t("new.action")}</ActionLabel>
-        </CommandButton>
+        <>
+          {lacking ? (
+            <a
+              className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 px-2 py-1 text-sm"
+              href={formatRoute({ part: "complete", view: "places" })}
+            >
+              <MapPinPlusIcon aria-hidden="true" className="size-4" />
+              <ActionLabel>{t("complete.title")}</ActionLabel>
+            </a>
+          ) : null}
+          <CommandButton
+            command="list.new"
+            data-variant="solid"
+            label={t("new.action")}
+            run={create}
+            // In the tree, letters jump to the place that starts with them.
+            when={outsideTree}
+          >
+            <PlusIcon aria-hidden="true" />
+            <ActionLabel>{t("new.action")}</ActionLabel>
+          </CommandButton>
+        </>
       }
       subtitle={
         places.passed === places.total
@@ -64,6 +82,10 @@ const PlacesRegister = () => {
 export const PlacesView = () => {
   const snapshot = useSnapshot();
   const open = useRecordRoute("places");
+  const route = useRoute();
+  if (route.view === "places" && route.part) {
+    return <CompletePlacesPage />;
+  }
   if (!open) {
     return <PlacesRegister />;
   }
