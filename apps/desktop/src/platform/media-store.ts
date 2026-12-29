@@ -23,6 +23,15 @@ export const createMediaStore = (
     return { directory, file: joinPath(separator, directory, fileName) };
   };
 
+  /** Half a file must not be taken for the whole one (`has`). */
+  const removeUnfinished = async (file: string): Promise<void> => {
+    try {
+      await fs.remove(file);
+    } catch {
+      // The error of the write says more than this one.
+    }
+  };
+
   const listPrefix = async (prefix: string): Promise<MediaFileRef[]> => {
     const refs: MediaFileRef[] = [];
     for (const entry of await fs.readDir(
@@ -63,7 +72,12 @@ export const createMediaStore = (
     put: async (ref, bytes) => {
       const { directory, file } = locate(ref);
       await fs.mkdir(directory, { recursive: true });
-      await fs.writeFile(file, bytes);
+      try {
+        await fs.writeFile(file, bytes);
+      } catch (error) {
+        await removeUnfinished(file);
+        throw error;
+      }
     },
   };
 };

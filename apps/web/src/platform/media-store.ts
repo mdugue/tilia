@@ -28,8 +28,14 @@ export const writeWithWritable: FileWriter = async (
   bytes
 ) => {
   const writable = await handle.createWritable();
-  await writable.write(toArrayBuffer(bytes));
-  await writable.close();
+  try {
+    await writable.write(toArrayBuffer(bytes));
+    await writable.close();
+  } catch (error) {
+    // Lets go of the file, so what was begun can be removed.
+    await writable.abort();
+    throw error;
+  }
 };
 
 export const readWithBlob: FileReader = async (handle) => {
@@ -51,6 +57,23 @@ const findFile = async (
       return null;
     }
     throw error;
+  }
+};
+
+/** A write that broke off (the tab was closed) leaves its file empty. */
+const isWritten = async (handle: FileSystemFileHandle): Promise<boolean> => {
+  const { size } = await handle.getFile();
+  return size > 0;
+};
+
+const removeUnfinished = async (
+  shard: FileSystemDirectoryHandle,
+  fileName: string
+): Promise<void> => {
+  try {
+    await shard.removeEntry(fileName);
+  } catch {
+    // The error of the write says more than this one.
   }
 };
 
@@ -97,7 +120,10 @@ export const createDirectoryMediaStore = (
     }
     return await read(handle, mediaPath(ref));
   },
-  has: async (ref) => (await findFile(await getRoot(), ref)) !== null,
+  has: async (ref) => {
+    const handle = await findFile(await getRoot(), ref);
+    return handle !== null && (await isWritten(handle));
+  },
   list: async () => {
     const root = await getRoot();
     const refs: MediaFileRef[] = [];
@@ -119,7 +145,12 @@ export const createDirectoryMediaStore = (
     const handle = await shard.getFileHandle(location.fileName, {
       create: true,
     });
-    await write(handle, location, bytes);
+    try {
+      await write(handle, location, bytes);
+    } catch (error) {
+      await removeUnfinished(shard, location.fileName);
+      throw error;
+    }
   },
 });
 

@@ -1,5 +1,5 @@
 import { originalMedia } from "../../media/playback";
-import type { TreeSnapshot } from "../../snapshot/types";
+import type { MediaItem, TreeSnapshot } from "../../snapshot/types";
 import { legacyTags, modernTags } from "../shared/extensions.ts";
 import {
   EXTRA_RECORDS_META_KEY,
@@ -10,10 +10,15 @@ import {
 import { encodeGedcom, node, serializeGedcom } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import { inIdOrder, todayOf } from "./context.ts";
-import type { ExportContext, GedcomExportOptions } from "./context.ts";
+import type {
+  ExportContext,
+  GedcomExportOptions,
+  XrefKind,
+} from "./context.ts";
 import { sharedNoteRecords } from "./details.ts";
 import { familyRecord } from "./families.ts";
 import { headerRecord, submitterOf } from "./header.ts";
+import { withoutUnreached } from "./left-out.ts";
 import { personRecord } from "./persons.ts";
 import { exportedPlaces, placeRecord } from "./places.ts";
 import { mediaRecord, repositoryRecord, sourceRecord } from "./records.ts";
@@ -26,6 +31,8 @@ export interface GedcomExport {
   text: string;
   bytes: Uint8Array;
   records: GedcomNode[];
+  /** The media items with a record in the file. */
+  media: MediaItem[];
   warnings: string[];
 }
 
@@ -80,8 +87,12 @@ const createExportContext = (
   return { ctx, table };
 };
 
-const isIncluded = (ctx: ExportContext, row: { id: string }): boolean =>
-  ctx.xrefs.person.has(row.id);
+/** The rows of a kind that get a record, in creation order. */
+const included = <T extends { id: string }>(
+  ctx: ExportContext,
+  kind: XrefKind,
+  rows: Iterable<T>
+): T[] => inIdOrder(rows).filter((row) => ctx.xrefs[kind].has(row.id));
 
 /**
  * Writes a tree snapshot as GEDCOM 5.5.1 or 7.0. Preserved extension
@@ -98,17 +109,17 @@ export const exportGedcom = (
   const submitter = submitterOf(ctx, extraRecords, () =>
     nextXref(table, "submitter")
   );
-  const persons = inIdOrder(snapshot.persons.values()).filter((person) =>
-    isIncluded(ctx, person)
-  );
   // Evaluated first: they say which places an exported event happened at.
   const people = [
-    ...persons.map((person) => personRecord(ctx, person)),
-    ...inIdOrder(snapshot.families.values()).map((family) =>
+    ...included(ctx, "person", snapshot.persons.values()).map((person) =>
+      personRecord(ctx, person)
+    ),
+    ...included(ctx, "family", snapshot.families.values()).map((family) =>
       familyRecord(ctx, family)
     ),
   ];
-  const body: GedcomNode[] = [
+  const media = inIdOrder(originalMedia(snapshot.media.values()));
+  const rows: GedcomNode[] = [
     ...people,
     ...inIdOrder(snapshot.sources.values()).map((source) =>
       sourceRecord(ctx, source)
@@ -116,16 +127,21 @@ export const exportGedcom = (
     ...inIdOrder(snapshot.repositories.values()).map((repository) =>
       repositoryRecord(ctx, repository)
     ),
-    ...inIdOrder(originalMedia(snapshot.media.values())).map((item) =>
-      mediaRecord(ctx, item)
-    ),
+    ...media.map((item) => mediaRecord(ctx, item)),
     ...exportedPlaces(ctx).map((place) => placeRecord(ctx, place)),
-    // Evaluated last: shared notes are registered while the records above
-    // are built.
-    ...sharedNoteRecords(ctx),
+  ];
+  // Evaluated last: shared notes are registered while the records above
+  // are built.
+  const sharedNotes = sharedNoteRecords(ctx);
+  const all = [
+    ...rows,
+    ...sharedNotes,
     ...(submitter.stub ? [submitter.stub] : []),
     ...extraRecords,
   ];
+  const body = options.excludeLiving
+    ? withoutUnreached(ctx, all, sharedNotes)
+    : all;
   if (options.version === "7.0") {
     modernTags(body);
   }
@@ -139,8 +155,10 @@ export const exportGedcom = (
   }
   reportUnwritten(ctx);
   const text = serializeGedcom(records, { version: options.version });
+  const written = new Set(body.map((record) => record.xref));
   return {
     bytes: encodeGedcom(text),
+    media: media.filter((item) => written.has(ctx.xrefs.media.get(item.id))),
     records,
     text,
     warnings: ctx.warnings,

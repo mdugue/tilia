@@ -119,6 +119,10 @@ interface Assignment {
   id: string;
 }
 
+const warnUsedTwice = (ctx: ImportContext, xref: string): void => {
+  warn(ctx, `Record id ${xref} is used twice; pointers go to the first`);
+};
+
 /** Gives every mapped record its id first, so pointers resolve both ways. */
 const assignIds = (
   ctx: ImportContext,
@@ -131,10 +135,7 @@ const assignIds = (
       const id = newId();
       const ids = kind.ids(ctx);
       if (record.xref !== undefined && ids.has(record.xref)) {
-        warn(
-          ctx,
-          `Record id ${record.xref} is used twice; pointers go to the first`
-        );
+        warnUsedTwice(ctx, record.xref);
       } else if (record.xref !== undefined) {
         ids.set(record.xref, id);
       }
@@ -144,6 +145,22 @@ const assignIds = (
   return assignments;
 };
 
+const indexRecord = (
+  ctx: ImportContext,
+  index: Map<string, GedcomNode>,
+  record: GedcomNode
+): void => {
+  const { xref } = record;
+  if (xref === undefined) {
+    return;
+  }
+  if (index.has(xref)) {
+    warnUsedTwice(ctx, xref);
+  } else {
+    index.set(xref, record);
+  }
+};
+
 const indexRecords = (
   ctx: ImportContext,
   records: readonly GedcomNode[]
@@ -151,10 +168,10 @@ const indexRecords = (
   for (const record of records) {
     if (record.tag === "HEAD" && !ctx.header) {
       readHeader(ctx, record);
-    } else if (NOTE_RECORD_TAGS.has(record.tag) && record.xref !== undefined) {
-      ctx.noteRecords.set(record.xref, record);
-    } else if (record.tag === "OBJE" && record.xref !== undefined) {
-      ctx.mediaRecords.set(record.xref, record);
+    } else if (NOTE_RECORD_TAGS.has(record.tag)) {
+      indexRecord(ctx, ctx.noteRecords, record);
+    } else if (record.tag === "OBJE") {
+      indexRecord(ctx, ctx.mediaRecords, record);
     }
   }
 };
@@ -165,8 +182,8 @@ const isMappedElsewhere = (ctx: ImportContext, record: GedcomNode): boolean => {
     IGNORED_RECORD_TAGS.has(tag) ||
     RECORD_KINDS.has(tag) ||
     ctx.placeRecordNodes.has(record) ||
-    (tag === "OBJE" && ctx.mediaByRecord.has(xref)) ||
-    (NOTE_RECORD_TAGS.has(tag) && ctx.usedNoteRecords.has(xref))
+    (ctx.mediaRecords.get(xref) === record && ctx.mediaByRecord.has(xref)) ||
+    (ctx.noteRecords.get(xref) === record && ctx.usedNoteRecords.has(xref))
   );
 };
 

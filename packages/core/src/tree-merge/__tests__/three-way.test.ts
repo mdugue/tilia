@@ -3,8 +3,8 @@ import { describe, expect, test } from "bun:test";
 import { parseDate } from "../../dates";
 import { exportGedcom } from "../../gedcom";
 import { importGedcom } from "../../gedcom/import/index.ts";
-import { personNames } from "../../schema";
-import { displayName, eventsOfPerson } from "../../snapshot";
+import { families, familyChildren, personNames } from "../../schema";
+import { displayName, eventsOfPerson, parentsOf } from "../../snapshot";
 import type { TreeSnapshot } from "../../snapshot";
 import {
   addChild,
@@ -160,6 +160,45 @@ const withKim = async (store: TreeStore): Promise<void> => {
     });
     addEvent(tx, { principalId: kim, type: "gender_change" });
   });
+};
+
+/** Emil is the son of Frieda, who stands first, and adopted by Otto. */
+const withFrieda = async (store: TreeStore): Promise<void> => {
+  await store.write((tx) => {
+    const [frieda, otto, emil] = (
+      [
+        ["Frieda", "F"],
+        ["Otto", "M"],
+        ["Emil", "M"],
+      ] as const
+    ).map(([given, sex]) =>
+      addPerson(tx, { name: { given, surname: "Kern" }, sex })
+    );
+    if (!(frieda && otto && emil)) {
+      throw new Error("three persons");
+    }
+    const couple = addFamily(tx, { partner1Id: frieda, partner2Id: otto });
+    addChild(tx, couple, emil, {
+      relationToPartner1: "biological",
+      relationToPartner2: "adopted",
+    });
+  });
+};
+
+const tiesOf = (snapshot: TreeSnapshot, child: string) =>
+  Object.fromEntries(
+    parentsOf(snapshot, idOf(snapshot, child)).map((link) => [
+      displayName(snapshot, link.parentId),
+      link.relation,
+    ])
+  );
+
+const familyOf = (snapshot: TreeSnapshot, partner: string): string => {
+  const [id] = snapshot.familiesByPartner.get(idOf(snapshot, partner)) ?? [];
+  if (!id) {
+    throw new Error(`no family of ${partner}`);
+  }
+  return id;
 };
 
 describe("merging with a shared base (D-115)", () => {
@@ -355,6 +394,80 @@ describe("merging with a shared base (D-115)", () => {
     });
     expect(together).toBe(true);
     expect(after.families.size).toBe(2);
+  });
+
+  test("a father the file adds to a mother entered first comes along", async () => {
+    const { copy, here } = await sharedStand(async (store) => {
+      await store.write((tx) => {
+        const berta = addPerson(tx, {
+          name: { given: "Berta", surname: "Kern" },
+          sex: "F",
+        });
+        addFamily(tx, { partner1Id: berta });
+      });
+    });
+    const theirs = await copy.snapshot();
+    // The file has the mother as WIFE, so the copy has her in place 2.
+    await copy.write((tx) => {
+      const hugo = addPerson(tx, {
+        name: { given: "Hugo", surname: "Kern" },
+        sex: "M",
+      });
+      addPartner(tx, familyOf(theirs, "Berta Kern"), hugo, 1);
+    });
+    const { after } = await mergeBack(here, copy);
+    expect(familyOf(after, "Hugo Kern")).toBe(familyOf(after, "Berta Kern"));
+  });
+
+  test("a mother entered first makes no change of an unchanged family", async () => {
+    const { copy, here } = await sharedStand(withFrieda);
+    const { comparison } = await mergeBack(here, copy);
+    expect([...comparison.theirs, ...comparison.ours]).toEqual([]);
+  });
+
+  test("a child the file adds is tied to the right parent", async () => {
+    const { copy, here } = await sharedStand(withFrieda);
+    const theirs = await copy.snapshot();
+    await copy.write((tx) => {
+      const ida = addPerson(tx, {
+        name: { given: "Ida", surname: "Kern" },
+        sex: "F",
+      });
+      addChild(tx, familyOf(theirs, "Otto Kern"), ida, {
+        relationToPartner1: "adopted",
+        relationToPartner2: "biological",
+      });
+    });
+    const { after } = await mergeBack(here, copy);
+    expect(tiesOf(theirs, "Emil Kern")).toEqual({
+      "Frieda Kern": "biological",
+      "Otto Kern": "adopted",
+    });
+    expect(tiesOf(after, "Ida Kern")).toEqual({
+      "Frieda Kern": "biological",
+      "Otto Kern": "adopted",
+    });
+  });
+
+  test("the kind of union and the tie of a child changed in the file are taken", async () => {
+    const { copy, here } = await sharedStand(withFrieda);
+    const theirs = await copy.snapshot();
+    const couple = familyOf(theirs, "Otto Kern");
+    const [link] = theirs.childrenByFamily.get(couple) ?? [];
+    await copy.write((tx) => {
+      tx.update(families, couple, { type: "civil_union" });
+      tx.update(familyChildren, link?.id ?? "", {
+        relationToPartner1: "foster",
+      });
+    });
+    const { after } = await mergeBack(here, copy);
+    expect(after.families.get(familyOf(after, "Otto Kern"))?.type).toBe(
+      "civil_union"
+    );
+    expect(tiesOf(after, "Emil Kern")).toEqual({
+      "Frieda Kern": "biological",
+      "Otto Kern": "foster",
+    });
   });
 
   test("when the first name goes, the file's first name comes first", async () => {

@@ -218,13 +218,21 @@ const editMenu = (platform: Platform): SubmenuOptions => ({
   text: shellLabel("edit.title"),
 });
 
-/** A menu entry with a native check mark for the active choice. */
+/**
+ * A menu entry with a native check mark for the active choice. The system
+ * flips the mark on every press, so pressing the active one, which changes
+ * nothing in the app, has to bring its mark back.
+ */
 const choice = (
   id: ShellCommand,
   text: string,
   checked: boolean
 ): CheckMenuItemOptions => ({
   action: () => {
+    if (checked) {
+      rebuildMenu();
+      return;
+    }
     runShellCommand(id);
   },
   checked,
@@ -413,6 +421,12 @@ export const syncMenu = (): void => {
   pending = pending.then(applyMenu).catch(() => {
     currentKey = "";
   });
+};
+
+/** Builds the menu bar anew although nothing it depends on has changed. */
+const rebuildMenu = (): void => {
+  currentKey = "";
+  syncMenu();
 };
 
 /** Leaves "Nach Updates suchen …" out of the menu from now on. */

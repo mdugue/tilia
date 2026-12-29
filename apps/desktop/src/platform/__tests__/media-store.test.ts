@@ -48,6 +48,24 @@ describe("media store", () => {
     );
   });
 
+  test("a write that fails leaves no file behind", async () => {
+    const { fs, store } = await setup();
+    const ref = { extension: "jpg", sha256: SHA_A };
+    const { writeFile } = fs;
+    fs.writeFile = async (path, data) => {
+      await writeFile(path, data.subarray(0, 1));
+      throw new Error("No space left on device");
+    };
+    let message = "";
+    try {
+      await store.put(ref, new Uint8Array([1, 2, 3]));
+    } catch (error) {
+      message = error instanceof Error ? error.message : "";
+    }
+    expect(message).toBe("No space left on device");
+    expect(await store.has(ref)).toBe(false);
+  });
+
   test("delete removes the file and tolerates a missing one", async () => {
     const { store } = await setup();
     const ref = { extension: "png", sha256: SHA_A };

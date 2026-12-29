@@ -1,5 +1,7 @@
 import type { GedcomExtensionNode, ParentRelation } from "../../schema";
 import type { Family, FamilyChild, LifeEvent } from "../../snapshot/types";
+import { partnerTags } from "../shared/partners.ts";
+import type { PartnerTag } from "../shared/partners.ts";
 import {
   decodeFamilyStatus,
   encodeFamilyStatus,
@@ -22,46 +24,14 @@ import { attachmentNodes } from "./details.ts";
 import { eventNodes } from "./events.ts";
 import { stampNodes, uidNode } from "./stamps.ts";
 
-type PartnerTag = "HUSB" | "WIFE";
-
 const PARTNER_TAGS: ReadonlySet<string> = new Set(["HUSB", "WIFE"]);
-const TAG_BY_SEX: Readonly<Record<string, PartnerTag | undefined>> = {
-  F: "WIFE",
-  M: "HUSB",
-};
-
-const opposite = (tag: PartnerTag): PartnerTag =>
-  tag === "HUSB" ? "WIFE" : "HUSB";
-
-/**
- * HUSB / WIFE for slot 1 and slot 2: by sex where that separates the two
- * partners, else by slot.
- */
-const partnerTags = (
-  ctx: ExportContext,
-  familyId: string
-): [PartnerTag, PartnerTag] => {
-  const partners = ctx.snapshot.partnersByFamily.get(familyId) ?? [];
-  const tagOfSlot = (slot: number): PartnerTag | undefined => {
-    const partner = partners.find((candidate) => candidate.slot === slot);
-    const sex = partner ? ctx.snapshot.persons.get(partner.personId)?.sex : "";
-    return TAG_BY_SEX[sex ?? ""];
-  };
-  const first = tagOfSlot(1);
-  const second = tagOfSlot(2);
-  if (first === second) {
-    return ["HUSB", "WIFE"];
-  }
-  const firstTag = first ?? opposite(second ?? "WIFE");
-  return [firstTag, opposite(firstTag)];
-};
 
 const partnerNodes = (
   ctx: ExportContext,
   family: Family,
   shells: readonly GedcomExtensionNode[]
 ): GedcomNode[] => {
-  const tags = partnerTags(ctx, family.id);
+  const tags = partnerTags(ctx.snapshot, family.id);
   const nodes: GedcomNode[] = [];
   for (const partner of ctx.snapshot.partnersByFamily.get(family.id) ?? []) {
     const xref = xrefOf(ctx, "person", partner.personId);
@@ -151,11 +121,26 @@ const statusNode = (
     : node("_STAT", encodeFamilyStatus(family.type));
 };
 
+/**
+ * Whether both partners stay out of a file without the living. The record
+ * then only joins the children that are in it: the wedding, its notes and
+ * pictures are the couple's.
+ */
+const isCoupleLeftOut = (ctx: ExportContext, familyId: string): boolean => {
+  const partners = ctx.snapshot.partnersByFamily.get(familyId) ?? [];
+  return (
+    Boolean(ctx.options.excludeLiving) &&
+    partners.length > 0 &&
+    partners.every((partner) => !xrefOf(ctx, "person", partner.personId))
+  );
+};
+
 export const familyRecord = (
   ctx: ExportContext,
   family: Family
 ): GedcomNode => {
   const { id } = family;
+  const xref = xrefOf(ctx, "family", id);
   const partnerXrefs = new Set(
     (ctx.snapshot.partnersByFamily.get(id) ?? []).map((partner) =>
       xrefOf(ctx, "person", partner.personId)
@@ -169,14 +154,23 @@ export const familyRecord = (
       extension.pointer !== undefined &&
       partnerXrefs.has(extension.pointer)
   );
-  const tags = partnerTags(ctx, id);
+  const tags = partnerTags(ctx.snapshot, id);
+  const childNodes = (ctx.snapshot.childrenByFamily.get(id) ?? []).map((link) =>
+    childNode(ctx, link, tags)
+  );
+  if (isCoupleLeftOut(ctx, id)) {
+    const children = present([
+      ...childNodes,
+      uidNode(family),
+      ...stampNodes(ctx, family),
+    ]);
+    return { ...node("FAM", undefined, children), xref };
+  }
   const events = inSortOrder(ctx.snapshot.eventsByFamily.get(id));
   const marriages = events.filter((event) => event.type === "marriage");
   const children = present([
     ...partnerNodes(ctx, family, taken),
-    ...(ctx.snapshot.childrenByFamily.get(id) ?? []).map((link) =>
-      childNode(ctx, link, tags)
-    ),
+    ...childNodes,
     statusNode(ctx, family, marriages),
     uidNode(family),
     ...eventNodes(
@@ -189,6 +183,6 @@ export const familyRecord = (
   ]);
   return {
     ...node("FAM", undefined, withExtensions(ctx, children, rest)),
-    xref: xrefOf(ctx, "family", id),
+    xref,
   };
 };

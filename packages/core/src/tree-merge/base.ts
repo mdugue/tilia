@@ -1,8 +1,10 @@
+import { partnerTags } from "../gedcom/shared/partners.ts";
 import { findChild, findChildren, node } from "../gedcom/syntax/index.ts";
 import type { GedcomNode } from "../gedcom/syntax/index.ts";
 import { identityOf, uuidv7 } from "../ids";
 import type { Identified } from "../ids";
 import type { GedcomExtensionNode, TargetKind } from "../schema";
+import { relationIn } from "../snapshot/selectors";
 import { targetKey } from "../snapshot/types";
 import type { TreeSnapshot } from "../snapshot/types";
 import { isNameWithheld } from "../snapshot/withheld";
@@ -203,12 +205,14 @@ class Reader {
     const partners = (this.snapshot.partnersByFamily.get(familyId) ?? [])
       .map((partner) => this.identity("person", partner.personId))
       .toSorted();
+    // In the order a file has the partners in, whichever place they have here.
+    const [firstTag] = partnerTags(this.snapshot, familyId);
+    const slots = firstTag === "HUSB" ? [1, 2] : [2, 1];
     const children = (this.snapshot.childrenByFamily.get(familyId) ?? [])
       .map((link) =>
         [
           this.identity("person", link.childId),
-          link.relationToPartner1,
-          link.relationToPartner2,
+          ...slots.map((slot) => relationIn(link, slot)),
           ...this.attached("family_child", link.id),
         ].join("|")
       )

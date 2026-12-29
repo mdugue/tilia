@@ -28,6 +28,7 @@ import {
   changeOnComputer,
   copyOnComputer,
   choose,
+  designKindsInFile,
   fileOnComputer,
   openEditPage,
   openOnComputer,
@@ -559,6 +560,28 @@ e2e(
     expect(await placeNamesInFile(page, DEMO_FILE)).toContain(
       "Leipzig an der Pleiße"
     );
+  }
+);
+
+e2e(
+  "a design kept in Gestalten reaches the file on the computer",
+  { saveDialog: true },
+  async (app) => {
+    const page = await openRoute(
+      app,
+      "/poster?kind=fan&part=ancestors",
+      t("poster:title")
+    );
+    await backupStatus(page, t("transfer:status.local")).click();
+    await button(dialog(page, DEMO_NAME), t("transfer:backup.action")).click();
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+    expect(await designKindsInFile(page, DEMO_FILE)).toStrictEqual([]);
+
+    await button(page, t("poster:designs.keep")).click();
+    await expect(button(page, t("poster:designs.isKept"))).toBeVisible();
+    await expect
+      .poll(async () => await designKindsInFile(page, DEMO_FILE))
+      .toStrictEqual(["fan"]);
   }
 );
 

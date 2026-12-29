@@ -235,8 +235,14 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
 
     importProject: async (name, sqlite) => {
       const folder = await createLibraryFolder(name);
-      await fs.writeFile(join(folder, DATABASE_FILE_NAME), sqlite);
-      return await open(folder, { create: false });
+      try {
+        await fs.writeFile(join(folder, DATABASE_FILE_NAME), sqlite);
+        return await open(folder, { create: false });
+      } catch (error) {
+        // Half a database would be listed as a project that does not open.
+        await fs.remove(folder, { recursive: true }).catch(() => null);
+        throw error;
+      }
     },
 
     listProjects: async () => {

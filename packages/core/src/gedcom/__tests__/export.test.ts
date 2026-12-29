@@ -1,6 +1,8 @@
 /* oxlint-disable unicorn/text-encoding-identifier-case -- GEDCOM spells the character set "UTF-8" */
 import { describe, expect, test } from "bun:test";
 
+import { unzipSync } from "fflate";
+
 import { createDemoTree } from "../../demo";
 import { importMedia } from "../../media/service";
 import { mediaItems } from "../../schema";
@@ -543,4 +545,133 @@ describe("export: excludeLiving", () => {
       expect(reimported.snapshot.persons.size).toBe(2);
     }
   );
+
+  const LEFT_OUT_GED = `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Karl /Alt/
+1 DEAT Y
+2 SOUR @S1@
+3 PAGE S. 3
+1 OBJE @O1@
+0 @I2@ INDI
+1 NAME Lena /Lebend/
+1 RESN confidential
+1 NOTE @N1@
+1 OBJE @O2@
+1 FAMS @F1@
+0 @I3@ INDI
+1 NAME Paul /Privat/
+1 RESN confidential
+1 FAMS @F1@
+1 FAMS @F2@
+0 @I4@ INDI
+1 NAME Mia /Verstorben/
+1 DEAT Y
+1 FAMC @F2@
+0 @F1@ FAM
+1 HUSB @I3@
+1 WIFE @I2@
+1 MARR
+2 DATE 5 JUN 2010
+2 PLAC Geheimstadt
+2 SOUR @S2@
+3 PAGE Nr. 7
+1 NOTE Kennengelernt im Urlaub
+0 @F2@ FAM
+1 HUSB @I3@
+1 CHIL @I4@
+1 MARR
+2 DATE 1 MAY 2001
+0 @S1@ SOUR
+1 TITL Sterbebuch
+0 @S2@ SOUR
+1 TITL Heiratsurkunde Lena Lebend
+0 @S3@ SOUR
+1 TITL Unbenutztes Adressbuch
+0 @N1@ NOTE Notiz nur für Lena
+0 @O1@ OBJE
+1 FILE karl.jpg
+2 FORM jpg
+0 @O2@ OBJE
+1 FILE lena.jpg
+2 FORM jpg
+0 @O3@ OBJE
+1 FILE haus.jpg
+2 FORM jpg
+0 TRLR
+`;
+
+  test.each(VERSIONS)(
+    "leaves out what only the left-out people use (%s)",
+    async (version) => {
+      const { snapshot } = await importText(LEFT_OUT_GED);
+      const { media, records, text } = exportGedcom(snapshot, {
+        excludeLiving: true,
+        now: fixedNow,
+        version,
+      });
+      for (const secret of [
+        "2010",
+        "2001",
+        "Geheimstadt",
+        "Urlaub",
+        "Heiratsurkunde",
+        "Notiz nur",
+        "lena.jpg",
+      ]) {
+        expect(text).not.toContain(secret);
+      }
+      expect(text).toContain("Sterbebuch");
+      // Nobody uses these, so they are not a left-out person's.
+      expect(text).toContain("Unbenutztes Adressbuch");
+      expect(media.map((item) => item.originalName)).toEqual([
+        "karl.jpg",
+        "haus.jpg",
+      ]);
+      // The family of a person who is in the file stays, without its facts.
+      const families = records.filter((record) => record.tag === "FAM");
+      expect(families.map((family) => family.xref)).toEqual(["@F2@"]);
+      expect(
+        families[0]?.children
+          .filter((child) => !STAMP_TAGS.has(child.tag))
+          .map((child) => [child.tag, child.pointer])
+      ).toEqual([["CHIL", "@I4@"]]);
+      const known = new Set(xrefList(records));
+      expect(
+        [...pointersOf(records)].filter((pointer) => !known.has(pointer))
+      ).toEqual([]);
+    }
+  );
+
+  test("a GEDZIP leaves out the pictures of the left-out people", async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    const files = createMemoryMediaStore();
+    const pictureOf = async (
+      name: string,
+      isPrivate: boolean
+    ): Promise<string> => {
+      const { mediaId, sha256 } = await importMedia(
+        { files, store },
+        { bytes: encode(name), name }
+      );
+      await store.write((tx) => {
+        const id = addPerson(tx, { isLiving: false, isPrivate });
+        linkMedia(tx, mediaId, { id, kind: "person" });
+      });
+      return sha256;
+    };
+    const shown = await pictureOf("offen.jpg", false);
+    const hidden = await pictureOf("privat.jpg", true);
+    const zip = await exportGedzip({
+      files,
+      options: { excludeLiving: true },
+      snapshot: await store.snapshot(),
+    });
+    const names = Object.keys(unzipSync(zip)).join(" ");
+    expect(names).toContain(shown);
+    expect(names).not.toContain(hidden);
+  });
 });

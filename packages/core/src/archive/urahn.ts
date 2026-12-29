@@ -169,7 +169,9 @@ export const exportUrahnArchive = async (
   );
   for (const ref of refs.toSorted((a, b) => a.sha256.localeCompare(b.sha256))) {
     const bytes = await source.media.get(ref);
-    if (bytes) {
+    // Empty is what a write that broke off left: its checksum would make the
+    // whole archive unreadable.
+    if (bytes && bytes.byteLength > 0) {
       const path = mediaPath(ref);
       // Photos and scans are already compressed: store them as they are.
       entries[path] = [bytes, { level: STORE_LEVEL }];
@@ -292,9 +294,12 @@ export const readUrahnArchive = async (
   return { manifest, media, sqlite };
 };
 
-/** Imports an archive as a new project on the given platform. */
+/**
+ * Imports an archive as a new project on the given platform. Where its media
+ * cannot all be stored, the project goes again: half of it would look whole.
+ */
 export const importUrahnArchive = async (
-  platform: Pick<UrahnPlatform, "importProject">,
+  platform: Pick<UrahnPlatform, "deleteProject" | "importProject">,
   archive: Uint8Array,
   name?: string
 ): Promise<OpenProject> => {
@@ -303,8 +308,14 @@ export const importUrahnArchive = async (
     name ?? contents.manifest.name,
     contents.sqlite
   );
-  for (const { ref, bytes } of contents.media) {
-    await project.media.put(ref, bytes);
+  try {
+    for (const { ref, bytes } of contents.media) {
+      await project.media.put(ref, bytes);
+    }
+  } catch (error) {
+    await project.db.close().catch(() => null);
+    await platform.deleteProject(project.ref).catch(() => null);
+    throw error;
   }
   return project;
 };

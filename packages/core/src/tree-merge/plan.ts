@@ -9,15 +9,21 @@ import {
 } from "../gedcom/shared/meta.ts";
 import type { GedcomNode } from "../gedcom/syntax/index.ts";
 import { uuidv7 } from "../ids";
-import { events, personNames, persons } from "../schema";
+import {
+  events,
+  families,
+  familyChildren,
+  personNames,
+  persons,
+} from "../schema";
 import type {
   EventType,
   NameForm,
   TargetKind,
-  families,
   mediaItems,
   places,
 } from "../schema";
+import type { ChildRelations } from "../snapshot/selectors";
 import type { LifeEvent, Person, TreeSnapshot } from "../snapshot/types";
 import { isNameWithheld } from "../snapshot/withheld";
 import {
@@ -121,6 +127,9 @@ export interface MergePlan {
    * coming first of their kind when the first one here goes.
    */
   eventPatches: ReadonlyMap<string, PatchValues<typeof events>>;
+  /** Families here, and ties to their children, that take the file's version. */
+  familyPatches: ReadonlyMap<string, PatchValues<typeof families>>;
+  childPatches: ReadonlyMap<string, PatchValues<typeof familyChildren>>;
   meta: ReadonlyMap<string, string>;
   /** The source that stands for the file, when one is added. */
   fileSourceId: string | null;
@@ -326,6 +335,8 @@ class Planner {
   readonly personPatches = new Map<string, PatchValues<typeof persons>>();
   readonly namePatches = new Map<string, PatchValues<typeof personNames>>();
   readonly eventPatches = new Map<string, PatchValues<typeof events>>();
+  readonly familyPatches = new Map<string, PatchValues<typeof families>>();
+  readonly childPatches = new Map<string, PatchValues<typeof familyChildren>>();
   /** Names and events here a row of the file that came first there is. */
   readonly firstHere = new Set<string>();
   /** Names this merge adds, by id, while their forms can still grow. */
@@ -345,6 +356,11 @@ class Planner {
   readonly quiet = new Set<string>();
   /** Persons and families here whose version in the file is taken. */
   readonly replaced = new Set<string>();
+  /**
+   * Families of the file whose partners have each other's places here: a
+   * file puts them in order by sex (`partnerTags`).
+   */
+  readonly turned = new Set<string>();
   /** Names and events of the file that were first of their kind there. */
   readonly firstInFile = new Set<string>();
   readonly removals: MergeRemovals = {
@@ -658,6 +674,10 @@ class Planner {
       this.quiet.add(row.id);
     } else if (verdict === "theirs") {
       this.replaced.add(hereId);
+      const type = row.type ?? "unknown";
+      if (type !== this.here.families.get(hereId)?.type) {
+        this.familyPatches.set(hereId, { type });
+      }
     }
   }
 
@@ -710,6 +730,7 @@ class Planner {
         slots: new Set(partners.map((partner) => partner.slot)),
       });
     }
+    this.findTurned();
     for (const row of this.reading.rows.partners) {
       if (this.quiet.has(row.familyId)) {
         this.dropped.add(row.id);
@@ -717,13 +738,57 @@ class Planner {
       }
       const familyId = this.to(row.familyId);
       const personId = this.to(row.personId);
+      const slot = this.turned.has(row.familyId) ? 3 - row.slot : row.slot;
       const here = taken.get(familyId);
-      if (here?.persons.has(personId) || here?.slots.has(row.slot)) {
+      if (here?.persons.has(personId) || here?.slots.has(slot)) {
         continue;
       }
       here?.persons.add(personId);
-      here?.slots.add(row.slot);
-      this.rows.partners.push({ ...row, familyId, personId });
+      here?.slots.add(slot);
+      this.rows.partners.push({ ...row, familyId, personId, slot });
+    }
+  }
+
+  findTurned(): void {
+    for (const row of this.reading.rows.partners) {
+      const personId = this.to(row.personId);
+      const partner = this.here.partnersByFamily
+        .get(this.to(row.familyId))
+        ?.find((candidate) => candidate.personId === personId);
+      if (partner && partner.slot !== row.slot) {
+        this.turned.add(row.familyId);
+      }
+    }
+  }
+
+  /** What the file says of a child, for the places the partners have here. */
+  relationsHere(row: Row<typeof familyChildren>): ChildRelations {
+    const { relationToPartner1 = "biological" } = row;
+    const { relationToPartner2 = "biological" } = row;
+    return this.turned.has(row.familyId)
+      ? {
+          relationToPartner1: relationToPartner2,
+          relationToPartner2: relationToPartner1,
+        }
+      : { relationToPartner1, relationToPartner2 };
+  }
+
+  /** The tie of a child to a family whose file version is taken (D-115). */
+  takeRelations(
+    familyId: string,
+    hereId: string,
+    relations: ChildRelations
+  ): void {
+    const link = this.here.childrenByFamily
+      .get(familyId)
+      ?.find((candidate) => candidate.id === hereId);
+    if (
+      link &&
+      this.replaced.has(familyId) &&
+      (link.relationToPartner1 !== relations.relationToPartner1 ||
+        link.relationToPartner2 !== relations.relationToPartner2)
+    ) {
+      this.childPatches.set(hereId, { ...relations });
     }
   }
 
@@ -745,9 +810,11 @@ class Planner {
       const familyId = this.to(row.familyId);
       const childId = this.to(row.childId);
       const key = `${familyId}|${childId}`;
+      const relations = this.relationsHere(row);
       const hereId = linked.get(key);
       if (hereId) {
         this.same.set(row.id, hereId);
+        this.takeRelations(familyId, hereId, relations);
         continue;
       }
       linked.set(key, row.id);
@@ -757,6 +824,7 @@ class Planner {
       }
       this.rows.children.push({
         ...row,
+        ...relations,
         childId,
         familyId,
         sortOrder: sortOrder ?? row.sortOrder,
@@ -1474,7 +1542,9 @@ export const planMerge = (
       )
     ),
     meta: planner.meta,
+    childPatches: planner.childPatches,
     eventPatches: planner.eventPatches,
+    familyPatches: planner.familyPatches,
     namePatches: planner.namePatches,
     personPatches: planner.personPatches,
     removals: planner.removals,
@@ -1494,6 +1564,12 @@ export const writeMerge = (tx: Tx, plan: MergePlan): void => {
   }
   for (const [id, patch] of plan.eventPatches) {
     tx.update(events, id, patch);
+  }
+  for (const [id, patch] of plan.familyPatches) {
+    tx.update(families, id, patch);
+  }
+  for (const [id, patch] of plan.childPatches) {
+    tx.update(familyChildren, id, patch);
   }
   for (const [key, value] of plan.meta) {
     tx.setMeta(key, value);

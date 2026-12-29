@@ -39,11 +39,45 @@ const isExcludedPerson = (
   (person.isPrivate ||
     isTreatedAsLiving(snapshot, person.id, todayOf(options)));
 
+/** Left out with its people: a family none of whose members is written. */
+const isExcludedFamily = (
+  snapshot: TreeSnapshot,
+  familyId: string,
+  written: ReadonlySet<string>
+): boolean => {
+  const members = [
+    ...(snapshot.partnersByFamily.get(familyId) ?? []).map(
+      (partner) => partner.personId
+    ),
+    ...(snapshot.childrenByFamily.get(familyId) ?? []).map(
+      (link) => link.childId
+    ),
+  ];
+  return members.length > 0 && !members.some((id) => written.has(id));
+};
+
 export interface XrefTable {
   xrefs: Record<XrefKind, Map<string, string>>;
   used: Set<string>;
   excluded: Set<string>;
 }
+
+/** The rows that get a record; the xrefs of the others count as excluded. */
+const withoutExcluded = <T extends XrefRow>(
+  table: XrefTable,
+  rows: readonly T[],
+  isExcluded: (row: T) => boolean
+): T[] => {
+  const kept: T[] = [];
+  for (const row of rows) {
+    if (!isExcluded(row)) {
+      kept.push(row);
+    } else if (isUsableXref(row.gedcomXref)) {
+      table.excluded.add(row.gedcomXref);
+    }
+  }
+  return kept;
+};
 
 /** Next free generated xref of a kind: I1, I2, ... */
 export const nextXref = (table: XrefTable, kind: XrefKind): string => {
@@ -106,19 +140,22 @@ export const allocateXrefs = (
       table.used.add(note.gedcomXref);
     }
   }
-  const persons: Person[] = [];
-  for (const person of inIdOrder(snapshot.persons.values())) {
-    if (isExcludedPerson(snapshot, person, options)) {
-      if (isUsableXref(person.gedcomXref)) {
-        table.excluded.add(person.gedcomXref);
-      }
-    } else {
-      persons.push(person);
-    }
-  }
+  const persons = withoutExcluded(
+    table,
+    inIdOrder(snapshot.persons.values()),
+    (person) => isExcludedPerson(snapshot, person, options)
+  );
+  const written = new Set(persons.map((person) => person.id));
+  const families = withoutExcluded(
+    table,
+    inIdOrder(snapshot.families.values()),
+    (family) =>
+      Boolean(options.excludeLiving) &&
+      isExcludedFamily(snapshot, family.id, written)
+  );
   const groups: [XrefKind, readonly XrefRow[]][] = [
     ["person", persons],
-    ["family", inIdOrder(snapshot.families.values())],
+    ["family", families],
     ["source", inIdOrder(snapshot.sources.values())],
     ["repository", inIdOrder(snapshot.repositories.values())],
     // Derivatives (playback copies) are not exported.

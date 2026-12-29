@@ -55,6 +55,20 @@ describe("desktop platform", () => {
     expect(project.ref.name).toBe("Import");
   });
 
+  test("an import that cannot be written leaves no project behind", async () => {
+    const deps = createFakeDeps();
+    const { writeFile } = deps.fs;
+    deps.fs.writeFile = async (path, data) => {
+      await writeFile(path, data.subarray(0, 1));
+      throw new Error("No space left on device");
+    };
+    const platform = createDesktopPlatform(deps);
+    await expect(
+      platform.importProject("Import", new Uint8Array([83, 81, 76]))
+    ).rejects.toThrow("No space left on device");
+    expect(await platform.listProjects()).toEqual([]);
+  });
+
   test("listProjects merges the library with remembered folders", async () => {
     const deps = createFakeDeps();
     const platform = createDesktopPlatform(deps);

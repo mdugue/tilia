@@ -484,3 +484,21 @@ e2e("a person is found by the new name of a place", async (app) => {
   await search.fill("Görlitz");
   await expect(found).toHaveCount(0);
 });
+
+e2e("a note found in the search opens its place", async (app) => {
+  const page = await openEdit(app);
+  const notes = region(page, t("registers:panels.notes"));
+  await textbox(notes, t("persons:panels.notes.new")).fill(
+    "Kirchenbücher ab 1650 erhalten."
+  );
+  await saveRecord(page, LINDENTHAL);
+
+  await openRoute(app, "/family/list", t("shell:nav.family"));
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = dialog(page, t("shell:palette.title"));
+  await palette.getByRole("combobox").fill("Kirchenbücher ab 1650");
+  await palette
+    .getByRole("option", { name: "Kirchenbücher ab 1650 erhalten." })
+    .click();
+  await expect(pageTitle(page, LINDENTHAL)).toBeVisible();
+});

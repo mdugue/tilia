@@ -256,8 +256,12 @@ export const watchLinkedFile = (): (() => void) => {
       void load(projectId);
       return;
     }
-    // Stored rows change with a stored write only, never with a draft.
-    if (projectId && state.rows !== previous.rows) {
+    // Stored rows and kept designs change with a stored write only, never
+    // with a draft.
+    if (
+      projectId &&
+      (state.rows !== previous.rows || state.designs !== previous.designs)
+    ) {
       schedule();
     }
   });

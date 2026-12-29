@@ -244,7 +244,7 @@ export interface ParentLink {
 }
 
 /** The two relations a child link holds, one per partner slot. */
-interface ChildRelations {
+export interface ChildRelations {
   relationToPartner1: ParentRelation;
   relationToPartner2: ParentRelation;
 }

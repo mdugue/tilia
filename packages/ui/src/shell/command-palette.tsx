@@ -16,7 +16,7 @@ import {
   DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { normalizeName, sortedPersons } from "@urahn/core";
-import type { SearchHit } from "@urahn/core";
+import type { SearchHit, TargetKind } from "@urahn/core";
 import {
   CopyIcon,
   FileUpIcon,
@@ -79,6 +79,8 @@ import {
 import type { Route } from "../state/router";
 import { nameScriptPreference, themePreference } from "../state/settings";
 import { openNewPerson, openPalette, useUi } from "../state/ui";
+import { useRecordWording } from "../views/sources/record-link";
+import { describeRecord } from "../views/sources/record-ref";
 import { openExport } from "./export-dialog";
 import { NAV_ITEMS, useShownNavItems } from "./nav";
 import { openDuplicate } from "./project-actions";
@@ -196,36 +198,20 @@ const usePersonEntries = (query: string): Entry[] => {
   }, [index, query, labels]);
 };
 
-/** Where a full-text hit should take the user. */
+/** Where a full-text hit takes the user: a note to the record it is on. */
 const useHitRoute = () => {
   const snapshot = useSnapshot();
-  return (hit: SearchHit): Route => {
-    if (hit.kind === "person") {
-      return { id: hit.id, view: "person" };
+  const wording = useRecordWording();
+  const pageOf = (kind: TargetKind, id: string): Route =>
+    describeRecord(snapshot, { id, kind }, wording).route ?? {
+      view: "overview",
+    };
+  return ({ id, kind }: SearchHit): Route => {
+    if (kind !== "note") {
+      return pageOf(kind, id);
     }
-    if (hit.kind === "place") {
-      return { id: hit.id, view: "places" };
-    }
-    if (hit.kind === "media") {
-      return { id: hit.id, view: "media" };
-    }
-    if (hit.kind === "citation") {
-      return {
-        id: snapshot.citations.get(hit.id)?.sourceId,
-        view: "sources",
-      };
-    }
-    if (hit.kind === "note") {
-      const note = snapshot.notes.get(hit.id);
-      if (note?.targetKind === "person") {
-        return { id: note.targetId, view: "person" };
-      }
-      if (note?.targetKind === "family") {
-        return { id: note.targetId, view: "families" };
-      }
-      return { view: "overview" };
-    }
-    return { id: hit.kind === "source" ? hit.id : undefined, view: "sources" };
+    const note = snapshot.notes.get(id);
+    return note ? pageOf(note.targetKind, note.targetId) : { view: "overview" };
   };
 };
 

@@ -20,7 +20,7 @@
 - A first `NAME` with a validity or a language is the name of the place and one of its other names; the record is written with that line first instead of a plain one.
 - A bare `NO MARR` under a family is the type "unmarried", not an event; with a date, a note or next to a `_STAT` it stays an event. A negated marriage without details that was entered as an event therefore comes back as the type.
 - `CHAN` / `CREA` without a time, or with more than a date and a time, are kept as written and not turned into a timestamp. Times without a zone count as UTC.
-- The file of a tree without living persons leaves out the places only their events happened at.
+- The file of a tree without living persons leaves out what only they use: the places their events happened at, their families, pictures, shared notes and the sources cited for them. A couple who are both left out keep a bare family where a child of theirs is in the file.
 
 **Not done, on purpose.**
 
