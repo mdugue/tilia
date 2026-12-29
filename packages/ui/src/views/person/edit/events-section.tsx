@@ -220,12 +220,12 @@ const NO_UNIONS: readonly UnionChoice[] = [];
 /**
  * What a union offers to add from a partner's life: how it began and how
  * it ended, in the words of its kind (D-113), a wedding with what came
- * before it. Anything else is chosen in the row.
+ * before it, first of all the years as a couple. Anything else is chosen in the row.
  */
 const unionMenuTypes = (type: FamilyType): readonly EventType[] => {
   const { start, end } = unionTypesOf(type);
   return start === "marriage"
-    ? ["engagement", "marriage_banns", start, end]
+    ? ["partnership", "engagement", "marriage_banns", start, end]
     : [start, end];
 };
 

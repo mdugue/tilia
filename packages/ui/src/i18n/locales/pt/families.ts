@@ -10,7 +10,6 @@ export default {
     },
     frame: {
       addEnd: "Adicionar fim",
-      addStart: "Adicionar início",
       death: "Morte de {{name}}",
       end: "Fim",
       start: "Início",

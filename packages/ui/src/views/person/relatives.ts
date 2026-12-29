@@ -6,7 +6,7 @@ import {
   marriageOf,
   relationIn,
   unionEndOf,
-  unionStartOf,
+  unionSinceOf,
 } from "@urahn/core";
 import type {
   ChildOptions,
@@ -87,7 +87,8 @@ export interface SiblingGroups {
   half: HalfSibling[];
 }
 
-const birthSort = (snapshot: TreeSnapshot, personId: string): number =>
+/** Where a birth puts a person in an order; last without a date. */
+export const birthSort = (snapshot: TreeSnapshot, personId: string): number =>
   birthOf(snapshot, personId)?.dateSortMin ?? Number.MAX_SAFE_INTEGER;
 
 /**
@@ -190,7 +191,7 @@ const unionMetChild = (
     isBefore(
       latest(deathOf(snapshot, childId)),
       earliest(
-        unionStartOf(snapshot, familyId) ?? marriageOf(snapshot, familyId)
+        unionSinceOf(snapshot, familyId) ?? marriageOf(snapshot, familyId)
       )
     )
   );
@@ -343,6 +344,76 @@ export const stepParentsOf = (
         birthSort(snapshot, a.personId) - birthSort(snapshot, b.personId)
     );
 };
+
+/** A step-parent, and the link that says the child grew up with them. */
+export interface StepTie extends StepParent {
+  /** The child's link to the step family; `null` while nothing says so. */
+  link: FamilyChild | null;
+}
+
+const hasStepParent = (snapshot: TreeSnapshot, link: FamilyChild): boolean =>
+  (snapshot.partnersByFamily.get(link.familyId) ?? []).some(
+    (partner) => relationIn(link, partner.slot) === "step"
+  );
+
+/**
+ * What a link says when it only records where a child grew up: with one of
+ * its parents and that parent's partner, while it has a family of its own
+ * with the same parent elsewhere. `null` for every other link, also for the
+ * only one a child has to the parent, which cannot be taken off without
+ * taking the child from them.
+ */
+export const raisedTieOf = (
+  snapshot: TreeSnapshot,
+  link: FamilyChild
+): (StepTie & { link: FamilyChild }) | null => {
+  const partners = snapshot.partnersByFamily.get(link.familyId) ?? [];
+  const step = partners.find(
+    (partner) => relationIn(link, partner.slot) === "step"
+  );
+  const parent = partners.find(
+    (partner) => relationIn(link, partner.slot) !== "step"
+  );
+  if (!(step && parent)) {
+    return null;
+  }
+  const hasOwnFamily = (snapshot.familiesByChild.get(link.childId) ?? []).some(
+    (other) =>
+      other.familyId !== link.familyId &&
+      !hasStepParent(snapshot, other) &&
+      (snapshot.partnersByFamily.get(other.familyId) ?? []).some(
+        (partner) => partner.personId === parent.personId
+      )
+  );
+  return hasOwnFamily
+    ? {
+        familyId: link.familyId,
+        link,
+        personId: step.personId,
+        viaParentIds: [parent.personId],
+      }
+    : null;
+};
+
+/**
+ * Every step-parent of a person, by birth: those the person grew up with
+ * and those by marriage alone. All pages that say or change it read it here.
+ */
+export const stepTiesOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): StepTie[] =>
+  [
+    ...(snapshot.familiesByChild.get(personId) ?? []).flatMap(
+      (link) => raisedTieOf(snapshot, link) ?? []
+    ),
+    ...stepParentsOf(snapshot, personId).map((parent) => ({
+      ...parent,
+      link: null,
+    })),
+  ].toSorted(
+    (a, b) => birthSort(snapshot, a.personId) - birthSort(snapshot, b.personId)
+  );
 
 /**
  * Children of a step-parent who share no parent with the person: step

@@ -18,7 +18,7 @@ import {
   TimelineList,
 } from "../../components/timeline";
 import { useTranslation } from "../../i18n";
-import { useLabels } from "../../lib/labels";
+import { eventTitle, useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
 import type { EventFields } from "../person/edit/draft";
@@ -40,7 +40,11 @@ const END_OMITS = othersThan(UNION_END_TYPES);
 
 /** The ids of the events the frame shows, which the time below leaves out. */
 export const framedIds = (story: FamilyStory): ReadonlySet<string> =>
-  new Set([story.start?.id, story.ending?.id].filter((id) => id !== undefined));
+  new Set(
+    [story.together?.id, story.start?.id, story.ending?.id].filter(
+      (id) => id !== undefined
+    )
+  );
 
 interface FactLineProps {
   event: LifeEvent;
@@ -70,7 +74,7 @@ export const UnionFacts = ({ story }: { story: FamilyStory }) => {
   const { t } = useTranslation("families");
   const labels = useLabels();
   const snapshot = useSnapshot();
-  const { ending, end } = story;
+  const { ending, end, together } = story;
   // A union known only from its banns or engagement begins with them.
   const start = story.start ?? story.marriage;
   const deathId = end?.reason === "death" ? end.personId : null;
@@ -91,7 +95,12 @@ export const UnionFacts = ({ story }: { story: FamilyStory }) => {
   }
   return (
     <>
-      <Fact empty={!start} label={t("detail.frame.start")}>
+      <Fact empty={!(start ?? together)} label={t("detail.frame.start")}>
+        {together ? (
+          <span className="block">
+            <EventLine event={together} slot="union-together" />
+          </span>
+        ) : null}
         {start ? <EventLine event={start} slot="union-start" /> : null}
       </Fact>
       <Fact empty={!endLine} label={t("detail.frame.end")}>
@@ -102,7 +111,7 @@ export const UnionFacts = ({ story }: { story: FamilyStory }) => {
 };
 
 interface FrameSlot {
-  key: "start" | "end";
+  key: "together" | "start" | "end";
   event: LifeEvent | undefined;
   /** The kind a new one gets. */
   kind: EventType;
@@ -123,19 +132,37 @@ interface UnionFrameProps {
  * Editing: the start and the end as rows of their own, edited in place.
  * One that is missing is added with one click, of the kind the union
  * suggests (a marriage, or the start of a partnership), which the row can
- * then change.
+ * then change. A couple that may be married has a place for each of the
+ * two: many live together for years before the wedding.
  */
 export const UnionFrame = ({ familyId, story, edits }: UnionFrameProps) => {
   const { t } = useTranslation("families");
   const snapshot = useSnapshot();
-  const kinds = unionTypesOf(
-    snapshot.families.get(familyId)?.type ?? "unknown"
-  );
+  const familyType = snapshot.families.get(familyId)?.type ?? "unknown";
+  const kinds = unionTypesOf(familyType);
+  const named = (type: EventType): string =>
+    eventTitle({ customLabel: null, type }, t, familyType);
+  // One recorded start may be either of the two; the other is still open.
+  const onlyTogether =
+    kinds.start === "marriage" && story.start?.type === "partnership";
+  const together = onlyTogether ? story.start : story.together;
+  const start = onlyTogether ? undefined : story.start;
   const title = t("detail.frame.title");
   const slots: FrameSlot[] = [
+    ...(kinds.start === "marriage" || start?.type === "marriage" || together
+      ? [
+          {
+            add: named("partnership"),
+            event: together,
+            key: "together" as const,
+            kind: "partnership" as const,
+            omit: START_OMITS,
+          },
+        ]
+      : []),
     {
-      add: t("detail.frame.addStart"),
-      event: story.start,
+      add: named(kinds.start),
+      event: start,
       key: "start",
       kind: kinds.start,
       omit: START_OMITS,

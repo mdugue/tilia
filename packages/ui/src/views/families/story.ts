@@ -3,7 +3,9 @@ import {
   deathOf,
   isChildOfUnion,
   marriageOf,
+  partnershipOf,
   unionEndOf,
+  unionSinceOf,
   unionStartOf,
 } from "@urahn/core";
 import type { LifeEvent, TreeSnapshot, UnionEndType } from "@urahn/core";
@@ -25,7 +27,7 @@ export interface StoryRow {
   event: LifeEvent;
   /** The child or partner the row is about; unset for the family's own events. */
   personId?: string;
-  /** Whole years since the union began; `null` before it or without dates. */
+  /** Whole years since the two were a couple; `null` before it or without dates. */
   yearsIn: number | null;
 }
 
@@ -34,6 +36,8 @@ export interface FamilyStory {
   marriage: LifeEvent | undefined;
   /** What the union began with (D-113): its marriage, else its beginning. */
   start: LifeEvent | undefined;
+  /** The beginning of the partnership, where the start is a wedding. */
+  together: LifeEvent | undefined;
   /** What it ended with while both lived: divorce, annulment, separation. */
   ending: (LifeEvent & { type: UnionEndType }) | undefined;
   /** What the two were: married, in a civil union, or a couple. */
@@ -153,6 +157,9 @@ export const buildFamilyStory = (
   const began = unionStartOf(snapshot, familyId);
   const ending = unionEndOf(snapshot, familyId);
   const startYear = yearOfEvent(began ?? marriage);
+  // The years as a couple count from the first day, not from the wedding.
+  const sinceYear = yearOfEvent(unionSinceOf(snapshot, familyId)) ?? startYear;
+  const partnership = partnershipOf(snapshot, familyId);
   const ended = endOfUnion(snapshot, ending, partnerIds, startYear);
   // Whoever only grew up here is no child of the union.
   const childIds = (snapshot.childrenByFamily.get(familyId) ?? [])
@@ -192,7 +199,7 @@ export const buildFamilyStory = (
     )
     .map(({ row }) => ({
       ...row,
-      yearsIn: difference(startYear, yearOfEvent(row.event)),
+      yearsIn: difference(sinceYear, yearOfEvent(row.event)),
     }));
   return {
     agesAtMarriage: [
@@ -210,6 +217,7 @@ export const buildFamilyStory = (
     partnerIds,
     rows,
     start: began,
+    together: partnership?.id === began?.id ? undefined : partnership,
     years: difference(startYear, ended?.year ?? null),
   };
 };

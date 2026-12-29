@@ -55,6 +55,23 @@ describe("family story", () => {
     ).toBe(false);
   });
 
+  test("years as a couple count from before the wedding", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      addEvent(tx, {
+        date: date("1720"),
+        familyId: ids.family,
+        type: "partnership",
+      });
+    });
+    const story = buildFamilyStory(await store.snapshot(), ids.family);
+    expect(story.start?.id).toBe(ids.marriage);
+    expect(story.together?.dateValue).toBe("1720");
+    // Married for 15 years, a couple for five more.
+    expect(story.years).toBe(15);
+    expect(story.rows.map((row) => row.yearsIn)).toEqual([0, 5, 6, 10, 20, 40]);
+  });
+
   test("a couple not married begins and ends with their partnership", async () => {
     const { store, ids } = await seededStore();
     await store.write((tx) => {

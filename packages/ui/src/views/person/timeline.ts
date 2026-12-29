@@ -69,6 +69,8 @@ export interface DerivedRow extends RowBase {
   kind: "derived";
   relation: DerivedRelation;
   relativeId: string;
+  /** The child's other parent, at a birth. */
+  otherParentId: string | null;
 }
 
 export type TimelineRow = EventRow | DerivedRow;
@@ -185,6 +187,31 @@ const ownRows = (
   return [...rows.values()];
 };
 
+/**
+ * With whom a person had a child. Only parents by birth count (an unsaid
+ * tie is one): whoever adopted or raised the child was not at its birth.
+ */
+const otherParentOf = (
+  snapshot: TreeSnapshot,
+  childId: string,
+  personId: string
+): string | null => {
+  const byBirth = parentsOf(snapshot, childId).filter(
+    ({ relation }) => relation === "biological" || relation === "unknown"
+  );
+  const families = new Set(
+    byBirth
+      .filter(({ parentId }) => parentId === personId)
+      .map(({ familyId }) => familyId)
+  );
+  return (
+    byBirth.find(
+      ({ familyId, parentId }) =>
+        parentId !== personId && families.has(familyId)
+    )?.parentId ?? null
+  );
+};
+
 interface Relative {
   relation: DerivedRelation;
   relativeId: string;
@@ -258,6 +285,10 @@ const derivedRows = (
       event,
       key,
       kind: "derived",
+      otherParentId:
+        relation === "child_birth"
+          ? otherParentOf(snapshot, relativeId, personId)
+          : null,
       relation,
       relativeId,
     });

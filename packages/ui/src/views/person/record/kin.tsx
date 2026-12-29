@@ -1,14 +1,21 @@
-import { Button } from "@ui-sdk/react/button";
-import { addChild, relationIn } from "@urahn/core";
-import type { FamilyChild, LifeEvent } from "@urahn/core";
-import { ChevronRightIcon, HouseIcon } from "lucide-react";
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import {
+  addChild,
+  isTreatedAsLiving,
+  partnershipOf,
+  relationIn,
+  removeChild,
+  unionEndOf,
+} from "@urahn/core";
+import type { FamilyChild, LifeEvent, TreeSnapshot } from "@urahn/core";
+import { ChevronRightIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { FamilyLinkDialog } from "../../../components/editors/family-link-dialog";
 import type { LinkRequest } from "../../../components/editors/family-plan";
 import { RelationSelect } from "../../../components/editors/relation-select";
-import { markFollowed, Morph } from "../../../components/morph";
+import { markFollowed, Morph, MorphLink } from "../../../components/morph";
 import type { MorphAt } from "../../../components/morph";
 import { useClaimEvidence } from "../../../components/panels/evidence";
 import { PersonChip } from "../../../components/person-chip";
@@ -24,9 +31,11 @@ import { SortableItem } from "../../../components/sortable-list";
 import { TermHint } from "../../../components/term-hint";
 import type { Termed } from "../../../components/term-hint";
 import { useTranslation } from "../../../i18n";
+import { isExactEvent, yearOfEvent } from "../../../lib/event-year";
 import { useLabels } from "../../../lib/labels";
+import { listOf } from "../../../lib/lists";
 import { change } from "../../../lib/run";
-import { useSnapshot } from "../../../state/app";
+import { useSnapshot, useStoredSnapshot } from "../../../state/app";
 import { formatRoute, recordRoute } from "../../../state/router";
 import { useAgeLabel } from "../detail/age-label";
 import { relationKey } from "../edit/draft";
@@ -34,21 +43,19 @@ import type { PersonDraft } from "../edit/draft";
 import {
   ADULT_YEARS,
   ageAtUnion,
+  birthSort,
   parentFamiliesOf,
   raisedIn,
   raisedLink,
+  raisedTieOf,
   siblingGroupsOf,
   stepParentsOf,
   stepChildrenOf,
   stepSiblingsOf,
+  stepTiesOf,
   unionsOf,
 } from "../relatives";
-import type {
-  ParentFamily,
-  SiblingGroups,
-  StepParent,
-  Union,
-} from "../relatives";
+import type { ParentFamily, SiblingGroups, StepTie, Union } from "../relatives";
 
 export interface DraftProps {
   draft: PersonDraft;
@@ -114,6 +121,8 @@ interface KinRowProps {
   state?: RowState;
   /** What stands after the person while editing: a select, a field. */
   children?: ReactNode;
+  /** The count of the row's own citations, in the column before `end`. */
+  evidence?: ReactNode;
   /** The row's one button while editing, in the group's last column. */
   end?: ReactNode;
   /** What moves the row, in front of the person (`SortableHandle`). */
@@ -134,6 +143,7 @@ export const KinRow = ({
   removed = false,
   state,
   children,
+  evidence,
   end,
   handle,
   below,
@@ -157,14 +167,19 @@ export const KinRow = ({
   );
   const content = (
     <>
-      {end === undefined ? (
+      {end === undefined && !evidence ? (
         person
       ) : (
         <div className={KIN_ROW_END}>
           {person}
-          <span className="col-start-2 flex justify-center @2xl:col-start-3">
-            {end}
+          <span
+            className={`flex justify-center ${end === undefined ? "col-start-3 @2xl:col-start-2" : "col-start-2"}`}
+          >
+            {evidence}
           </span>
+          {end === undefined ? null : (
+            <span className="col-start-3 flex justify-center">{end}</span>
+          )}
         </div>
       )}
       {below ? (
@@ -222,9 +237,9 @@ const ROW_END =
   "col-start-3 row-start-1 flex min-h-9 items-center justify-center @2xl:col-start-4";
 const ROW_PANEL = "col-span-3 col-start-1 @2xl:col-start-2";
 
-/** A person's row that ends in a button of its own, in the group's last column. */
+/** A person's row with a citation mark or a button of its own, in the group's last columns. */
 const KIN_ROW_END =
-  "grid min-w-0 grid-cols-[minmax(0,1fr)_var(--row-end)] items-center @2xl:grid-cols-[minmax(0,1fr)_var(--row-evidence)_var(--row-end)] [&>:first-child]:pe-(--row-gap)";
+  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto_var(--row-end)] items-center @2xl:grid-cols-[minmax(0,1fr)_var(--row-evidence)_var(--row-end)] [&>:first-child]:pe-(--row-gap)";
 
 interface KinGroupProps extends Termed {
   /** How these persons are related: "Eltern", "Kinder". */
@@ -421,45 +436,92 @@ const Siblings = ({ full, half }: SiblingGroups) => {
   );
 };
 
+/** "aufgewachsen bei Christa Müller und Dieter Müller", by family. */
+const useRaisedWords = (familyId: string): string => {
+  const { t } = useTranslation("persons");
+  const labels = useLabels();
+  const partners = useSnapshot().partnersByFamily.get(familyId) ?? [];
+  return t("family.raisedWith", {
+    names: listOf(
+      labels.locale,
+      partners.map((partner) => labels.person(partner.personId, "short"))
+    ),
+  });
+};
+
+const isStored = (stored: TreeSnapshot, link: FamilyChild): boolean =>
+  (stored.childrenByFamily.get(link.familyId) ?? []).some(
+    (child) => child.id === link.id
+  );
+
 /**
- * Takes a child into a union as the step-child of `stepParentId`: the child
- * grew up there. Part of the page's draft like every other link.
+ * Where a child grew up: with one parent and that parent's partner. The
+ * same words on the pages of the child, the parent and the step-parent, and
+ * while editing the same switch, which sets and takes back that the child
+ * belongs to that family too. Part of the page's draft like every link; a
+ * stored one is only staged, so switching back keeps its citations.
  */
-const RaiseButton = ({
-  familyId,
+const RaisedWith = ({
+  tie,
   childId,
-  stepParentId,
-}: {
-  familyId: string | undefined;
-  childId: string;
-  stepParentId: string;
-}) => {
+  draft,
+  patch,
+}: DraftProps & { tie: StepTie; childId: string }) => {
   const { t } = useTranslation("persons");
   const editing = useEditing();
   const labels = useLabels();
   const snapshot = useSnapshot();
-  if (!(editing && familyId)) {
-    return null;
+  const saved = useStoredSnapshot();
+  const { familyId, link, personId: stepParentId } = tie;
+  const words = useRaisedWords(familyId);
+  if (!editing) {
+    return link ? (
+      <MorphLink
+        className="text-muted-foreground hover:text-foreground block no-underline first:-mt-1 hover:underline hover:underline-offset-2"
+        id={familyId}
+        section="families"
+        slot={`raised:${childId}`}
+      >
+        {words}
+      </MorphLink>
+    ) : null;
   }
+  const setRaised = (raised: boolean) => {
+    if (link && isStored(saved, link)) {
+      patch({
+        removedChildLinks: raised
+          ? draft.removedChildLinks.filter((id) => id !== link.id)
+          : [...draft.removedChildLinks, link.id],
+      });
+      return;
+    }
+    void change((tx) => {
+      if (link) {
+        removeChild(tx, link.id);
+      } else {
+        addChild(
+          tx,
+          familyId,
+          childId,
+          raisedLink(snapshot, familyId, childId, stepParentId)
+        );
+      }
+    });
+  };
   return (
-    <Button
-      aria-label={t("family.raiseLabel", { name: labels.person(childId) })}
-      className="-ms-3 h-auto min-h-0 py-0.5 text-xs"
-      data-variant="ghost"
-      onClick={() => {
-        void change((tx) => {
-          addChild(
-            tx,
-            familyId,
-            childId,
-            raisedLink(snapshot, familyId, childId, stepParentId)
-          );
-        });
-      }}
-    >
-      <HouseIcon aria-hidden="true" />
-      <span>{t("family.raise")}</span>
-    </Button>
+    <label className="flex w-fit items-center gap-2 py-0.5 pointer-coarse:min-h-11">
+      <Switch
+        aria-label={t("family.raisedWithLabel", {
+          name: labels.person(childId),
+          words,
+        })}
+        checked={link !== null && !draft.removedChildLinks.includes(link.id)}
+        onCheckedChange={setRaised}
+      >
+        <SwitchThumb />
+      </Switch>
+      {words}
+    </label>
   );
 };
 
@@ -507,39 +569,94 @@ const Via = ({ ids }: { ids: readonly string[] }) => {
 };
 
 /**
+ * A step-parent on the child's page. Whoever the child grew up with is
+ * recorded, so that can be cited here and the tie be named more closely
+ * (adopted, foster child).
+ */
+const StepParentRow = ({
+  personId,
+  tie,
+  draft,
+  patch,
+}: DraftProps & { personId: string; tie: StepTie }) => {
+  const { t } = useTranslation("persons");
+  const editing = useEditing();
+  const labels = useLabels();
+  const snapshot = useSnapshot();
+  const { link } = tie;
+  const removed = link !== null && draft.removedChildLinks.includes(link.id);
+  const evidence = useClaimEvidence(
+    link && !removed ? { id: link.id, kind: "family_child" } : null,
+    t("evidence.claim.parents")
+  );
+  const partner = snapshot.partnersByFamily
+    .get(tie.familyId)
+    ?.find((entry) => entry.personId === tie.personId);
+  const slot = partner?.slot === 2 ? 2 : 1;
+  const key = link ? relationKey(link.id, slot) : "";
+  return (
+    <KinRow
+      below={
+        <>
+          <Via ids={tie.viaParentIds} />
+          <RaisedWith
+            childId={personId}
+            draft={draft}
+            patch={patch}
+            tie={tie}
+          />
+          {evidence.panel}
+        </>
+      }
+      evidence={evidence.mark}
+      morphSlot="step-parents"
+      personId={tie.personId}
+    >
+      {editing && link && !removed ? (
+        <RelationSelect
+          label={t("family.relationTo", {
+            name: labels.person(tie.personId),
+          })}
+          onChange={(next) => {
+            patch({ relations: { ...draft.relations, [key]: next } });
+          }}
+          value={draft.relations[key] ?? relationIn(link, slot)}
+        />
+      ) : null}
+    </KinRow>
+  );
+};
+
+/**
  * Partners of a parent from their other unions, and those partners'
- * children: family by marriage that no link records, read from the tree.
+ * children: family by marriage, read from the tree, and those of them the
+ * person grew up with.
  */
 const StepRelatives = ({
   personId,
   parents,
   siblings,
-}: {
+  draft,
+  patch,
+}: DraftProps & {
   personId: string;
-  parents: readonly StepParent[];
+  parents: readonly StepTie[];
   siblings: readonly string[];
 }) => {
   const { t } = useTranslation("persons");
+  const editing = useEditing();
   return (
     <div className={BLOCK}>
       {parents.length > 0 ? (
         <KinGroup term="stiefeltern" title={t("family.stepParents")}>
-          <KinList>
-            {parents.map((parent) => (
-              <KinRow
-                below={
-                  <>
-                    <Via ids={parent.viaParentIds} />
-                    <RaiseButton
-                      childId={personId}
-                      familyId={parent.familyId}
-                      stepParentId={parent.personId}
-                    />
-                  </>
-                }
-                key={parent.personId}
-                morphSlot="step-parents"
-                personId={parent.personId}
+          <KinList stacked={editing}>
+            {parents.map((tie) => (
+              <StepParentRow
+                draft={draft}
+                key={`${tie.familyId}:${tie.personId}`}
+                patch={patch}
+                personId={personId}
+                tie={tie}
               />
             ))}
           </KinList>
@@ -562,6 +679,47 @@ const StepRelatives = ({
   );
 };
 
+/**
+ * Under a union's title: since when the two are a couple, and the wedding.
+ * A start that is not exact, or without a date, is named as the event it is
+ * instead of pressed into "since".
+ */
+const UnionTimes = ({ union }: { union: Union }) => {
+  const { t } = useTranslation("persons");
+  const labels = useLabels();
+  const snapshot = useSnapshot();
+  const { familyId, marriage } = union;
+  const together = partnershipOf(snapshot, familyId);
+  const lasts =
+    !unionEndOf(snapshot, familyId) &&
+    (snapshot.partnersByFamily.get(familyId) ?? []).every((partner) =>
+      isTreatedAsLiving(snapshot, partner.personId)
+    );
+  let since = "";
+  if (together && isExactEvent(together)) {
+    since = t(lasts ? "family.togetherSince" : "family.togetherFrom", {
+      year: yearOfEvent(together),
+    });
+  } else if (together) {
+    since =
+      `${labels.event(together)} ${labels.date(together.dateValue)}`.trim();
+  }
+  return (
+    <>
+      {since ? <span className="block">{since}</span> : null}
+      {marriage ? (
+        <PlaceLine
+          parts={[
+            `∞ ${labels.date(marriage.dateValue)}`.trim(),
+            { levels: 1, placeId: marriage.placeId },
+          ]}
+          slot={`union:${familyId}`}
+        />
+      ) : null}
+    </>
+  );
+};
+
 interface UnionProps extends DraftProps {
   personId: string;
   union: Union;
@@ -577,10 +735,41 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
     () => stepChildrenOf(snapshot, personId, union),
     [snapshot, personId, union]
   );
-  const [raised, kids] = useMemo(() => {
+  // A child with a family of its own elsewhere stands there, not here too:
+  // with the step-parent as a step-child, with the parent among the
+  // children of that union.
+  const [raised, kids, ties] = useMemo(() => {
     const step = raisedIn(union);
-    return [step, union.children.filter((child) => !step.includes(child))];
-  }, [union]);
+    const tied = new Map(
+      union.children.flatMap((child) => {
+        const tie = raisedTieOf(snapshot, child);
+        return tie ? [[child.childId, tie] as const] : [];
+      })
+    );
+    return [
+      step.filter((child) => !tied.has(child.childId)),
+      union.children.filter(
+        (child) => !(step.includes(child) || tied.has(child.childId))
+      ),
+      step.flatMap((child) => tied.get(child.childId) ?? []),
+    ];
+  }, [snapshot, union]);
+  // In one order, so a row stays where it is when its switch is pressed.
+  const stepRows = [
+    ...ties.map((tie) => ({ childId: tie.link.childId, tie: tie as StepTie })),
+    ...stepChildren.map((childId) => ({
+      childId,
+      tie: {
+        familyId: union.familyId,
+        link: null,
+        personId,
+        viaParentIds: union.partnerId ? [union.partnerId] : [],
+      } satisfies StepTie,
+    })),
+  ].toSorted(
+    (a, b) => birthSort(snapshot, a.childId) - birthSort(snapshot, b.childId)
+  );
+  const raisedWords = useRaisedWords(union.familyId);
   const otherSlot = union.slot === 1 ? 2 : 1;
   const rowId = union.partnerRowId ?? "";
   const left = draft.removedPartnerRows.includes(rowId);
@@ -588,15 +777,8 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
     ? labels.person(union.partnerId, "short")
     : t("family.unknownPartner");
   const { marriage } = union;
-  const facts = marriage ? (
-    <PlaceLine
-      parts={[
-        `∞ ${labels.date(marriage.dateValue)}`.trim(),
-        { levels: 1, placeId: marriage.placeId },
-      ]}
-      slot={`union:${union.familyId}`}
-    />
-  ) : null;
+  const hasTimes = marriage ?? partnershipOf(snapshot, union.familyId);
+  const facts = hasTimes ? <UnionTimes union={union} /> : null;
   // Children get a row of their own when there are any, or one can be added.
   const showChildren = kids.length > 0 || (editing && !left);
   const linkRow = (child: FamilyChild, below: ReactNode, detail?: string) => {
@@ -637,7 +819,29 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
       ) : null;
     const detail =
       own === "biological" ? undefined : t(`domain:parentRelation.${own}`);
-    return linkRow(child, stepOfPartner, detail);
+    // The other families of the person this child grew up in, or could have.
+    const elsewhere = stepTiesOf(snapshot, child.childId).filter(
+      (tie) =>
+        tie.familyId !== union.familyId && tie.viaParentIds.includes(personId)
+    );
+    return linkRow(
+      child,
+      stepOfPartner || elsewhere.length > 0 ? (
+        <>
+          {stepOfPartner}
+          {elsewhere.map((tie) => (
+            <RaisedWith
+              childId={child.childId}
+              draft={draft}
+              key={tie.familyId}
+              patch={patch}
+              tie={tie}
+            />
+          ))}
+        </>
+      ) : null,
+      detail
+    );
   };
   const adds = left ? null : (
     <div className="flex flex-wrap gap-x-3">
@@ -703,25 +907,27 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
             <KinList stacked={editing}>{kids.map(kidRow)}</KinList>
           </KinGroup>
         ) : null}
-        {stepChildren.length > 0 || raised.length > 0 ? (
+        {stepRows.length > 0 || raised.length > 0 ? (
           <KinGroup title={t("family.stepChildren")}>
             <KinList>
               {raised.map((child) =>
-                linkRow(
-                  child,
-                  <p className="m-0 -mt-1">{t("family.stepRaised")}</p>
-                )
+                linkRow(child, <p className="m-0 -mt-1">{raisedWords}</p>)
               )}
-              {stepChildren.map((childId) => (
+              {stepRows.map(({ childId, tie }) => (
                 <KinRow
                   below={
                     <>
-                      <ByMarriage childId={childId} marriage={marriage} />
-                      <RaiseButton
-                        childId={childId}
-                        familyId={left ? undefined : union.familyId}
-                        stepParentId={personId}
-                      />
+                      {tie.link ? null : (
+                        <ByMarriage childId={childId} marriage={marriage} />
+                      )}
+                      {left ? null : (
+                        <RaisedWith
+                          childId={childId}
+                          draft={draft}
+                          patch={patch}
+                          tie={tie}
+                        />
+                      )}
                     </>
                   }
                   key={childId}
@@ -756,7 +962,11 @@ export const PersonKin = ({
   const snapshot = useSnapshot();
   const [request, setRequest] = useState<LinkRequest | null>(null);
   const families = useMemo(
-    () => parentFamiliesOf(snapshot, personId),
+    // Where the person grew up with a step-parent stands under those.
+    () =>
+      parentFamiliesOf(snapshot, personId).filter(
+        (family) => !raisedTieOf(snapshot, family.link)
+      ),
     [snapshot, personId]
   );
   const siblings = useMemo(
@@ -769,6 +979,10 @@ export const PersonKin = ({
   );
   const stepParents = useMemo(
     () => stepParentsOf(snapshot, personId),
+    [snapshot, personId]
+  );
+  const stepTies = useMemo(
+    () => stepTiesOf(snapshot, personId),
     [snapshot, personId]
   );
   const stepSiblings = useMemo(
@@ -800,9 +1014,11 @@ export const PersonKin = ({
           {siblings.full.length > 0 || siblings.half.length > 0 ? (
             <Siblings {...siblings} />
           ) : null}
-          {stepParents.length > 0 || stepSiblings.length > 0 ? (
+          {stepTies.length > 0 || stepSiblings.length > 0 ? (
             <StepRelatives
-              parents={stepParents}
+              draft={draft}
+              parents={stepTies}
+              patch={patch}
               personId={personId}
               siblings={stepSiblings}
             />
