@@ -15,10 +15,10 @@ const DIRECTORY = [
   "+Sachsen\tSaxony\tSajonia\tSaxe\tSaxônia",
   "-",
   "Dresden\tT19\t51051\t13738\t\tDrážďany",
-  "Löbtau\tD0\t51044\t13695\tDresden",
+  "Löbtau\tD0\t51044\t13695\tDresden|51051|13738",
   "-Landkreis Sächsische Schweiz",
   "Freital\tT15\t51002\t13649\t",
-  "Hainsberg\tD0\t50987\t13640\tFreital",
+  "Hainsberg\tD0\t50987\t13640\tFreital|51002|13649",
   "Neustadt in Sachsen\tT13\t51028\t14217\t",
   "+Bayern\tBavaria\tBaviera\tBavière\tBaviera",
   "-Landkreis Passau",
@@ -59,8 +59,8 @@ const complete = (snapshot: TreeSnapshot): Completion[] =>
   );
 
 const chosenOf = (completions: readonly Completion[]): Chosen[] =>
-  completions.flatMap(({ candidates: [candidate], certain, place }) =>
-    certain && candidate ? [{ candidate, place }] : []
+  completions.flatMap(({ candidates: [candidate], group, place }) =>
+    group === "certain" && candidate ? [{ candidate, place }] : []
   );
 
 const placeNamed = (snapshot: TreeSnapshot, name: string) => {
@@ -76,10 +76,10 @@ const placeNamed = (snapshot: TreeSnapshot, name: string) => {
 /** What each place would become, by its name. */
 const readAs = (completions: readonly Completion[]) =>
   Object.fromEntries(
-    completions.map(({ candidates, certain, place }) => [
+    completions.map(({ candidates, group, place }) => [
       place.name,
       [
-        certain,
+        group === "certain",
         candidates.length,
         candidates[0]?.levels.map(({ name }) => name).join(", ") ?? null,
       ],

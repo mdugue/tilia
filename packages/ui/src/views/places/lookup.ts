@@ -5,7 +5,6 @@ import type { GeocodeHit, GeocodeLevel } from "../../components/map/geocode";
 import { addLevels } from "../../lib/new-place";
 import { INSIDE_SETTLEMENT } from "../../lib/place-path";
 import { foundPositionText, positionOf } from "./position";
-import type { Position } from "./position";
 
 /*
  * What a hit of the lookup means for a place of the tree. It fills only
@@ -75,7 +74,7 @@ const isKindOf = (place: Place, { type }: GeocodeLevel): boolean => {
   return WIDE.has(place.type) === WIDE.has(type);
 };
 
-const namesOfPlace = (snapshot: TreeSnapshot, place: Place): string[] =>
+export const namesOfPlace = (snapshot: TreeSnapshot, place: Place): string[] =>
   [
     place.name,
     ...(snapshot.placeNamesByPlace.get(place.id) ?? []).map(({ name }) => name),
@@ -188,8 +187,11 @@ export const planParent = (
 };
 
 /** Makes what the plan misses; resolves to the place to lie in. */
-export const makeParent = (tx: Tx, plan: ParentPlan): string | null =>
-  addLevels(tx, plan.create, plan.parentId);
+export const makeParent = (
+  tx: Tx,
+  plan: ParentPlan,
+  made?: Map<string, string>
+): string | null => addLevels(tx, plan.create, plan.parentId, made);
 
 /** Those of `names` the place does not have yet; its own name stays. */
 export const missingNames = (
@@ -239,7 +241,7 @@ export const takenValues = (
   ...(fields.includes("type") ? { type: hit.type } : {}),
 });
 
-const isSameSpot = (text: string, hit: Position): boolean => {
+const isSameSpot = (text: string, hit: GeocodeHit): boolean => {
   const at = positionOf(text);
   return (
     at !== null &&
@@ -251,7 +253,7 @@ const isSameSpot = (text: string, hit: Position): boolean => {
 /** Sorts what the hit says into empty fields and ones that say otherwise. */
 export const compareHit = (
   snapshot: TreeSnapshot,
-  hit: Pick<GeocodeHit, "type"> & { lat: number | null; lng: number | null },
+  hit: GeocodeHit,
   plan: ParentPlan | null,
   holds: Fillable
 ): { empty: FillField[]; differs: FillField[] } => {
@@ -272,13 +274,10 @@ export const compareHit = (
       differs.push("parentId");
     }
   }
-  const { lat, lng } = hit;
-  if (lat !== null && lng !== null) {
-    if (holds.position.trim() === "") {
-      empty.push("position");
-    } else if (!isSameSpot(holds.position, { lat, lng })) {
-      differs.push("position");
-    }
+  if (holds.position.trim() === "") {
+    empty.push("position");
+  } else if (!isSameSpot(holds.position, hit)) {
+    differs.push("position");
   }
   return { differs, empty };
 };

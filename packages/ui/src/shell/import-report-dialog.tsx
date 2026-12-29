@@ -118,7 +118,8 @@ const close = (): void => {
 const PlacesOffer = () => {
   const { t } = useTranslation("transfer");
   const { completions } = useCompletions(useSnapshot());
-  const count = completions?.filter(({ certain }) => certain).length ?? 0;
+  const count =
+    completions?.filter(({ group }) => group === "certain").length ?? 0;
   return (
     <Collapsible className="text-sm" open={count > 0}>
       <CollapsiblePanel>

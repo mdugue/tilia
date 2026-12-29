@@ -9,6 +9,8 @@ export interface GeocodeLevel {
   type: PlaceType;
   /** What it is called in the other languages of the app, if known. */
   also?: readonly string[];
+  /** Where it is, if known. */
+  position?: { lat: number; lng: number };
 }
 
 export interface GeocodeName {

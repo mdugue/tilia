@@ -1,5 +1,4 @@
 import {
-  addPlace,
   eventsOfPerson,
   kilometres,
   LOCALES,
@@ -16,8 +15,13 @@ import type {
 } from "../../../components/map/geocode";
 import { INSIDE_SETTLEMENT } from "../../../lib/place-path";
 import { eventPersonIds } from "../../sources/record-ref";
-import { addNames, compareHit, missingNames, planParent } from "../lookup";
-import { positionText } from "../position";
+import {
+  addNames,
+  makeParent,
+  missingNames,
+  namesOfPlace,
+  planParent,
+} from "../lookup";
 import type { Position } from "../position";
 import { placeWithDescendants } from "../tree";
 import { countryNames } from "./directory";
@@ -39,15 +43,15 @@ export interface Candidate {
   key: string;
   found: DirectoryPlace;
   /** What it lies in, innermost first, in the language of the app. */
-  levels: readonly GeocodeLevel[];
+  levels: GeocodeLevel[];
 }
 
 export interface Completion {
   place: Place;
   /** The likeliest first; none when the directory does not know the name. */
   candidates: readonly Candidate[];
-  /** Whether the first one can be taken without a choice. */
-  certain: boolean;
+  /** Whether the first one can be taken, waits for a look, or is missing. */
+  group: "certain" | "choice" | "unknown";
 }
 
 /** Nearer than that, two finds of one name are the same place. */
@@ -144,6 +148,14 @@ const namesOfCountry = (code: string): string[] => {
   return names;
 };
 
+/** States that are one town: the town is made, not the state around it. */
+const CITY_STATES: ReadonlySet<string> = new Set([
+  "Berlin",
+  "Bremen",
+  "Hamburg",
+  "Wien",
+]);
+
 const levelsOf = (found: DirectoryPlace, locale: Locale): GeocodeLevel[] => {
   if (found.type === "country") {
     return [];
@@ -153,6 +165,7 @@ const levelsOf = (found: DirectoryPlace, locale: Locale): GeocodeLevel[] => {
   if (found.town !== "") {
     levels.push({
       name: found.town,
+      position: found.townPosition,
       type: found.type === "district" ? "city" : "municipality",
     });
   }
@@ -160,14 +173,14 @@ const levelsOf = (found: DirectoryPlace, locale: Locale): GeocodeLevel[] => {
     levels.push({ name: found.county, type: "county" });
   }
   const { state } = found;
-  // Berlin and Hamburg are states of their own.
+  const [stateName = ""] = state;
   const isCityState =
-    found.country === "DE" &&
-    (state[0] === found.name || state[0] === found.town);
+    CITY_STATES.has(stateName) &&
+    (stateName === found.name || stateName === found.town);
   if (found.type !== "state" && state.length > 0 && !isCityState) {
     levels.push({
       also: state,
-      name: state[said] ?? state[0] ?? "",
+      name: state[said] ?? stateName,
       type: "state",
     });
   }
@@ -176,19 +189,26 @@ const levelsOf = (found: DirectoryPlace, locale: Locale): GeocodeLevel[] => {
   return levels;
 };
 
+const surroundings = new WeakMap<DirectoryPlace, ReadonlySet<string>>();
+
 /** All names of what a find lies in, and of the words of its county. */
-const aroundFind = (found: DirectoryPlace): ReadonlySet<string> =>
-  new Set(
-    [
-      found.town,
-      found.county,
-      ...found.county.split(" "),
-      ...found.state,
-      ...namesOfCountry(found.country),
-    ]
-      .map(plainName)
-      .filter(Boolean)
-  );
+const aroundFind = (found: DirectoryPlace): ReadonlySet<string> => {
+  const around =
+    surroundings.get(found) ??
+    new Set(
+      [
+        found.town,
+        found.county,
+        ...found.county.split(" "),
+        ...found.state,
+        ...namesOfCountry(found.country),
+      ]
+        .map(plainName)
+        .filter(Boolean)
+    );
+  surroundings.set(found, around);
+  return around;
+};
 
 /** The finds of the first reading the directory knows. */
 const findsOf = (
@@ -220,11 +240,11 @@ const ofItsKind = (
   if (place.type === "state") {
     return areas.filter(({ type }) => type === "state");
   }
-  if (place.type !== "other" || areas.length === 0) {
+  if (place.type !== "other") {
     const alike = rest.filter(
       ({ type }) => type === place.type || type === "other"
     );
-    return place.type === "other" || alike.length === 0 ? rest : alike;
+    return alike.length > 0 ? alike : rest;
   }
   // "Berlin" and "Zürich" mean the city, not the state around it.
   const meant = areas.filter(
@@ -241,10 +261,7 @@ const ofItsKind = (
   const holdsOnly =
     (snapshot.placeChildren.get(place.id) ?? []).length > 0 &&
     (snapshot.eventsByPlace.get(place.id) ?? []).length === 0;
-  if (meant.length === 0) {
-    return rest;
-  }
-  return holdsOnly || rest.length === 0 ? meant : [...meant, ...rest];
+  return holdsOnly && meant.length > 0 ? meant : [...meant, ...rest];
 };
 
 /** One of several finds that are the same place, the largest. */
@@ -272,6 +289,9 @@ const sharedAround = (
   outer: readonly Place[],
   found: DirectoryPlace
 ): number => {
+  if (outer.length === 0) {
+    return 0;
+  }
   const around = aroundFind(found);
   return outer.filter(({ name }) => around.has(plainName(name))).length;
 };
@@ -293,8 +313,8 @@ interface Judged {
   finds: readonly DirectoryPlace[];
   /** Nothing speaks against the first but where the family lived. */
   certain: boolean;
-  /** Its name alone means it, wherever the family lived. */
-  isLarge: boolean;
+  /** Where the family lived says nothing against it. */
+  ignoresFamily: boolean;
 }
 
 /** "Böhmen" holds towns, so it is not the village once called alike. */
@@ -326,7 +346,7 @@ const judge = (snapshot: TreeSnapshot, place: Place, known: Known): Judged => {
     return {
       certain: near.length > 0,
       finds: near.map(({ found }) => found),
-      isLarge: true,
+      ignoresFamily: true,
     };
   }
   const outer = placeChain(snapshot, place.id).slice(1);
@@ -344,7 +364,8 @@ const judge = (snapshot: TreeSnapshot, place: Place, known: Known): Judged => {
   return {
     certain: isKnown && isPlaced && !isTooSmall(snapshot, place, first),
     finds: best,
-    isLarge: isLarge || most > 0 || (first !== undefined && isArea(first)),
+    ignoresFamily:
+      isLarge || most > 0 || (first !== undefined && isArea(first)),
   };
 };
 
@@ -397,10 +418,7 @@ const addsTo = (place: Place, found: DirectoryPlace): boolean =>
   (place.parentId === null && found.type !== "country") ||
   (place.lat === null && found.position !== null);
 
-/**
- * What can be completed: the certain ones first, then those with a choice,
- * then those the directory does not know.
- */
+/** What can be completed. */
 export const completionsOf = (
   snapshot: TreeSnapshot,
   known: Known,
@@ -424,49 +442,41 @@ export const completionsOf = (
     }
   }
   const anchors = anchorsOf(snapshot, positions);
-  const completions = judged.flatMap(
-    ({ certain, finds, isLarge, place }): Completion[] => {
+  return judged.flatMap(
+    ({ certain, finds, ignoresFamily, place }): Completion[] => {
       if (finds.length === 0) {
         // One with coordinates and a parent does not need the directory.
         return place.lat === null && place.type !== "state"
-          ? [{ candidates: [], certain: false, place }]
+          ? [{ candidates: [], group: "unknown", place }]
           : [];
       }
       if (certain && finds[0] && !addsTo(place, finds[0])) {
         return [];
       }
-      const around = isLarge && certain ? [] : anchors(place.id);
-      const ways = new Map(
-        finds.map((found) => [
+      const around = ignoresFamily && certain ? [] : anchors(place.id);
+      const sorted = finds
+        .map((found) => ({
           found,
-          found.position ? medianKm(found.position, around) : null,
-        ])
-      );
-      const wayTo = (found: DirectoryPlace): number =>
-        ways.get(found) ?? Number.MAX_SAFE_INTEGER;
-      const sorted = finds.toSorted(
-        (a, b) => wayTo(a) - wayTo(b) || b.size - a.size
-      );
+          km: found.position ? medianKm(found.position, around) : null,
+        }))
+        .toSorted(
+          (a, b) =>
+            (a.km ?? Number.MAX_SAFE_INTEGER) -
+              (b.km ?? Number.MAX_SAFE_INTEGER) || b.found.size - a.found.size
+        );
       const [first] = sorted;
       const isFar =
         first !== undefined &&
-        (ways.get(first) ?? 0) > (first.size < SMALL ? FAR_KM_SMALL : FAR_KM);
+        (first.km ?? 0) > (first.found.size < SMALL ? FAR_KM_SMALL : FAR_KM);
       return [
         {
-          candidates: sorted.map((found) => candidateOf(found, locale)),
-          certain: certain && !isFar,
+          candidates: sorted.map(({ found }) => candidateOf(found, locale)),
+          group: certain && !isFar ? "certain" : "choice",
           place,
         },
       ];
     }
   );
-  const rank = ({ candidates, certain }: Completion): number => {
-    if (certain) {
-      return 0;
-    }
-    return candidates.length > 0 ? 1 : 2;
-  };
-  return completions.toSorted((a, b) => rank(a) - rank(b));
 };
 
 const officialName = ({ country, name, type }: DirectoryPlace): GeocodeName[] =>
@@ -506,38 +516,18 @@ export const completePlaces = (
   };
   for (const { candidate, place } of chosen) {
     const { found, levels } = candidate;
-    const facts = {
-      lat: found.position?.lat ?? null,
-      levels: [...levels],
-      lng: found.position?.lng ?? null,
-      type: found.type,
-    };
+    const { type } = found;
     const plan =
       place.parentId === null
-        ? planParent(snapshot, facts, placeWithDescendants(snapshot, place.id))
+        ? planParent(
+            snapshot,
+            { levels, type },
+            placeWithDescendants(snapshot, place.id)
+          )
         : null;
-    const { empty } = compareHit(snapshot, facts, plan, {
-      parentId: place.parentId,
-      position: positionText(place.lat, place.lng),
-      type: place.type,
-    });
     let { parentId }: { parentId: string | null } = place;
-    if (plan && empty.includes("parentId")) {
-      ({ parentId } = plan);
-      // From the country inwards; each level only once in this step.
-      for (const level of plan.create.toReversed()) {
-        const key = [parentId, level.type, plainName(level.name)].join("|");
-        const id: string =
-          made.get(key) ??
-          addPlace(tx, {
-            name: level.name,
-            parentId,
-            type: level.type,
-            ...(level.name === found.town ? found.townPosition : {}),
-          });
-        made.set(key, id);
-        parentId = id;
-      }
+    if (plan) {
+      parentId = makeParent(tx, plan, made);
       if (parentId !== null && liesIn(parentId, place.id)) {
         parentId = null;
       }
@@ -545,18 +535,13 @@ export const completePlaces = (
     }
     tx.update(places, place.id, {
       parentId,
-      ...(empty.includes("position") ? found.position : {}),
-      ...(empty.includes("type") ? { type: found.type } : {}),
+      ...(positionOfPlace(place) ? {} : found.position),
+      ...(place.type === "other" ? { type } : {}),
     });
     addNames(
       tx,
       place.id,
-      missingNames(officialName(found), [
-        place.name,
-        ...(snapshot.placeNamesByPlace.get(place.id) ?? []).map(
-          ({ name }) => name
-        ),
-      ])
+      missingNames(officialName(found), namesOfPlace(snapshot, place))
     );
   }
 };

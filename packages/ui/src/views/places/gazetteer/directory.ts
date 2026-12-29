@@ -12,8 +12,9 @@ import type { PlaceType } from "@urahn/core";
  *   Freital  T15  51002  13649  town  …   a place
  *
  * The cells of a place, between tabs, are its name, its kind (`KINDS`) with
- * the size, latitude and longitude in thousandths, the town it belongs to,
- * and its other names. The size is the power of two its inhabitants come to.
+ * the size, latitude and longitude in thousandths, the town it belongs to
+ * (of a part of a town with where that is: `Dresden|51050|13738`), and its
+ * other names. The size is the power of two its inhabitants come to.
  */
 
 /** A place of the directory. */
@@ -44,7 +45,7 @@ const KINDS: Readonly<Record<string, PlaceType>> = {
   V: "village",
 };
 
-const SCALE = 1000;
+export const SCALE = 1000;
 
 const COUNTRY = "*";
 const STATE = "+";
@@ -57,18 +58,25 @@ export const countryNames = (code: string): string[] =>
     (locale) => new Intl.DisplayNames(locale, { type: "region" }).of(code) ?? ""
   );
 
+const positionOf = (lat?: string, lng?: string) => ({
+  lat: Number(lat) / SCALE,
+  lng: Number(lng) / SCALE,
+});
+
 const placeOf = (
   cells: readonly string[],
   around: Pick<DirectoryPlace, "country" | "county" | "state">
 ): DirectoryPlace => {
-  const [name = "", kind = "", lat, lng, town = "", ...others] = cells;
+  const [name = "", kind = "", lat, lng, within = "", ...others] = cells;
+  const [town = "", townLat, townLng] = within.split("|");
   return {
     ...around,
     name,
     others,
-    position: { lat: Number(lat) / SCALE, lng: Number(lng) / SCALE },
+    position: positionOf(lat, lng),
     size: Number(kind.slice(1)),
     town,
+    ...(townLat ? { townPosition: positionOf(townLat, townLng) } : {}),
     type: KINDS[kind.charAt(0)] ?? "other",
   };
 };
@@ -90,6 +98,14 @@ const withShortNames = (called: readonly string[]): string[] =>
 /** Where the names in the cells of a place go on after its own. */
 const FIRST_OTHER = 5;
 
+const PLAIN = /^[a-z]+(?: [a-z]+)*$/u;
+
+/** `plainName`, without its work for the many names that need none. */
+const fastPlainName = (name: string): string => {
+  const lower = name.toLowerCase();
+  return PLAIN.test(lower) ? lower : plainName(name);
+};
+
 export type Found = Map<string, DirectoryPlace[]>;
 
 /**
@@ -99,16 +115,12 @@ export type Found = Map<string, DirectoryPlace[]>;
  */
 export const findNamed = (text: string, names: ReadonlySet<string>): Found => {
   const found: Found = new Map([...names].map((name) => [name, []]));
-  /** Where the towns are, for the parts of them that were found. */
-  const towns = new Map<string, DirectoryPlace["townPosition"]>();
-  const districts: DirectoryPlace[] = [];
   const add = (called: readonly string[], place: () => DirectoryPlace) => {
-    const keys = new Set(called.map(plainName).filter((key) => names.has(key)));
+    const keys = new Set(
+      called.map(fastPlainName).filter((key) => names.has(key))
+    );
     if (keys.size > 0) {
       const made = place();
-      if (made.type === "district") {
-        districts.push(made);
-      }
       for (const key of keys) {
         found.get(key)?.push(made);
       }
@@ -119,10 +131,6 @@ export const findNamed = (text: string, names: ReadonlySet<string>): Found => {
   const at = { country: "", county: "", state: NO_NAMES };
   const readPlace = (line: string): void => {
     const cells = line.split("\t");
-    if (cells[1]?.startsWith("T")) {
-      const { name, position } = placeOf(cells, at);
-      towns.set(`${at.country}:${name}`, position ?? undefined);
-    }
     const called = [cells[0] ?? "", ...cells.slice(FIRST_OTHER)];
     add(withShortNames(called), () => placeOf(cells, at));
   };
@@ -159,9 +167,6 @@ export const findNamed = (text: string, names: ReadonlySet<string>): Found => {
     } else {
       readPlace(line);
     }
-  }
-  for (const district of districts) {
-    district.townPosition = towns.get(`${district.country}:${district.town}`);
   }
   return found;
 };

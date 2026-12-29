@@ -1,17 +1,16 @@
 import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { collatorFor, placeLabel } from "@urahn/core";
-import type { TreeSnapshot } from "@urahn/core";
+import type { Place, TreeSnapshot } from "@urahn/core";
 import { MapPinPlusIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-import { useRowGlide } from "../../../components/data-table/row-glide";
 import {
   FilterSelect,
   SearchField,
 } from "../../../components/data-table/toolbar";
-import { useListVirtualizer } from "../../../components/data-table/use-list-virtualizer";
+import { VirtualList } from "../../../components/data-table/virtual-list";
 import {
   Empty,
   EmptyContent,
@@ -28,7 +27,7 @@ import { yearsText } from "../../../lib/event-year";
 import { run } from "../../../lib/run";
 import { announceUndoable } from "../../../lib/undo-keys";
 import { useRegisterSearch } from "../../../lib/use-register-search";
-import { mutate, useSnapshot } from "../../../state/app";
+import { mutateMany, useSnapshot } from "../../../state/app";
 import { formatRoute } from "../../../state/router";
 import { buildPlaceSearchIndex } from "../search";
 import { buildPlaceTree } from "../tree";
@@ -49,23 +48,15 @@ const LEAD_HEIGHT = 110;
 const HEADER_HEIGHT = 44;
 const ENTRY_HEIGHT = 74;
 const CREDIT_HEIGHT = 48;
-const OVERSCAN = 8;
 
 const GROUPS = ["certain", "choice", "unknown"] as const;
-type Group = (typeof GROUPS)[number];
-
-const groupOf = ({ candidates, certain }: Completion): Group => {
-  if (certain) {
-    return "certain";
-  }
-  return candidates.length > 0 ? "choice" : "unknown";
-};
+type Group = Completion["group"];
 
 /** What the user said of a place, where it differs from the start. */
 interface Choice {
   /** The find picked from several. */
-  key?: string;
-  ticked?: boolean;
+  key: string;
+  ticked: boolean;
 }
 
 type Choices = ReadonlyMap<string, Choice>;
@@ -79,8 +70,7 @@ const pickedOf = (
 };
 
 const isTicked = (completion: Completion, choices: Choices): boolean =>
-  completion.candidates.length > 0 &&
-  (choices.get(completion.place.id)?.ticked ?? completion.certain);
+  choices.get(completion.place.id)?.ticked ?? completion.group === "certain";
 
 const chosenOf = (
   completions: readonly Completion[],
@@ -106,6 +96,12 @@ const HEIGHTS: Record<Row["type"], number> = {
   lead: LEAD_HEIGHT,
 };
 
+const heightOf = ({ type }: Row): number => HEIGHTS[type];
+
+/** What find in page finds of a row that is not drawn. */
+const textOf = (row: Row): string =>
+  row.type === "entry" ? row.completion.place.name : "";
+
 const rowsOf = (completions: readonly Completion[], locale: string): Row[] => {
   const collator = collatorFor(locale);
   const rows: Row[] = [];
@@ -114,7 +110,7 @@ const rowsOf = (completions: readonly Completion[], locale: string): Row[] => {
   }
   for (const group of GROUPS) {
     const entries = completions
-      .filter((completion) => groupOf(completion) === group)
+      .filter((completion) => completion.group === group)
       .toSorted((a, b) => collator.compare(a.place.name, b.place.name));
     if (entries.length > 0) {
       rows.push({ count: entries.length, group, key: group, type: "header" });
@@ -140,7 +136,7 @@ const Lead = ({
   const take = async () => {
     setBusy(true);
     const done = await run(async () => {
-      await mutate((tx) => {
+      await mutateMany((tx) => {
         completePlaces(tx, snapshot, chosen);
       });
       return true;
@@ -151,7 +147,7 @@ const Lead = ({
     setBusy(false);
   };
   return (
-    <section className="bg-accent-soft flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg p-3">
+    <section className="bg-accent-soft mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg p-3">
       <p className="m-0 min-w-0 flex-1 basis-72 text-sm text-pretty">
         {t("complete.text")}
       </p>
@@ -171,11 +167,11 @@ const Lead = ({
 
 /** Who was at the place and when: what tells one "Neustadt" from another. */
 const Facts = ({
-  completion: { place },
+  place,
   node,
   snapshot,
 }: {
-  completion: Completion;
+  place: Place;
   node: PlaceNode | undefined;
   snapshot: TreeSnapshot;
 }) => {
@@ -268,7 +264,7 @@ const Entry = ({
           >
             <Highlight text={place.name} />
           </a>
-          <Facts completion={completion} node={node} snapshot={snapshot} />
+          <Facts node={node} place={place} snapshot={snapshot} />
         </span>
         {find}
       </div>
@@ -279,7 +275,7 @@ const Entry = ({
 const Credit = () => {
   const { t } = useTranslation("places");
   return (
-    <p className="text-muted-foreground m-0 pt-3 text-xs">
+    <p className="text-muted-foreground m-0 pt-3 pb-6 text-xs">
       <a
         className="hover:text-foreground"
         href={GEONAMES}
@@ -294,17 +290,19 @@ const Credit = () => {
 };
 
 const CompletionList = ({
+  choices,
   completions,
+  onChoose,
   query,
 }: {
+  choices: Choices;
   completions: readonly Completion[];
+  onChoose: EntryProps["onChoose"];
   query: string;
 }) => {
   const { t } = useTranslation("places");
   const locale = useLocale();
   const snapshot = useSnapshot();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [choices, setChoices] = useState<Choices>(new Map());
   const nodes = useMemo(
     () => buildPlaceTree(snapshot, locale).byId,
     [snapshot, locale]
@@ -317,19 +315,6 @@ const CompletionList = ({
     () => chosenOf(completions, choices),
     [completions, choices]
   );
-  useRowGlide(scrollRef, snapshot);
-  const virtualizer = useListVirtualizer({
-    estimateSize: (index) => HEIGHTS[rows[index]?.type ?? "entry"],
-    findText: (row) => (row.type === "entry" ? row.completion.place.name : ""),
-    items: rows,
-    overscan: OVERSCAN,
-    restoreKey: "places-complete",
-    rowKey: (index) => rows[index]?.key ?? String(index),
-    scrollRef,
-  });
-  const onChoose = (placeId: string, choice: Choice) => {
-    setChoices((before) => new Map(before).set(placeId, choice));
-  };
   const contentOf = (row: Row): ReactNode => {
     switch (row.type) {
       case "lead": {
@@ -373,27 +358,22 @@ const CompletionList = ({
   };
   return (
     <SearchHighlight query={query}>
-      <div className="urahn-scroll absolute inset-0" ref={scrollRef}>
-        <ul
-          aria-label={t("complete.title")}
-          className="relative mx-auto max-w-3xl"
-          style={{ height: virtualizer.size }}
-        >
-          {virtualizer.items.map((item) => {
-            const row = rows[item.index];
-            return row ? (
-              <li
-                className={`absolute inset-x-0 top-0 px-4 md:px-6 ${row.type === "lead" ? "pt-3" : ""} ${row.type === "credit" ? "pb-6" : ""}`}
-                data-glide={row.key}
-                key={row.key}
-                ref={(element) => virtualizer.measure(item.index, element)}
-                style={{ transform: `translateY(${item.start}px)` }}
-              >
-                {contentOf(row)}
-              </li>
-            ) : null;
-          })}
-        </ul>
+      <div className="absolute inset-0">
+        <VirtualList
+          findText={textOf}
+          glideKey={snapshot}
+          isMeasured
+          itemHeight={heightOf}
+          itemKey={({ key }) => key}
+          items={rows}
+          label={t("complete.title")}
+          renderItem={(row) => (
+            <div className="mx-auto max-w-3xl px-4 md:px-6">
+              {contentOf(row)}
+            </div>
+          )}
+          restoreKey="places-complete"
+        />
       </div>
     </SearchHighlight>
   );
@@ -404,6 +384,11 @@ export const CompletePlacesPage = () => {
   const snapshot = useSnapshot();
   const { completions, failed, retry } = useCompletions(snapshot);
   const [query, setQuery] = useState("");
+  // Kept here, so a search that finds nothing does not lose them.
+  const [choices, setChoices] = useState<Choices>(new Map());
+  const choose = (placeId: string, choice: Choice) => {
+    setChoices((before) => new Map(before).set(placeId, choice));
+  };
   const searched = useDeferredValue(query);
   const found = useRegisterSearch(snapshot, searched, buildPlaceSearchIndex);
   const listed = useMemo(
@@ -448,7 +433,14 @@ export const CompletePlacesPage = () => {
       </Empty>
     );
   } else if (listed) {
-    body = <CompletionList completions={listed} query={searched} />;
+    body = (
+      <CompletionList
+        choices={choices}
+        completions={listed}
+        onChoose={choose}
+        query={searched}
+      />
+    );
   }
   const count =
     completions?.filter(({ candidates }) => candidates.length > 0).length ?? 0;

@@ -1,3 +1,4 @@
+import { askWorker } from "../../../lib/ask-worker";
 import type { DirectoryPlace, Found } from "./directory";
 import type { GazetteerTask } from "./gazetteer.worker";
 
@@ -10,26 +11,15 @@ import type { GazetteerTask } from "./gazetteer.worker";
 /** What was looked for already, with what was found. */
 const known = new Map<string, readonly DirectoryPlace[]>();
 
-const inWorker = async (task: GazetteerTask): Promise<Found> => {
-  const worker = new Worker(new URL("gazetteer.worker.ts", import.meta.url), {
-    type: "module",
-  });
-  try {
-    // oxlint-disable-next-line promise/avoid-new -- bridges the worker's message to a promise
-    return await new Promise<Found>((resolve, reject) => {
-      worker.addEventListener("message", (event: MessageEvent<Found>) => {
-        resolve(event.data);
-      });
-      worker.addEventListener("error", (event) => {
-        reject(new Error(event.message || "The place directory failed"));
-      });
-      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage has no target origin
-      worker.postMessage(task, [task.packed]);
-    });
-  } finally {
-    worker.terminate();
-  }
-};
+const inWorker = async (task: GazetteerTask): Promise<Found> =>
+  await askWorker<Found>(
+    new Worker(new URL("gazetteer.worker.ts", import.meta.url), {
+      type: "module",
+    }),
+    task,
+    "The place directory failed",
+    [task.packed]
+  );
 
 const search = async (names: ReadonlySet<string>): Promise<void> => {
   const response = await fetch(new URL("gazetteer.bin", import.meta.url));

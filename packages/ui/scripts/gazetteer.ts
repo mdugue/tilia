@@ -2,7 +2,10 @@ import { createReadStream } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
 
+import { isLocale, LOCALES } from "@urahn/core";
+
 import { languageOfCountry } from "../src/components/map/geocode";
+import { SCALE } from "../src/views/places/gazetteer/directory";
 
 /*
  * Makes the place directory the app brings along
@@ -13,13 +16,13 @@ import { languageOfCountry } from "../src/components/map/geocode";
  *
  * The folder holds the unpacked files of
  * https://download.geonames.org/export/dump/: DE.txt, AT.txt, CH.txt,
- * CZ.txt, PL.txt, cities500.txt and alternateNamesV2.txt. The format is
+ * CZ.txt, PL.txt, cities500.txt and alternateNamesV2.txt, and
+ * admin1CodesASCII.txt as admin1.txt. The format is
  * read by `src/views/places/gazetteer/directory.ts`, which describes it.
  */
 
 /** Every place of these is in it, of the rest of the world the towns. */
 const WHOLE = ["DE", "AT", "CH", "CZ", "PL"];
-const LOCALES = ["de", "en", "es", "fr", "pt"];
 /** The languages places are found by, besides those of the app. */
 const LANGUAGES = new Set(["", ...LOCALES, "cs", "la", "pl"]);
 
@@ -50,15 +53,23 @@ const VILLAGE_SIZE = 1000;
 /** In the file of names: whether one is colloquial, and whether historic. */
 const FIRST_FLAG = 6;
 
-/** Words that make a state's name longer than anybody says it. */
+/**
+ * Words that make a state's name longer than anybody says it, in the
+ * countries of `WHOLE`: elsewhere they can be needed ("Estado de México").
+ */
 const STATE_WORDS =
-  /^(?:Freie und Hansestadt|Freie Hansestadt|Land|Kanton) (?=\p{Lu})/u;
+  /^(?:(?:Freie (?:und )?Hansestadt|Bundesland|Land|Kanton|Canton|(?:State|Canton|Free (?:and )?Hanseatic City) of|(?:Estado|Ciudad libre hanseática|Ciudad-estado) de|Cantón (?:del|de los|de)|(?:État|État libre|Ville-État|Ville libre hanséatique) de|Canton (?:des|de|du)) |Canton d[’'])(?=\p{Lu})/u;
 /** A town that is its own county: the county says nothing. */
 const TOWN_COUNTY = /^(?:Kreisfreie Stadt|Stadtkreis) |, .*[Ss]tadt/u;
 
+const cellOf =
+  (row: readonly string[]) =>
+  (name: keyof typeof COLUMN): string =>
+    row[COLUMN[name]] ?? "";
+
 /** The level that is a county: districts in Germany are the third. */
 const countyCode = (row: readonly string[]): string => {
-  const cell = (name: keyof typeof COLUMN) => row[COLUMN[name]] ?? "";
+  const cell = cellOf(row);
   const parts = [cell("country"), cell("admin1"), cell("admin2")];
   return (cell("country") === "DE" ? [...parts, cell("admin3")] : parts).join(
     "."
@@ -93,11 +104,6 @@ const kindOf = (code: string, population: number, inCity: boolean): string => {
 interface StateName {
   name: string;
   preferred: boolean;
-}
-
-interface AreaNames {
-  /** By the language of the app. */
-  byLocale: Map<string, StateName>;
 }
 
 const folder = process.argv.at(2);
@@ -152,7 +158,8 @@ for await (const line of linesOf(path.join(folder, "admin1.txt"))) {
 }
 
 const stateIds = new Set([...states.values()].map(({ id }) => id));
-const stateNames = new Map<string, AreaNames>();
+/** By the state and the language of the app. */
+const stateNames = new Map<string, Map<string, StateName>>();
 const otherNames = new Map<string, Set<string>>();
 /** What a place is called on the spot: GeoNames says "Munich". */
 const localNames = new Map<string, StateName[]>();
@@ -162,13 +169,11 @@ for await (const line of linesOf(path.join(folder, "alternateNamesV2.txt"))) {
   const cells = line.split("\t");
   const [, id = "", language = "", name = "", preferred] = cells;
   const [colloquial, old] = cells.slice(FIRST_FLAG);
-  if (stateIds.has(id) && LOCALES.includes(language) && colloquial !== "1") {
-    const names = stateNames.get(id) ?? {
-      byLocale: new Map<string, StateName>(),
-    };
-    const known = names.byLocale.get(language);
+  if (stateIds.has(id) && isLocale(language) && colloquial !== "1") {
+    const names = stateNames.get(id) ?? new Map<string, StateName>();
+    const known = names.get(language);
     if (!known || (preferred === "1" && !known.preferred)) {
-      names.byLocale.set(language, { name, preferred: preferred === "1" });
+      names.set(language, { name, preferred: preferred === "1" });
     }
     stateNames.set(id, names);
   }
@@ -203,75 +208,107 @@ const nameOf = (id: string, said: string): string => {
   return (local.find(({ preferred }) => preferred) ?? local[0])?.name ?? said;
 };
 
-const cellsOf = (row: readonly string[]): string => {
-  const cell = (name: keyof typeof COLUMN) => row[COLUMN[name]] ?? "";
+/** What a place is called, first its own name. */
+const namesOf = (row: readonly string[]): string[] => {
+  const cell = cellOf(row);
   const name = nameOf(cell("id"), cell("name"));
-  const others = [
-    ...new Set([cell("name"), ...(otherNames.get(cell("id")) ?? [])]),
-  ].filter((other) => other !== name);
+  return [
+    ...new Set([name, cell("name"), ...(otherNames.get(cell("id")) ?? [])]),
+  ];
+};
+
+const positionOf = (row: readonly string[]): string[] => {
+  const cell = cellOf(row);
+  return [cell("lat"), cell("lng")].map((degrees) =>
+    String(Math.round(Number(degrees) * SCALE))
+  );
+};
+
+/** The place a municipality is called after: where the town is. */
+const centres = new Map<string, readonly string[]>();
+for (const row of places.values()) {
+  const code = townCode(row);
+  const town = towns.get(code);
+  const size = (of: readonly string[] | undefined): number =>
+    of ? Number(cellOf(of)("population")) : -1;
+  if (
+    town &&
+    size(row) > size(centres.get(code)) &&
+    namesOf(row).includes(town.name)
+  ) {
+    centres.set(code, row);
+  }
+}
+
+const cellsOf = (row: readonly string[]): string => {
+  const cell = cellOf(row);
+  const [name = "", ...others] = namesOf(row);
   const population = Number(cell("population"));
   const around = towns.get(townCode(row));
   const isItself =
     !around || [name, ...others].some((said) => said === around.name);
-  const town = isItself ? "" : around.name;
   const kind = kindOf(
     cell("code"),
     population,
     !isItself && around.population >= CITY_SIZE
   );
+  const centre = kind === "D" ? centres.get(townCode(row)) : undefined;
+  const town = isItself
+    ? ""
+    : [around.name, ...(centre ? positionOf(centre) : [])].join("|");
   const cells = [
     name,
     `${kind}${population > 0 ? Math.round(Math.log2(population)) : 0}`,
-    String(Math.round(Number(cell("lat")) * 1000)),
-    String(Math.round(Number(cell("lng")) * 1000)),
+    ...positionOf(row),
     town,
     ...others.toSorted(),
   ];
   return cells.join("\t").trimEnd();
 };
 
-const groups = new Map<string, Map<string, Map<string, string[]>>>();
+/** The places by country, state and county. */
+const groups = new Map<string, string[]>();
 for (const row of places.values()) {
-  const country = row[COLUMN.country] ?? "";
-  const state = `${country}.${row[COLUMN.admin1]}`;
+  const cell = cellOf(row);
+  const country = cell("country");
   // Elsewhere in the world the state says enough.
   const county = WHOLE.includes(country)
     ? (counties.get(countyCode(row)) ?? "")
     : "";
-  const inCountry =
-    groups.get(country) ?? new Map<string, Map<string, string[]>>();
-  const inState = inCountry.get(state) ?? new Map<string, string[]>();
-  const inCounty = inState.get(county) ?? [];
-  inCounty.push(cellsOf(row));
-  inState.set(county, inCounty);
-  inCountry.set(state, inState);
-  groups.set(country, inCountry);
+  const key = [country, `${country}.${cell("admin1")}`, county].join("\t");
+  const group = groups.get(key) ?? [];
+  group.push(cellsOf(row));
+  groups.set(key, group);
 }
-
-const byKey = <Value>(map: ReadonlyMap<string, Value>): [string, Value][] =>
-  [...map].toSorted(([a], [b]) => (a < b ? -1 : 1));
 
 const stateLine = (code: string): string => {
   const state = states.get(code);
   if (!state) {
     return "+";
   }
-  const names = stateNames.get(state.id)?.byLocale;
-  const said = LOCALES.map((locale) =>
-    (names?.get(locale)?.name ?? state.name).replace(STATE_WORDS, "")
-  );
+  const names = stateNames.get(state.id);
+  const isWhole = WHOLE.includes(code.slice(0, 2));
+  const said = LOCALES.map((locale) => {
+    const name = names?.get(locale)?.name ?? state.name;
+    return isWhole ? name.replace(STATE_WORDS, "") : name;
+  });
   return `+${new Set(said).size === 1 ? said[0] : said.join("\t")}`;
 };
 
 const lines: string[] = [];
-for (const [country, inCountry] of byKey(groups)) {
-  lines.push(`*${country}`);
-  for (const [state, inState] of byKey(inCountry)) {
-    lines.push(stateLine(state));
-    for (const [county, inCounty] of byKey(inState)) {
-      lines.push(`-${county}`, ...inCounty.toSorted());
-    }
+let [lastCountry, lastState] = ["", ""];
+for (const [key, group] of [...groups].toSorted(([a], [b]) =>
+  a < b ? -1 : 1
+)) {
+  const [country = "", state = "", county = ""] = key.split("\t");
+  if (country !== lastCountry) {
+    lines.push(`*${country}`);
   }
+  if (state !== lastState) {
+    lines.push(stateLine(state));
+  }
+  lines.push(`-${county}`, ...group.toSorted());
+  [lastCountry, lastState] = [country, state];
 }
 
 const target = path.join(
