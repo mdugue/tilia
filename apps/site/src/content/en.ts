@@ -309,7 +309,9 @@ export const en: SiteText = {
         requirement: "For Macs with Apple silicon and with Intel processors",
         steps: [
           "Open the downloaded file and drag Urahn into the Applications folder.",
-          "Start Urahn. The first time, macOS asks whether you want to open an app downloaded from the internet. Click “Open”.",
+          "Start Urahn. macOS says it could not verify the app. Close the message with “Done”.",
+          "Open System Settings, go to “Privacy & Security” and click “Open Anyway” next to Urahn further down.",
+          "Up to macOS 14 there is a shorter way: right-click Urahn, then choose “Open”.",
         ],
         stepsTitle: "Starting Urahn for the first time",
       },
@@ -327,9 +329,9 @@ export const en: SiteText = {
     },
     intro:
       "Urahn is in beta. You can work with it, but things still change. So save your tree as a file from time to time.",
-    signed:
-      "The Mac app is signed with Apple, and Apple has checked it automatically for malware. In the Microsoft Store, Microsoft has checked and signed Urahn.",
     title: "Download Urahn",
+    unsigned:
+      "The Mac beta is not yet signed with Apple, so macOS asks before the first start. The steps are listed under the download. In the Microsoft Store, Microsoft has checked and signed Urahn.",
   },
   explainers: {
     ahnentafel: {
@@ -897,12 +899,11 @@ export const en: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Click “More info” and then “Run anyway”, or install Urahn from the Microsoft Store. There it is signed by Microsoft and the message does not appear. The Mac app is signed with Apple.",
+                text: "macOS therefore asks on the first start. The steps are on the home page below the download. On Windows only the installer from outside the Store warns; Urahn from the Microsoft Store is signed by Microsoft.",
               },
             ],
-            short:
-              "The installer from outside the Store is not signed, so Windows asks before installing.",
-            title: "Why does Windows warn about the installer?",
+            short: "The Mac beta is not yet signed with Apple.",
+            title: "Why does macOS warn during installation?",
           },
           {
             parts: [

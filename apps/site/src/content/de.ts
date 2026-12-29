@@ -310,7 +310,9 @@ export const de: SiteText = {
         requirement: "Für Macs mit Apple-Chip und mit Intel-Prozessor",
         steps: [
           "Öffne die geladene Datei und zieh Urahn in den Ordner „Programme“.",
-          "Starte Urahn. Beim ersten Mal fragt macOS, ob du die aus dem Internet geladene App öffnen möchtest. Klick auf „Öffnen“.",
+          "Starte Urahn. macOS meldet, dass es die App nicht überprüfen konnte. Schließ den Hinweis mit „Fertig“.",
+          "Öffne die Systemeinstellungen, geh zu „Datenschutz & Sicherheit“ und klick weiter unten neben Urahn auf „Dennoch öffnen“.",
+          "Bis macOS 14 geht es kürzer: Rechtsklick auf Urahn, dann „Öffnen“.",
         ],
         stepsTitle: "So startest du Urahn zum ersten Mal",
       },
@@ -328,9 +330,9 @@ export const de: SiteText = {
     },
     intro:
       "Urahn ist in der Beta. Du kannst damit arbeiten, aber es ändert sich noch einiges. Sichere deinen Stammbaum deshalb ab und zu als Datei.",
-    signed:
-      "Die Mac-App ist bei Apple signiert, und Apple hat sie automatisch auf Schadsoftware geprüft. Im Microsoft Store hat Microsoft Urahn geprüft und signiert.",
     title: "Urahn herunterladen",
+    unsigned:
+      "Die Beta für den Mac ist noch nicht bei Apple signiert. macOS fragt deshalb beim ersten Start nach, die Schritte stehen unter dem Download. Im Microsoft Store hat Microsoft Urahn geprüft und signiert.",
   },
   explainers: {
     ahnentafel: {
@@ -896,12 +898,11 @@ export const de: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Klick auf „Weitere Informationen“ und auf „Trotzdem ausführen“, oder installiere Urahn aus dem Microsoft Store. Dort ist es von Microsoft signiert, und die Meldung erscheint nicht. Die Mac-App ist bei Apple signiert.",
+                text: "macOS fragt deshalb beim ersten Start nach. Die Schritte stehen auf der Startseite unter dem Download. Unter Windows warnt nur die Installationsdatei ohne Store, Urahn aus dem Microsoft Store ist von Microsoft signiert.",
               },
             ],
-            short:
-              "Die Installationsdatei ohne Store ist nicht signiert, deshalb fragt Windows vor der Installation nach.",
-            title: "Warum warnt Windows bei der Installationsdatei?",
+            short: "Die Beta für den Mac ist noch nicht bei Apple signiert.",
+            title: "Warum warnt macOS bei der Installation?",
           },
           {
             parts: [
