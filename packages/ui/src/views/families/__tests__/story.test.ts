@@ -55,6 +55,44 @@ describe("family story", () => {
     ).toBe(false);
   });
 
+  test("years as a couple count from before the wedding", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      addEvent(tx, {
+        date: date("1720"),
+        familyId: ids.family,
+        type: "partnership",
+      });
+    });
+    const story = buildFamilyStory(await store.snapshot(), ids.family);
+    expect(story.wedding?.id).toBe(ids.marriage);
+    expect(story.partnership?.dateValue).toBe("1720");
+    // Married for 15 years, a couple for five more.
+    expect(story.years).toBe(15);
+    expect(story.rows.map((row) => row.yearsIn)).toEqual([0, 5, 6, 10, 20, 40]);
+  });
+
+  test("years as a couple are not years married", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      addEvent(tx, {
+        date: date("1741"),
+        familyId: ids.secondFamily,
+        type: "partnership",
+      });
+      addEvent(tx, { familyId: ids.secondFamily, type: "marriage" });
+      addEvent(tx, {
+        date: date("1750"),
+        familyId: ids.secondFamily,
+        type: "divorce",
+      });
+    });
+    const story = buildFamilyStory(await store.snapshot(), ids.secondFamily);
+    expect(story.bond).toBe("married");
+    expect(story.wedding).toBeDefined();
+    expect(story.years).toBeNull();
+  });
+
   test("a couple not married begins and ends with their partnership", async () => {
     const { store, ids } = await seededStore();
     await store.write((tx) => {
@@ -71,7 +109,8 @@ describe("family story", () => {
       });
     });
     const story = buildFamilyStory(await store.snapshot(), ids.secondFamily);
-    expect(story.start?.type).toBe("partnership");
+    expect(story.partnership?.dateValue).toBe("1741");
+    expect(story.wedding).toBeUndefined();
     expect(story.ending?.type).toBe("separation");
     expect(story.bond).toBe("together");
     expect(story.end).toEqual({ reason: "separation" });

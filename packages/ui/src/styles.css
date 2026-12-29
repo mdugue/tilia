@@ -886,6 +886,7 @@
    */
   [data-slot="record-column"] {
     --section-title-line: 1.75rem;
+    --row-label: 8rem;
     --row-type: 11rem;
     --row-date: 9rem;
     --row-gap: 0.5rem;

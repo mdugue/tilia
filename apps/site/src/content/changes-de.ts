@@ -130,4 +130,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   222: "Liste, Baum, Karte und die neue Zeitachse zeigen jetzt dieselbe Familie, und zwar zuerst alle. Wen du suchst, filterst oder auswählst, der bleibt beim Wechsel dabei. Der Baum zeigt die ganze Familie auf einem Bild, kleine Familien mit Gesichtern und Namen, große als Punkte",
   223: "Ein Baum für alles: Er zeigt alle, die Verwandten oder die Vorfahren einer Person, auch als Fächer, und liest sich immer gleich: oben die Älteren, Paare beieinander. Ein Klick wählt jemanden aus, der nächste öffnet das Profil. Näher heran werden aus Punkten Personen mit Namen und Lebensdaten",
   224: "Die Mac-App ist bei Apple signiert und startet ohne den Umweg über die Systemeinstellungen",
+  227: "Seit wann zwei zusammen sind, trägst du jetzt auch bei Ehepaaren ein, neben der Hochzeit. Bei der Geburt eines Kindes steht im Lebenslauf, mit wem. Und ob ein Stiefkind bei einem Paar aufgewachsen ist, stellst du mit einem Schalter ein, beim Kind genauso wie bei Eltern und Stiefeltern",
 };

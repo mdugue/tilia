@@ -194,7 +194,7 @@ e2e("a family event is removed, or kept after all", async (app) => {
   await remove();
   // The start's place is empty again and offers a new one.
   await expect(
-    button(frame(page), t("families:detail.frame.addStart"))
+    button(frame(page), t("domain:eventType.marriage"))
   ).toBeVisible();
   await button(time, t("registers:record.restore")).click();
   await expect(page.getByText(t("registers:record.noChanges"))).toBeVisible();
@@ -236,6 +236,34 @@ e2e("the end of a marriage is added in its place", async (app) => {
   await expect(
     page.getByText(t("families:page.figures.until.married.divorce"))
   ).toBeVisible();
+});
+
+// Many couples live together for years before they marry: both have a place.
+e2e("a married couple was together before the wedding", async (app) => {
+  const page = await openEdit(app);
+  const start = t("domain:eventType.partnership");
+  await button(frame(page), start).click();
+  await textbox(
+    byRole(frame(page), "listitem", start),
+    t("domain:date.label")
+  ).fill("1779");
+  await saveRecord(page, FAMILY);
+
+  await app.reopen();
+  const began = page.getByRole("definition").filter({ hasText: start });
+  await expect(began).toContainText("1779");
+  await expect(began).toContainText(t("domain:eventType.marriage"));
+
+  // The profile of either says it beside the wedding.
+  await linkStarting(page, GOTTLIEB).first().click();
+  await expect(pageTitle(page, GOTTLIEB)).toBeVisible();
+  const partner = region(
+    page,
+    t("graph:circle.kin.partner", { context: "female" })
+  );
+  await expect(partner).toContainText(
+    `${t("persons:family.togetherFrom", { year: 1779 })} · ∞`
+  );
 });
 
 e2e("a civil union begins and ends in its own words", async (app) => {

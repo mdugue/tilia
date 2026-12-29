@@ -61,6 +61,34 @@ export const unionStartOf = (
   familyId: string
 ): LifeEvent | undefined => unionEvent(snapshot, familyId, UNION_START_TYPES);
 
+const PARTNERSHIP_TYPES: readonly EventType[] = ["partnership"];
+
+/**
+ * Since when two were a couple, where the tree says so: the beginning of
+ * their partnership, also beside a wedding years later.
+ */
+export const partnershipOf = (
+  snapshot: TreeSnapshot,
+  familyId: string
+): LifeEvent | undefined => unionEvent(snapshot, familyId, PARTNERSHIP_TYPES);
+
+/**
+ * The first day of a union that is known: the beginning of the partnership
+ * or the wedding, whichever came first. `unionStartOf` names the event that
+ * stands for the start, which is the wedding even where it came later.
+ */
+export const unionSinceOf = (
+  snapshot: TreeSnapshot,
+  familyId: string
+): LifeEvent | undefined => {
+  const start = unionStartOf(snapshot, familyId);
+  const together = partnershipOf(snapshot, familyId);
+  const isEarlier =
+    (together?.dateSortMin ?? Number.POSITIVE_INFINITY) <
+    (start?.dateSortMin ?? Number.POSITIVE_INFINITY);
+  return isEarlier ? together : start;
+};
+
 const isEnd = (
   event: LifeEvent | undefined
 ): event is LifeEvent & { type: UnionEndType } =>
@@ -74,6 +102,14 @@ export const unionEndOf = (
   const event = unionEvent(snapshot, familyId, UNION_END_TYPES);
   return isEnd(event) ? event : undefined;
 };
+
+const MARRIAGE_TYPES: readonly EventType[] = ["marriage"];
+
+/** The wedding itself, not what announced it (`marriageOf`). */
+export const weddingOf = (
+  snapshot: TreeSnapshot,
+  familyId: string
+): LifeEvent | undefined => unionEvent(snapshot, familyId, MARRIAGE_TYPES);
 
 /** The wedding of a union: its marriage, else the banns or the engagement. */
 export const marriageOf = (

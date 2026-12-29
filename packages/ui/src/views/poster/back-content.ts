@@ -6,7 +6,7 @@ import {
   eventsOfPerson,
   parentsOf,
   partnersOf,
-  unionStartOf,
+  weddingOf,
 } from "@urahn/core";
 import type { EventType, LifeEvent, TreeSnapshot } from "@urahn/core";
 
@@ -141,8 +141,8 @@ const unionsOf = (
     if (!partnerId) {
       return [];
     }
-    const wedding = unionStartOf(snapshot, familyId);
-    if (wedding?.type !== "marriage") {
+    const wedding = weddingOf(snapshot, familyId);
+    if (!wedding) {
       return [];
     }
     const open = tellsDay(snapshot, partnerId, livingYears);

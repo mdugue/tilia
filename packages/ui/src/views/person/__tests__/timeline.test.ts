@@ -38,6 +38,17 @@ describe("life timeline", () => {
     expect(marriage?.kind === "event" && marriage.familyId).toBe(ids.family);
   });
 
+  test("the birth of a child names the other parent", async () => {
+    const { store, ids } = await seededStore();
+    const snapshot = await store.snapshot();
+    const others = buildTimeline(snapshot, ids.father).dated.flatMap((row) =>
+      row.kind === "derived" && row.relation === "child_birth"
+        ? [row.otherParentId]
+        : []
+    );
+    expect(others).toEqual([ids.mother, ids.mother, ids.secondWife]);
+  });
+
   test("ages are approximate for imprecise dates", async () => {
     const { store, ids } = await seededStore();
     const snapshot = await store.snapshot();
