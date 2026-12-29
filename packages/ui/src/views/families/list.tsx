@@ -103,22 +103,14 @@ export const FamiliesList = () => {
   useNarrowsRows(canReset);
   const narrowed = filter.context.filters.length > 0;
 
-  const dialog = (
-    <NewFamilyDialog
-      onCreated={openFamily}
-      onOpenChange={setCreating}
-      open={creating}
-    />
-  );
-  const create = () => {
-    setCreating(true);
-  };
   const newButton = (
     <CommandButton
       command="list.new"
       data-variant="solid"
       label={t("new.action")}
-      run={create}
+      run={() => {
+        setCreating(true);
+      }}
     >
       <PlusIcon aria-hidden="true" />
       <ActionLabel>{t("new.action")}</ActionLabel>
@@ -182,7 +174,11 @@ export const FamiliesList = () => {
           </SearchHighlight>
         )}
       </div>
-      {dialog}
+      <NewFamilyDialog
+        onCreated={openFamily}
+        onOpenChange={setCreating}
+        open={creating}
+      />
     </>
   );
 };

@@ -2,6 +2,7 @@ import { toDiagram } from "tree-utile/diagram";
 import { waypoints } from "tree-utile/type";
 import type { ParentLink } from "tree-utile/type";
 
+import { pushTo } from "../collections";
 import type { ParentRelation } from "../schema";
 import { isPlaceholderId } from "./kin-data";
 import type { Relation, RelationPath } from "./relations";
@@ -93,9 +94,7 @@ export const buildPathDiagram = (relation: Relation): PathDiagram => {
         toId: edge.to,
       });
     } else {
-      const parents = parentsOf.get(edge.to) ?? [];
-      parents.push({ id: edge.from, link: edge.link });
-      parentsOf.set(edge.to, parents);
+      pushTo(parentsOf, edge.to, { id: edge.from, link: edge.link });
     }
   }
   const couples = new Set(

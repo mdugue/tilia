@@ -5,24 +5,22 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import { closestZoom } from "../family/person-size";
 import { placedNodes } from "../graph/layout/scene";
-import { trailBetween } from "../graph/model/trail";
+import { NO_EDGES, trailBetween } from "../graph/model/trail";
 import { ComputingNote } from "../graph/view/computing-note";
 import { linesOf, partsOf } from "../graph/view/relatives";
 import { isPerson, personKey, rectOf } from "../tree/picture/types";
 import type { TreePicture } from "../tree/picture/types";
 import { usePicture } from "../tree/picture/use-picture";
 import type { PictureSource } from "../tree/picture/use-picture";
+import { HEADROOM } from "./layout";
 import type { Everyone } from "./layout";
 import { BOX_SCALE } from "./near";
 import { useEveryone } from "./use-everyone";
 import { useWhole } from "./use-whole";
 import type { Whole } from "./use-whole";
 
-/** Room around the picture, as a share of its height. */
-const HEADROOM = 0.03;
 /** Half the room around the person in the centre that a move shows. */
 const AROUND = 9;
-const NO_LINES: ReadonlySet<string> = new Set();
 
 /** What is said of everybody, however they are drawn. */
 const useWords = (rootId: string | null, count: number) => {
@@ -66,7 +64,7 @@ const usePictureOfWhole = (
       parts,
       rootId,
       trail: (key) =>
-        root === null ? NO_LINES : trailBetween(model, key, root),
+        root === null ? NO_EDGES : trailBetween(model, key, root),
       view: {
         ...words,
         bounds: { bottom: layout.height, left: 0, right: layout.width, top: 0 },
@@ -97,7 +95,7 @@ const usePictureOfCrowd = (
       lines: [],
       parts: [],
       rootId,
-      trail: () => NO_LINES,
+      trail: () => NO_EDGES,
       view: {
         ...words,
         bounds: {

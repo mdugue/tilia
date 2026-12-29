@@ -41,9 +41,17 @@ import { attachCitation } from "./sources.ts";
 
 type NameRow = Row<typeof personNames>;
 
-type NamePieces = Partial<
-  Record<"prefix" | "given" | "surname" | "suffix", string | null>
->;
+type PieceKey =
+  | "prefix"
+  | "given"
+  | "nickname"
+  | "surnamePrefix"
+  | "surname"
+  | "suffix"
+  | "callName"
+  | "language";
+
+type NamePieces = Partial<Record<PieceKey, string | null>>;
 
 /**
  * The order of a NAME value read together with the pieces the file names
@@ -87,16 +95,6 @@ interface NameState {
   forms: NameForm[];
 }
 
-type PieceKey =
-  | "prefix"
-  | "given"
-  | "nickname"
-  | "surnamePrefix"
-  | "surname"
-  | "suffix"
-  | "callName"
-  | "language";
-
 const isPlainValue = (candidate: GedcomNode): boolean =>
   candidate.value !== undefined && candidate.children.length === 0;
 
@@ -107,14 +105,7 @@ const piece =
       return false;
     }
     state.row[key] = part.value?.trim();
-    if (
-      key === "prefix" ||
-      key === "given" ||
-      key === "surname" ||
-      key === "suffix"
-    ) {
-      state.pieces[key] = state.row[key];
-    }
+    state.pieces[key] = state.row[key];
     return true;
   };
 

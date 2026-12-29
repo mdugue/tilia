@@ -12,6 +12,7 @@ import type {
   PersonName,
 } from "../../snapshot/types";
 import { isNameWithheld } from "../../snapshot/withheld";
+import { DEATH_TYPES } from "../shared/events.ts";
 import {
   languageForTran,
   legacyCarrier,
@@ -28,6 +29,7 @@ import {
   encodePedigree,
   LINEAGE_TYPE,
   nameTypeCode,
+  PRIVATE_RESTRICTIONS,
 } from "../shared/vocabulary.ts";
 import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
@@ -35,6 +37,7 @@ import {
   inSortOrder,
   isModern,
   markWritten,
+  piece,
   present,
   takeExtensions,
   withExtensions,
@@ -50,14 +53,7 @@ import {
 import { eventNodes } from "./events.ts";
 import { stampNodes, uidNode } from "./stamps.ts";
 
-const PRIVATE_RESTRICTIONS: ReadonlySet<string> = new Set([
-  "PRIVACY",
-  "CONFIDENTIAL",
-]);
 const RESTRICTION_SEPARATOR = ", ";
-
-const piece = (tag: string, value: string | null): GedcomNode | undefined =>
-  value ? node(tag, value) : undefined;
 
 /** TYPE: free text in 5.5.1, enumeration (+ PHRASE) in 7.0. */
 const nameTypeNode = (
@@ -76,7 +72,7 @@ const nameTypeNode = (
     return node("TYPE", text);
   }
   const { code, phrase } = nameTypeCode(text);
-  return node("TYPE", code, [phrase ? node("PHRASE", phrase) : undefined]);
+  return node("TYPE", code, [piece("PHRASE", phrase)]);
 };
 
 /** The value alone says it all: no pieces needed under the form. */
@@ -92,7 +88,7 @@ const valueSaysAll = (form: NameForm, value: string): boolean => {
 
 /** `NPFX` … `NSFX` of a name or of one of its forms. */
 const pieceNodes = (name: NameText): (GedcomNode | undefined)[] =>
-  NAME_PIECES.map(([tag, key]) => piece(tag, name[key] ?? null));
+  NAME_PIECES.map(([tag, key]) => piece(tag, name[key]));
 
 /**
  * 7.0: `TRAN` with its `LANG`. 5.5.1: `ROMN` or `FONE` with the method in
@@ -119,7 +115,7 @@ const formNode = (ctx: ExportContext, form: NameForm): GedcomNode => {
       : null;
   return node(carrier, value, [
     ...pieces,
-    method ? node("TYPE", method) : undefined,
+    piece("TYPE", method),
     piece("_LANG", exactLanguage),
   ]);
 };
@@ -179,12 +175,6 @@ const sexNodes = (ctx: ExportContext, person: Person): GedcomNode[] => {
   return [node("SEX", person.sex)];
 };
 
-const DEATH_TYPES: ReadonlySet<string> = new Set([
-  "death",
-  "burial",
-  "cremation",
-]);
-
 interface PersonEvent {
   event: LifeEvent;
   principal: EventParticipant;
@@ -221,15 +211,6 @@ const eventsOf = (ctx: ExportContext, personId: string): PersonEvent[] => {
   );
 };
 
-/**
- * Citations of a parentage. GEDCOM has no SOUR under FAMC, so Urahn writes
- * the same structure as `_SOUR`.
- */
-const parentageCitationNodes = (
-  ctx: ExportContext,
-  link: FamilyChild
-): GedcomNode[] => citationNodes(ctx, "family_child", link.id, "_SOUR");
-
 /** `FAMC` with PEDI when both parents share a relation GEDCOM can name. */
 const childFamilyNode = (
   ctx: ExportContext,
@@ -256,7 +237,7 @@ const childFamilyNode = (
     xref,
     withExtensions(
       ctx,
-      [...present([pedi]), ...parentageCitationNodes(ctx, link)],
+      present([pedi, ...citationNodes(ctx, "family_child", link.id, "_SOUR")]),
       shellChildren
     )
   );
@@ -303,9 +284,7 @@ const tieNodes = (ctx: ExportContext, personId: string): GedcomNode[] =>
       }
       const code = encodeRoleCode(tie);
       const role = isModern(ctx)
-        ? node("ROLE", code.code, [
-            code.phrase ? node("PHRASE", code.phrase) : undefined,
-          ])
+        ? node("ROLE", code.code, [piece("PHRASE", code.phrase)])
         : node("RELA", encodeRoleText(tie) ?? "Other");
       return [
         pointerNode("ASSO", xref, withExtensions(ctx, [role], tie.extensions)),

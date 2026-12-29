@@ -14,7 +14,7 @@ import { describeUnsupported } from "./logic";
  * Tells the user which files were left out and why. `pickAgain` adds that
  * the rest of a picker selection has to be chosen again.
  */
-export const notifyUnsupported = (
+const notifyUnsupported = (
   names: readonly string[],
   options: { pickAgain?: boolean } = {}
 ): void => {

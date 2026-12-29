@@ -171,7 +171,7 @@ export const yearOf = (
 };
 
 /** Whole years from one day to another, by birthday arithmetic. */
-const completedYears = (from: number, to: number): number => {
+export const completedYears = (from: number, to: number): number => {
   const start = gregorianFromJdn(from);
   const end = gregorianFromJdn(to);
   const beforeAnniversary =

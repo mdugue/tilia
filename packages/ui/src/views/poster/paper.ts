@@ -429,7 +429,6 @@ export const recommendedPaper = (
 
 export interface TilePlan {
   sheet: Paper;
-  landscape: boolean;
   sheetWidth: number;
   sheetHeight: number;
   /** What a home printer leaves white at the edge. */
@@ -488,7 +487,6 @@ export const planTiles = (
   const chosen = landscape ? across : upright;
   return {
     ...chosen,
-    landscape,
     margin: TILE_MARGIN,
     overlap: TILE_OVERLAP,
     sheet,
@@ -497,8 +495,6 @@ export const planTiles = (
   };
 };
 
-/** "A1", "B3": column letter, row number, as on a map. */
-/** A column's letter: A, B, C … */
 const LETTERS = 26;
 const LETTER_A = 65;
 
@@ -509,5 +505,6 @@ export const columnName = (column: number): string => {
   return before > 0 ? `${columnName(before - 1)}${letter}` : letter;
 };
 
+/** "A1", "B3": column letter, row number, as on a map. */
 export const tileName = (column: number, row: number): string =>
   `${columnName(column)}${row + 1}`;

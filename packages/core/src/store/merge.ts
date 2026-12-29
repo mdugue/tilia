@@ -20,6 +20,7 @@ import {
   foldInto,
   joinedNodes,
   LinkMover,
+  nextSortOrder,
   participantForBoth,
   saysAll,
   tieForBoth,
@@ -77,7 +78,7 @@ const moveNames = (
 ): void => {
   const kept = snapshot.namesByPerson.get(keepId) ?? [];
   const hasPrimary = kept.some((name) => name.isPrimary);
-  let sortOrder = Math.max(-1, ...kept.map((name) => name.sortOrder)) + 1;
+  let sortOrder = nextSortOrder(kept);
   for (const name of snapshot.namesByPerson.get(otherId) ?? []) {
     tx.update(personNames, name.id, {
       isPrimary: name.isPrimary && !hasPrimary,

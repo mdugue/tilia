@@ -147,7 +147,7 @@ export const TextValue = ({
   );
 };
 
-export interface Choice<Value extends string> {
+interface Choice<Value extends string> {
   value: Value;
   label: string;
 }

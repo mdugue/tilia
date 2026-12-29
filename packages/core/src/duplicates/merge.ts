@@ -274,6 +274,14 @@ const isPlain = ({
   extensions: GedcomExtensionNode[] | null;
 }): boolean => (extensions ?? []).length === 0;
 
+/** Every record that goes, with the one it becomes. */
+const keptById = (merges: readonly RecordMerge[]): Map<string, string> =>
+  new Map(
+    merges.flatMap(({ keepId, otherIds }) =>
+      otherIds.map((id): [string, string] => [id, keepId])
+    )
+  );
+
 /** One run of `mergeRecords`: which record each of them becomes. */
 class Merging {
   readonly tx: Tx;
@@ -290,11 +298,7 @@ class Merging {
     this.tx = tx;
     this.snapshot = snapshot;
     this.words = words;
-    this.into = new Map(
-      merges.flatMap(({ keepId, otherIds }) =>
-        otherIds.map((id): [string, string] => [id, keepId])
-      )
-    );
+    this.into = keptById(merges);
   }
 
   /** The record this one is part of afterwards. */
@@ -528,11 +532,7 @@ export const mergeRecords = (
   words: MergeWords
 ): void => {
   const possible = combined(asked);
-  const sourceAt = new Map(
-    possible.flatMap(({ keepId, otherIds }) =>
-      otherIds.map((id): [string, string] => [id, keepId])
-    )
-  );
+  const sourceAt = keptById(possible);
   for (const merge of possible) {
     // Citations of two sources are of one once those are.
     const isPossible = canMergeRecords(

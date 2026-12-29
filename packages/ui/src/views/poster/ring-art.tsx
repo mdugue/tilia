@@ -207,13 +207,10 @@ export const RingName = ({
   segment,
   colours,
   faint = false,
-  curved = false,
 }: {
   segment: RingSegment;
   colours: PaperColours;
   faint?: boolean;
-  /** Names along a ring follow its curve, as on a printed fan chart. */
-  curved?: boolean;
 }) => {
   if (segment.lines.length === 0) {
     return null;
@@ -225,7 +222,8 @@ export const RingName = ({
     ...segment.lines.map((line) => ({ line, small: false })),
     ...(segment.years ? [{ line: segment.years, small: true }] : []),
   ];
-  if (curved && segment.along) {
+  // Names along a ring follow its curve, as on a printed fan chart.
+  if (segment.along) {
     return <CurvedName faint={faint} ink={ink} rows={rows} segment={segment} />;
   }
   return (

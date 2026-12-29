@@ -9,7 +9,6 @@ import type { ChildEdge, GraphUnion } from "../graph/model/types";
 import { UnionNode } from "../graph/view/union-node";
 import { personKey, rectOf } from "../tree/picture/types";
 import type {
-  OtherPart,
   Part,
   PersonPart,
   PictureView,
@@ -323,7 +322,7 @@ export const fanDrawing = (
       if (personId !== null && label) {
         return { ...placed, ...personOf(sosa, personId, label), bent: slot };
       }
-      const place: OtherPart = {
+      return {
         ...placed,
         isBent: true,
         kind: "other",
@@ -336,7 +335,6 @@ export const fanDrawing = (
           />
         ),
       };
-      return place;
     }
   );
   return {

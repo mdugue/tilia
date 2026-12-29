@@ -104,8 +104,9 @@ const GRID_LAT = 75;
 const FULL_TURN = 360;
 
 /** Degrees of the earth, so persons without a map picture are somewhere. */
-const drawGrid = (view: MapView): DrawMap => {
-  const paint: DrawMap = (context, at, { quiet }) => {
+const drawGrid =
+  (view: MapView): DrawMap =>
+  (context, at, { quiet }) => {
     const camera = view.camera();
     const { width, height } = view.size();
     const scale = worldSize(camera.zoom);
@@ -138,8 +139,6 @@ const drawGrid = (view: MapView): DrawMap => {
     }
     context.stroke();
   };
-  return paint;
-};
 
 /** The element all pins stand in; the ground moves it into itself. */
 const createHost = (): HTMLElement => {

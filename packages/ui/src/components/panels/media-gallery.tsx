@@ -98,7 +98,6 @@ interface MediaAddProps {
   onDropFiles?: (files: File[]) => void;
   /** No tile stands before it: it is a line then, not a tile. */
   alone: boolean;
-  id?: string;
 }
 
 /**
@@ -110,7 +109,6 @@ export const MediaAdd = ({
   onPick,
   onDropFiles,
   alone,
-  id,
 }: MediaAddProps) => {
   const { t } = useTranslation("persons");
   const content = (
@@ -125,7 +123,7 @@ export const MediaAdd = ({
   const alonePart = alone ? "" : undefined;
   // The zone is the tile itself, inside the item: a list holds only items.
   return (
-    <li className={alone ? "flex flex-1" : "shrink-0"} id={id}>
+    <li className={alone ? "flex flex-1" : "shrink-0"}>
       {onDropFiles ? (
         <FileDrop
           className="media-add flex-1"

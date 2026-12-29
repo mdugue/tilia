@@ -50,7 +50,7 @@ export const removed = async (
   return done;
 };
 
-export const askDeleteFamily = async (familyId: string): Promise<boolean> => {
+const askDeleteFamily = async (familyId: string): Promise<boolean> => {
   const agreed = await confirm({
     description: i18n.t("families:detail.delete.description"),
     destructive: true,
@@ -64,7 +64,7 @@ export const askDeleteFamily = async (familyId: string): Promise<boolean> => {
   );
 };
 
-export const askDeletePlace = async (placeId: string): Promise<boolean> => {
+const askDeletePlace = async (placeId: string): Promise<boolean> => {
   const { snapshot } = useApp.getState();
   const place = snapshot?.places.get(placeId);
   if (!snapshot || !place) {
@@ -95,7 +95,7 @@ export const askDeletePlace = async (placeId: string): Promise<boolean> => {
   );
 };
 
-export const askDeleteSource = async (sourceId: string): Promise<boolean> => {
+const askDeleteSource = async (sourceId: string): Promise<boolean> => {
   const { snapshot } = useApp.getState();
   const source = snapshot?.sources.get(sourceId);
   if (!snapshot || !source) {
@@ -117,7 +117,7 @@ export const askDeleteSource = async (sourceId: string): Promise<boolean> => {
   );
 };
 
-export const askDeleteMedia = async (mediaId: string): Promise<boolean> => {
+const askDeleteMedia = async (mediaId: string): Promise<boolean> => {
   const { snapshot, project, store } = useApp.getState();
   const item = snapshot?.media.get(mediaId);
   if (!snapshot || !item || !project || !store) {

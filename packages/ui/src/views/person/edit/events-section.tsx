@@ -37,30 +37,21 @@ import { eventTitle, useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { useEventName } from "../record/event-row";
 import { newEvent, suggestedEventTypes } from "./draft";
-import type { EventFields } from "./draft";
+import type { EventAddition, EventFields } from "./draft";
 import type { SectionProps } from "./identity-section";
+import { FLOATING_HINT, QUIET_LABELS } from "./vitals-section";
 
 const ROW_CLASS =
   "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 md:grid-cols-[minmax(0,10rem)_minmax(0,10rem)_minmax(0,1fr)_4.25rem]";
-const QUIET_LABELS =
-  "md:[&_[data-slot=field-label]]:sr-only md:[&_[data-slot=combobox-label]]:sr-only";
-const FLOATING_HINT =
-  "[&_[data-slot=field]]:relative [&_[data-slot=field-description]]:bg-elevated [&_[data-slot=field-description]]:border-border [&_[data-slot=field-description]]:absolute [&_[data-slot=field-description]]:start-0 [&_[data-slot=field-description]]:top-full [&_[data-slot=field-description]]:z-10 [&_[data-slot=field-description]]:mt-1 [&_[data-slot=field-description]]:hidden [&_[data-slot=field-description]]:w-max [&_[data-slot=field-description]]:max-w-72 [&_[data-slot=field-description]]:rounded-md [&_[data-slot=field-description]]:border [&_[data-slot=field-description]]:px-2 [&_[data-slot=field-description]]:py-1 [&_[data-slot=field-description]]:shadow-sm focus-within:[&_[data-slot=field-description]]:block";
-
-interface Row {
-  key: string;
-  fields: EventFields;
-}
 
 interface EventRowProps {
-  row: Row;
-  onChange: (fields: EventFields) => void;
-  onToggle: () => void;
+  fields: EventAddition;
+  onChange: (fields: EventAddition) => void;
+  onRemove: () => void;
 }
 
-const EventDetails = ({ row, onChange }: EventRowProps) => {
+const EventDetails = ({ fields, onChange }: EventRowProps) => {
   const { t } = useTranslation("persons");
-  const { fields } = row;
   const patch = (changes: Partial<EventFields>) => {
     onChange({ ...fields, ...changes });
   };
@@ -119,9 +110,8 @@ const EventDetails = ({ row, onChange }: EventRowProps) => {
 };
 
 const EventRow = (props: EventRowProps) => {
-  const { row, onChange, onToggle } = props;
+  const { fields, onChange, onRemove } = props;
   const { t } = useTranslation("persons");
-  const { fields } = row;
   const name = useEventName()(fields);
   const [open, setOpen] = useState(
     () => fields.type === "custom" || hasValueField(fields)
@@ -165,7 +155,7 @@ const EventRow = (props: EventRowProps) => {
           <IconButton
             label={t("edit.events.remove", { event: name })}
             className="max-md:size-11"
-            onClick={onToggle}
+            onClick={onRemove}
           >
             <XIcon aria-hidden="true" />
           </IconButton>
@@ -229,6 +219,12 @@ const unionMenuTypes = (type: FamilyType): readonly EventType[] => {
     : [start, end];
 };
 
+/** Unions have entries of their own. */
+const PERSONAL_GROUPS = EVENT_TYPE_GROUPS.map((group) => ({
+  id: group.id,
+  types: group.types.filter((type) => !UNION_TYPES.includes(type)),
+})).filter((group) => group.types.length > 0);
+
 const CHIP =
   "border-border text-muted-foreground hover:text-foreground hover:bg-muted rounded-full border px-2.5 py-0.5 text-[0.8125rem] leading-6 max-md:min-h-10 max-md:px-4";
 
@@ -248,14 +244,6 @@ export const AddEvent = ({
     union.partnerId
       ? labels.person(union.partnerId, "short")
       : t("edit.events.unknownPartner");
-  const groups = useMemo(
-    () =>
-      EVENT_TYPE_GROUPS.map((group) => ({
-        id: group.id,
-        types: group.types.filter((type) => !UNION_TYPES.includes(type)),
-      })).filter((group) => group.types.length > 0),
-    []
-  );
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
       <div className="-ms-2">
@@ -291,7 +279,7 @@ export const AddEvent = ({
                   </MenuGroup>
                 ))
               : null}
-            {groups.map((group) => (
+            {PERSONAL_GROUPS.map((group) => (
               <MenuGroup key={group.id}>
                 <MenuGroupLabel>
                   {t(`eventEditor.group.${group.id}`)}
@@ -356,7 +344,7 @@ export const AddEvent = ({
           </button>
         ))}
         <button
-          className="border-border text-muted-foreground hover:text-foreground hover:bg-muted rounded-full border border-dashed px-2.5 py-0.5 text-[0.8125rem] leading-6 max-md:min-h-10 max-md:px-4"
+          className={`${CHIP} border-dashed`}
           onClick={() => {
             onAdd("custom");
           }}
@@ -378,42 +366,33 @@ export const AddEvent = ({
 export const EventsSection = ({ draft, patch }: SectionProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
-  const rows: Row[] = draft.addedEvents.map((entry) => ({
-    fields: entry,
-    key: entry.key,
-  }));
   const suggestions = useMemo(
     () => suggestedEventTypes(snapshot, null, draft),
     [snapshot, draft]
   );
 
-  const change = (row: Row, fields: EventFields) => {
-    patch({
-      addedEvents: draft.addedEvents.map((entry) =>
-        entry.key === row.key ? { ...fields, key: entry.key } : entry
-      ),
-    });
-  };
-  const remove = (row: Row) => {
-    patch({
-      addedEvents: draft.addedEvents.filter((entry) => entry.key !== row.key),
-    });
-  };
-
   return (
     <FormSection hint={t("edit.events.hint")} title={t("edit.events.title")}>
-      {rows.length > 0 ? (
+      {draft.addedEvents.length > 0 ? (
         <ul className="flex flex-col gap-4 md:gap-2">
-          {rows.map((row) => (
+          {draft.addedEvents.map((entry) => (
             <EventRow
-              key={row.key}
+              fields={entry}
+              key={entry.key}
               onChange={(fields) => {
-                change(row, fields);
+                patch({
+                  addedEvents: draft.addedEvents.map((other) =>
+                    other.key === entry.key ? fields : other
+                  ),
+                });
               }}
-              onToggle={() => {
-                remove(row);
+              onRemove={() => {
+                patch({
+                  addedEvents: draft.addedEvents.filter(
+                    (other) => other.key !== entry.key
+                  ),
+                });
               }}
-              row={row}
             />
           ))}
         </ul>

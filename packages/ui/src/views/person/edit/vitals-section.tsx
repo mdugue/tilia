@@ -13,8 +13,13 @@ import { IconButton } from "../../../components/icon-button";
 import { PlacePicker } from "../../../components/pickers";
 import { useTranslation } from "../../../i18n";
 import { KeyTip } from "../../../keys/key-tip";
-import { diesBeforeBirth, isVitalEmpty, VITAL_TYPES } from "./draft";
-import type { PersonDraft, VitalDraft, VitalType } from "./draft";
+import {
+  clearedVital,
+  diesBeforeBirth,
+  isVitalEmpty,
+  VITAL_TYPES,
+} from "./draft";
+import type { VitalDraft, VitalType } from "./draft";
 import type { SectionProps } from "./identity-section";
 
 const GLYPH: Record<VitalType, string> = { birth: "*", death: "†" };
@@ -22,20 +27,18 @@ const GLYPH: Record<VitalType, string> = { birth: "*", death: "†" };
 const ROW_CLASS =
   "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 md:grid-cols-[5.5rem_minmax(0,11rem)_minmax(0,1fr)_4.25rem]";
 /** On wide screens the column headings name the fields once. */
-const QUIET_LABELS =
+export const QUIET_LABELS =
   "md:[&_[data-slot=field-label]]:sr-only md:[&_[data-slot=combobox-label]]:sr-only";
 /**
  * How a date was understood floats under the field while it has focus, so
  * the rows keep their height and the hint is not repeated four times.
  */
-const FLOATING_HINT =
+export const FLOATING_HINT =
   "[&_[data-slot=field]]:relative [&_[data-slot=field-description]]:bg-elevated [&_[data-slot=field-description]]:border-border [&_[data-slot=field-description]]:absolute [&_[data-slot=field-description]]:start-0 [&_[data-slot=field-description]]:top-full [&_[data-slot=field-description]]:z-10 [&_[data-slot=field-description]]:mt-1 [&_[data-slot=field-description]]:hidden [&_[data-slot=field-description]]:w-max [&_[data-slot=field-description]]:max-w-72 [&_[data-slot=field-description]]:rounded-md [&_[data-slot=field-description]]:border [&_[data-slot=field-description]]:px-2 [&_[data-slot=field-description]]:py-1 [&_[data-slot=field-description]]:shadow-sm focus-within:[&_[data-slot=field-description]]:block";
 
 interface VitalRowProps {
   type: VitalType;
   vital: VitalDraft;
-  /** What is stored, to offer bringing a cleared row back. */
-  stored: VitalDraft;
   onChange: (vital: VitalDraft) => void;
 }
 
@@ -65,13 +68,11 @@ const VitalDetails = ({ type, vital, onChange }: VitalRowProps) => {
 };
 
 const VitalRow = (props: VitalRowProps) => {
-  const { type, vital, stored, onChange } = props;
+  const { type, vital, onChange } = props;
   const { t } = useTranslation("persons");
   // Open at first where it holds something; read only when the row mounts.
   const defaultOpen = vital.description !== "" || vital.cause !== "";
   const name = t(`domain:eventType.${type}`);
-  const empty = isVitalEmpty(vital);
-  const removes = empty && !isVitalEmpty(stored);
   return (
     <Collapsible
       aria-label={name}
@@ -122,15 +123,9 @@ const VitalRow = (props: VitalRowProps) => {
         <IconButton
           label={t("edit.vitals.clear", { event: name })}
           className="max-md:size-11"
-          disabled={empty}
+          disabled={isVitalEmpty(vital)}
           onClick={() => {
-            onChange({
-              ...vital,
-              cause: "",
-              date: null,
-              description: "",
-              placeId: null,
-            });
+            onChange(clearedVital(vital));
           }}
         >
           <XIcon aria-hidden="true" />
@@ -139,30 +134,12 @@ const VitalRow = (props: VitalRowProps) => {
       <CollapsiblePanel className="col-span-2 md:col-start-2">
         <VitalDetails {...props} />
       </CollapsiblePanel>
-      {removes ? (
-        <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 pt-2 text-xs max-md:col-span-2 md:col-span-3 md:col-start-2">
-          {t("edit.vitals.removed", { event: name })}
-          <button
-            className="text-primary font-medium hover:underline"
-            onClick={() => {
-              onChange(stored);
-            }}
-            type="button"
-          >
-            {t("edit.restore")}
-          </button>
-        </p>
-      ) : null}
     </Collapsible>
   );
 };
 
-interface VitalsSectionProps extends SectionProps {
-  stored: PersonDraft["vitals"];
-}
-
 /** Birth and death, the two events every life has: date and place each. */
-export const VitalsSection = ({ draft, patch, stored }: VitalsSectionProps) => {
+export const VitalsSection = ({ draft, patch }: SectionProps) => {
   const { t } = useTranslation("persons");
   return (
     <FormSection hint={t("edit.vitals.hint")} title={t("edit.vitals.title")}>
@@ -181,7 +158,6 @@ export const VitalsSection = ({ draft, patch, stored }: VitalsSectionProps) => {
             onChange={(vital) => {
               patch({ vitals: { ...draft.vitals, [type]: vital } });
             }}
-            stored={stored[type]}
             type={type}
             vital={draft.vitals[type]}
           />

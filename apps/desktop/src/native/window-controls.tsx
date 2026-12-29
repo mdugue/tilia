@@ -1,6 +1,6 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { shellLabel, subscribeShell } from "@urahn/ui";
-import { useEffect, useState } from "react";
+import { getShellState, shellLabel, subscribeShell } from "@urahn/ui";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { hostPlatform } from "./platform";
 
@@ -55,9 +55,12 @@ const CloseIcon = () => (
   </svg>
 );
 
+const currentLocale = () => getShellState().locale;
+
 const CaptionControls = () => {
   const [maximized, setMaximized] = useState(false);
-  const [, setTick] = useState(0);
+  // The labels follow the language.
+  useSyncExternalStore(subscribeShell, currentLocale);
 
   useEffect(() => {
     const appWindow = getCurrentWindow();
@@ -78,13 +81,9 @@ const CaptionControls = () => {
       }
     };
     void listen();
-    const unsubscribe = subscribeShell(() => {
-      setTick((value) => value + 1);
-    });
     return () => {
       disposed = true;
       unlisten?.();
-      unsubscribe();
     };
   }, []);
 

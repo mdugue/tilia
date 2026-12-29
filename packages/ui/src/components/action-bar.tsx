@@ -87,6 +87,23 @@ interface ActionBarProps {
   actions: readonly PageAction[];
 }
 
+const RareItem = ({ action }: { action: PageAction }) => {
+  const tone = action.destructive ? "text-destructive" : "";
+  return (
+    <MenuItem
+      disabled={action.disabled}
+      onSelect={() => {
+        action.run();
+      }}
+      value={action.id}
+    >
+      <action.icon aria-hidden="true" className={tone} />
+      <span className={`flex-1 ${tone}`}>{action.label}</span>
+      <Keys className="text-muted-foreground ms-4" command={action.command} />
+    </MenuItem>
+  );
+};
+
 const RareMenu = ({ actions }: { actions: readonly PageAction[] }) => {
   const { t } = useTranslation();
   const regular = actions.filter((action) => !action.destructive);
@@ -107,41 +124,13 @@ const RareMenu = ({ actions }: { actions: readonly PageAction[] }) => {
       </KeyTip>
       <MenuContent>
         {regular.map((action) => (
-          <MenuItem
-            disabled={action.disabled}
-            key={action.id}
-            onSelect={() => {
-              action.run();
-            }}
-            value={action.id}
-          >
-            <action.icon aria-hidden="true" />
-            <span className="flex-1">{action.label}</span>
-            <Keys
-              className="text-muted-foreground ms-4"
-              command={action.command}
-            />
-          </MenuItem>
+          <RareItem action={action} key={action.id} />
         ))}
         {regular.length > 0 && destructive.length > 0 ? (
           <MenuSeparator />
         ) : null}
         {destructive.map((action) => (
-          <MenuItem
-            disabled={action.disabled}
-            key={action.id}
-            onSelect={() => {
-              action.run();
-            }}
-            value={action.id}
-          >
-            <action.icon aria-hidden="true" className="text-destructive" />
-            <span className="text-destructive flex-1">{action.label}</span>
-            <Keys
-              className="text-muted-foreground ms-4"
-              command={action.command}
-            />
-          </MenuItem>
+          <RareItem action={action} key={action.id} />
         ))}
       </MenuContent>
     </Menu>

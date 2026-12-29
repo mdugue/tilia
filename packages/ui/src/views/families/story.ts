@@ -16,11 +16,7 @@ import { yearOfEvent } from "../../lib/event-year";
 import { ADULT_YEARS } from "../person/relatives";
 import { ageAt, chronoKey } from "../person/timeline";
 
-export type StoryKind =
-  | "event"
-  | "child_birth"
-  | "child_death"
-  | "partner_death";
+type StoryKind = "event" | "child_birth" | "child_death" | "partner_death";
 
 export interface StoryRow {
   key: string;
@@ -57,7 +53,8 @@ export interface FamilyStory {
   rows: StoryRow[];
 }
 
-export type UnionBond = "married" | "civil" | "together";
+type UnionBond = "married" | "civil" | "together";
+
 const difference = (from: number | null, to: number | null): number | null =>
   from !== null && to !== null && to >= from ? to - from : null;
 
@@ -69,7 +66,7 @@ interface UnionEnd {
 /** The earlier of the recorded end and a partner's death, after the start. */
 const endOfUnion = (
   snapshot: TreeSnapshot,
-  ending: (LifeEvent & { type: UnionEndType }) | undefined,
+  ending: FamilyStory["ending"],
   partnerIds: readonly (string | null)[],
   start: number | null
 ): UnionEnd | null => {

@@ -1,6 +1,8 @@
 import { collatorFor } from "@urahn/core";
 
-export type SortDirection = "asc" | "desc";
+import { groupBy } from "../../lib/group-by";
+
+type SortDirection = "asc" | "desc";
 
 export interface SortState {
   columnId: string;
@@ -29,7 +31,7 @@ export const nextSort = (
 const isMissing = (value: SortValue): value is null | undefined | "" =>
   value === null || value === undefined || value === "";
 
-export const compareSortValues = (
+const compareSortValues = (
   a: string | number,
   b: string | number,
   collator: Intl.Collator
@@ -84,19 +86,9 @@ export const rankRows = <Row>(
     return rows;
   }
   // Ranks are a handful of small numbers: one pass, no comparison sort.
-  const byRank = new Map<number, Row[]>();
-  for (const row of rows) {
-    const value = rank(row);
-    const group = byRank.get(value);
-    if (group) {
-      group.push(row);
-    } else {
-      byRank.set(value, [row]);
-    }
-  }
-  return [...byRank.keys()]
-    .toSorted((a, b) => a - b)
-    .flatMap((value) => byRank.get(value) ?? []);
+  return [...groupBy(rows, rank)]
+    .toSorted(([a], [b]) => a - b)
+    .flatMap(([, group]) => group);
 };
 
 const KEY_STEPS: Record<string, (index: number, page: number) => number> = {

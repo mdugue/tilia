@@ -1,6 +1,6 @@
 import { calendarAnswer } from "../calendar";
 import type { CalendarDay } from "../calendar";
-import type { GlossaryId, SiteText } from "../content/types";
+import type { SiteText } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { toKurrent } from "../kurrent";
@@ -36,7 +36,11 @@ const monthNames = (locale: SiteLocale): string[] => {
   return MONTHS.map((month) => format.format(Date.UTC(2001, month - 1, 1)));
 };
 
-const calendarCalculator = (text: SiteText, locale: SiteLocale): Markup => {
+/** Stands under "Gregorianischer Kalender". */
+export const calendarCalculator = (
+  text: SiteText,
+  locale: SiteLocale
+): Markup => {
   const texts = text.glossary.calculators.calendar;
   const [result, facts] = calendarAnswer(
     CALENDAR_START,
@@ -149,7 +153,8 @@ const kurrentAlphabet = (text: SiteText): Markup => {
   </figure>`;
 };
 
-const kurrentWriter = (text: SiteText): Markup => {
+/** Stands under "Kurrent", with the alphabet below it. */
+export const kurrentWriter = (text: SiteText): Markup => {
   const texts = text.glossary.calculators.kurrent;
   const [before = "", after = ""] = texts.credit.split("{font}");
   return html`<form
@@ -179,19 +184,4 @@ const kurrentWriter = (text: SiteText): Markup => {
       </p>
     </form>
     ${kurrentAlphabet(text)}`;
-};
-
-/** The calculator under a term, if it has one. */
-export const glossaryCalculator = (
-  id: GlossaryId,
-  text: SiteText,
-  locale: SiteLocale
-): Markup | null => {
-  if (id === "kalender") {
-    return calendarCalculator(text, locale);
-  }
-  if (id === "kurrent") {
-    return kurrentWriter(text);
-  }
-  return null;
 };

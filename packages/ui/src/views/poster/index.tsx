@@ -7,7 +7,6 @@ import {
 } from "@ui-sdk/react/progress";
 import { toast } from "@ui-sdk/react/toast";
 import { descendantsOf, personToShow } from "@urahn/core";
-import type { NameStyle } from "@urahn/core";
 import { LoaderCircleIcon, PrinterIcon } from "lucide-react";
 import {
   memo,
@@ -88,7 +87,7 @@ import {
   withPoster,
   posterKey,
 } from "./kept";
-import type { Kept, LastPoster } from "./kept";
+import type { Kept, KeptPoster, LastPoster } from "./kept";
 import { useGone } from "./kin";
 import { POSTER_PARTS } from "./kinds";
 import type { PosterKind, PosterPart } from "./kinds";
@@ -103,6 +102,7 @@ import {
   DEFAULT_LOOK,
   drawsPartners,
   isPosterStart,
+  nameStyleOf,
   reachOffered,
   sideOf,
   usePosterLook,
@@ -245,11 +245,11 @@ const useFileTitle = (
         })
       : paperName(shown, t);
   const sheetOf = (shown: PaperFit): string => {
-    if (tiles && (output === "A4" || output === "A3")) {
+    if (tiles) {
       return t("file.tiles", {
         count: tiles.columns * tiles.rows,
         paper: paperOf(shown),
-        sheet: output,
+        sheet: tiles.sheet.id,
       });
     }
     return output === "shop"
@@ -1160,6 +1160,14 @@ interface Chosen {
   kept: Kept;
 }
 
+/** Takes back every choice made for one poster. */
+const NOTHING_CHOSEN: Record<keyof KeptPoster, null> = {
+  mark: null,
+  paper: null,
+  recipients: null,
+  title: null,
+};
+
 /**
  * The ways back to how a poster starts: one for each tab of the panel
  * where something in it differs, and one for everything.
@@ -1177,7 +1185,8 @@ const useResets = (
   const { format, kind, part } = usePosterRoute();
   const { rootId, shownAs, groups } = shown;
   const person = keptPerson(kept, rootId);
-  const { mark, paper, recipients, title } = keptPoster(kept, shownAs);
+  const own = keptPoster(kept, shownAs);
+  const { paper, recipients, title } = own;
   /** The dedications stand under "Papier", but only of a folded plan. */
   const dedicated = format === "plan" && recipients !== undefined;
   /** `before` is what the reset changes; "undo" puts back only that. */
@@ -1241,29 +1250,15 @@ const useResets = (
       );
     }
   }
-  const chosen =
-    chosenFor ||
-    [mark, paper, recipients, title].some((value) => value !== undefined);
+  const chosen = chosenFor || Object.keys(own).length > 0;
   return {
     resetAll:
       chosen || anyDiffers(look)
         ? said(
             DEFAULT_LOOK,
-            (now) =>
-              poster({
-                mark: null,
-                paper: null,
-                recipients: null,
-                title: null,
-              })(forgetPerson(now)),
+            (now) => poster(NOTHING_CHOSEN)(forgetPerson(now)),
             look,
-            (now) =>
-              poster({
-                mark: mark ?? null,
-                paper: paper ?? null,
-                recipients: recipients ?? null,
-                title: title ?? null,
-              })(restorePerson(now))
+            (now) => poster({ ...NOTHING_CHOSEN, ...own })(restorePerson(now))
           )
         : null,
     resets,
@@ -1461,10 +1456,6 @@ const useSubtitle = (layout: PosterLayout | null): string => {
   return `${t("subtitle", { count: layout.shown })} · ${made}`;
 };
 
-/** How names are written on a poster. */
-const nameStyleOf = ({ shortNames }: PosterLook): NameStyle =>
-  shortNames ? "short" : "full";
-
 /** The layout as the sheet takes it: with the room its title needs, or without. */
 const useTitled = (
   laid: PosterLayout | null,
@@ -1573,10 +1564,7 @@ const useTurned = (
       const [whole, ...covers] = backs.map((back) => ({
         drawing: drawingOfSheet(back),
       }));
-      const [first] = onePage(front);
-      if (!first) {
-        return [];
-      }
+      const first: PosterPage = [{ drawing: front }];
       if (!(whole && fit.panels)) {
         return [first];
       }
@@ -1839,18 +1827,20 @@ const Designing = ({ rootId }: { rootId: string }) => {
       veiled={veiled}
     />
   );
+  const onChoosePaper = (paper: string) => {
+    changePoster({ paper });
+  };
+  const onOutput = (next: Output) => {
+    changeLook({ output: next });
+  };
   const planPanel = (
     <PlanPanel
       blank={backs.length === 0}
       counts={counts}
       look={look}
-      onChoosePaper={(paper) => {
-        changePoster({ paper: paper === AUTO ? null : paper });
-      }}
+      onChoosePaper={onChoosePaper}
       onLook={changeLook}
-      onOutput={(next) => {
-        changeLook({ output: next });
-      }}
+      onOutput={onOutput}
       onRecipients={(written) => {
         changePoster({ recipients: written || null });
       }}
@@ -1876,9 +1866,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
       fit={ready?.fit}
       fits={fits}
       grid={grid}
-      onChoosePaper={(paper) => {
-        changePoster({ paper: paper === AUTO ? null : paper });
-      }}
+      onChoosePaper={onChoosePaper}
       onGrid={(next) => {
         changeLook({ grid: next });
       }}
@@ -1886,9 +1874,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
         changeLook({ grid: true });
         show({ step: "register" });
       }}
-      onOutput={(next) => {
-        changeLook({ output: next });
-      }}
+      onOutput={onOutput}
       onWall={setWall}
       output={output}
       recommended={recommended}

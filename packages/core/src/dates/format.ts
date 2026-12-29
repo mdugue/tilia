@@ -17,6 +17,7 @@ import { toRoman } from "./roman";
 import { WIDE_DATE_YEARS, yearSpanOf } from "./sort";
 import type {
   Calendar,
+  DateBody,
   DateLocale,
   DatePoint,
   DateQualifier,
@@ -24,7 +25,6 @@ import type {
 } from "./types";
 
 type Style = "long" | "short";
-type DateBody = Exclude<HistoricalDate, { kind: "text" }>;
 
 /** A formatted date point and whether it names a day. */
 interface Part {

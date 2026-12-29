@@ -1,8 +1,7 @@
 import { bodyToString, parseCanonicalBody } from "./canonical";
 import { parseDate } from "./parse";
-import type { DatePoint, HistoricalDate } from "./types";
+import type { DateBody, DatePoint, HistoricalDate } from "./types";
 
-type DateBody = Exclude<HistoricalDate, { kind: "text" }>;
 type GedcomVersion = "5.5.1" | "7.0";
 
 const pointsOf = (date: DateBody): (DatePoint | undefined)[] => {

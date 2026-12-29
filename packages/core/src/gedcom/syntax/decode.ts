@@ -1,6 +1,6 @@
 /* oxlint-disable unicorn/text-encoding-identifier-case -- GedcomEncoding uses the GEDCOM spellings "UTF-8" and "ASCII" */
 import { decodeAnsel } from "./ansel.ts";
-import type { GedcomEncoding } from "./types.ts";
+import type { EncodeGedcomOptions, GedcomEncoding } from "./types.ts";
 
 export interface DecodedGedcom {
   text: string;
@@ -195,7 +195,7 @@ const BOM_BYTES = Uint8Array.from(UTF8_BOM);
 /** Encodes GEDCOM text as UTF-8, by default with a byte order mark. */
 export const encodeGedcom = (
   text: string,
-  options: { bom?: boolean } = {}
+  options: EncodeGedcomOptions = {}
 ): Uint8Array => {
   const body = new TextEncoder().encode(text);
   if (options.bom === false) {

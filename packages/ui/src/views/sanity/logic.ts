@@ -6,6 +6,7 @@ import type {
   SanitySeverity,
 } from "@urahn/core";
 
+import { groupBy } from "../../lib/group-by";
 import { isRecord } from "../../lib/stored";
 
 export const SEVERITIES: readonly SanitySeverity[] = [
@@ -176,25 +177,15 @@ const groupByPerson = (
   nameOf: NameOf,
   locale: string
 ): IssueGroup[] => {
-  const groups = new Map<string, IssueGroup>();
-  for (const issue of issues) {
-    const personId = issue.personIds[0] ?? null;
-    const key = `person:${personId ?? ""}`;
-    const group = groups.get(key) ?? {
-      issues: [],
-      key,
-      personId,
-      severity: null,
-    };
-    group.issues.push(issue);
-    groups.set(key, group);
-  }
+  const byPerson = groupBy(issues, ({ personIds }) => personIds[0] ?? null);
   const nameOfGroup = (group: IssueGroup): string =>
     group.personId === null ? "" : nameOf(group.personId);
-  return [...groups.values()]
-    .map((group) => ({
-      ...group,
-      issues: group.issues.toSorted(bySeverityThenCode),
+  return [...byPerson]
+    .map(([personId, found]): IssueGroup => ({
+      issues: found.toSorted(bySeverityThenCode),
+      key: `person:${personId ?? ""}`,
+      personId,
+      severity: null,
     }))
     .toSorted(
       (a, b) =>

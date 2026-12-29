@@ -1,3 +1,4 @@
+import { pushTo } from "../../collections";
 import { dateToColumns, fromGedcom } from "../../dates";
 import { mimeTypeOf } from "../../media/service";
 import type { CropRect } from "../../ports";
@@ -198,7 +199,7 @@ const describeItem = (
 
 const LINK_ONLY_TAGS: ReadonlySet<string> = new Set(["FILE", "_PRIM"]);
 
-export interface MappedObject {
+interface MappedObject {
   items: ResolvedMedia[];
   /** Structures of a repeated object that no catalogue row took. */
   unclaimed: GedcomNode[];
@@ -208,7 +209,7 @@ export interface MappedObject {
  * Maps an OBJE record or inline object: one media item per FILE that
  * names a file, with or without its bytes. Returns null when it names none.
  */
-export const mapMediaObject = (
+const mapMediaObject = (
   ctx: ImportContext,
   object: GedcomNode
 ): MappedObject | null => {
@@ -392,9 +393,7 @@ const addLink = (
   };
   ctx.rows.mediaLinks.push(link);
   if (target.kind === "person") {
-    const links = ctx.mediaLinksByPerson.get(target.id) ?? [];
-    links.push(link);
-    ctx.mediaLinksByPerson.set(target.id, links);
+    pushTo(ctx.mediaLinksByPerson, target.id, link);
   }
 };
 

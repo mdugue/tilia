@@ -178,8 +178,6 @@ export default {
     },
   },
   table: {
-    count_one: "{{count}} fiche",
-    count_other: "{{count}} fiches",
     resetFilters: "Réinitialiser les filtres",
     reverse: "Inverser l’ordre",
     sortBy: "Trier par",

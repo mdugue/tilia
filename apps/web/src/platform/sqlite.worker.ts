@@ -16,7 +16,7 @@ import {
   WorkerProblemError,
 } from "./protocol";
 import type { InitResult, ResponseEnvelope, WorkerRequest } from "./protocol";
-import { runQuery } from "./query";
+import { bindOf, runQuery } from "./query";
 
 interface Engine {
   sqlite3: Sqlite3Static;
@@ -349,10 +349,7 @@ const runBatch = (db: Database, statements: readonly SqlStatement[]): null => {
   db.exec("BEGIN IMMEDIATE");
   try {
     for (const statement of statements) {
-      db.exec({
-        bind: statement.params ? [...statement.params] : undefined,
-        sql: statement.sql,
-      });
+      db.exec({ bind: bindOf(statement), sql: statement.sql });
     }
     db.exec("COMMIT");
   } catch (error) {
@@ -368,22 +365,17 @@ const close = async (id: number): Promise<null> => {
     return null;
   }
   connections.delete(id);
-  const shared =
-    connection.memoryFile === null
-      ? undefined
-      : memoryOpen.get(connection.memoryFile);
-  if (shared && connection.memoryFile !== null) {
+  const { db, memoryFile } = connection;
+  const shared = memoryFile === null ? undefined : memoryOpen.get(memoryFile);
+  if (shared && memoryFile !== null) {
     shared.users -= 1;
     if (shared.users > 0) {
       return null;
     }
-    memoryOpen.delete(connection.memoryFile);
-    memoryFiles.set(
-      connection.memoryFile,
-      exportDatabase(await getSqlite(), connection.db)
-    );
+    memoryOpen.delete(memoryFile);
+    memoryFiles.set(memoryFile, exportDatabase(await getSqlite(), db));
   }
-  connection.db.close();
+  db.close();
   return null;
 };
 

@@ -83,11 +83,8 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
         }
         const { bytes } = file;
         return await Promise.resolve({
-          arrayBuffer: async () => {
-            const copy = new Uint8Array(bytes.length);
-            copy.set(bytes);
-            return await Promise.resolve(copy.buffer);
-          },
+          arrayBuffer: async () =>
+            await Promise.resolve(new Uint8Array(bytes).buffer),
           lastModified: file.lastModified,
           size: bytes.length,
         });

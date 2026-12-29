@@ -62,7 +62,7 @@ const useHints = ({
 }: HintsOptions): PagePart => {
   const { t } = useTranslation("sanity");
   const snapshot = useSnapshot();
-  const labels = useLabels();
+  const { person: nameOf } = useLabels();
   const projectId = useOpenProject().ref.id;
   const groupMode = useSanityStore((state) => state.groupMode);
   const locale = useLocale();
@@ -73,10 +73,6 @@ const useHints = ({
   const listed = useMemo(
     () => withoutIgnored(issues, ignored, showIgnored),
     [issues, ignored, showIgnored]
-  );
-  const nameOf = useMemo(
-    () => (personId: string) => labels.person(personId),
-    [labels]
   );
   const searched = useMemo(
     () => searchIssues(listed, query, nameOf),

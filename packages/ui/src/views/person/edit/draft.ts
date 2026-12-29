@@ -53,7 +53,7 @@ export const VITAL_TYPES = ["birth", "death"] as const;
 export type VitalType = (typeof VITAL_TYPES)[number];
 
 export const LIVING_VALUES = ["living", "deceased", "unknown"] as const;
-export type LivingValue = (typeof LIVING_VALUES)[number];
+type LivingValue = (typeof LIVING_VALUES)[number];
 
 const LIVING_FLAG: Record<LivingValue, boolean | null> = {
   deceased: false,
@@ -102,13 +102,13 @@ export interface EventAddition extends EventFields {
 }
 
 /** A file that is in the project but not linked to the person yet. */
-export interface MediaAddition {
+interface MediaAddition {
   key: string;
   mediaId: string;
   caption: string;
 }
 
-export interface NoteAddition {
+interface NoteAddition {
   key: string;
   body: string;
 }
@@ -184,6 +184,12 @@ const emptyVital = (): VitalDraft => ({
   description: "",
   eventId: null,
   placeId: null,
+});
+
+/** A vital row with nothing in it, still the row of its event. */
+export const clearedVital = ({ eventId }: VitalDraft): VitalDraft => ({
+  ...emptyVital(),
+  eventId,
 });
 
 export const newNameEntry = (isFirst: boolean): NameEntry => ({
@@ -314,7 +320,7 @@ export const diesBeforeBirth = (draft: PersonDraft): boolean => {
 };
 
 /** Writes to the records attached to a person: media links and notes. */
-export type RecordOp =
+type RecordOp =
   | {
       op: "add-media-link";
       mediaId: string;
@@ -345,7 +351,7 @@ const isRecordOp = (op: DraftOp): op is RecordOp => RECORD_OPS.has(op.op);
 export type DraftOp = PersonOp | RecordOp;
 
 /** Writes to the person, its names, vital events and family links. */
-export type PersonOp =
+type PersonOp =
   | {
       op: "update-person";
       patch: {
@@ -537,7 +543,7 @@ const newVitalEvent = (
   cause: text(vital.cause),
   date: vital.date,
   description: text(vital.description),
-  isPrimary: type === "birth" || type === "death",
+  isPrimary: true,
   placeId: vital.placeId,
   type,
 });
@@ -811,6 +817,16 @@ const newMediaOf = (
   });
 };
 
+/** The first of these files that is a picture. */
+export const firstImageOf = (
+  snapshot: TreeSnapshot,
+  mediaIds: readonly string[]
+): string | undefined =>
+  mediaIds.find((id) => {
+    const item = snapshot.media.get(id);
+    return item !== undefined && kindOfItem(item) === "image";
+  });
+
 /**
  * Files that were taken in, as part of the draft: those the person does
  * not show yet join the added ones, and the first picture becomes the
@@ -836,16 +852,12 @@ export const withAddedMedia = (
   if (fresh.length === 0) {
     return {};
   }
-  const firstImage = fresh.find((id) => {
-    const item = snapshot.media.get(id);
-    return item !== undefined && kindOfItem(item) === "image";
-  });
   return {
     addedMedia: [
       ...draft.addedMedia,
       ...fresh.map((mediaId) => ({ caption: "", key: mediaId, mediaId })),
     ],
-    portraitId: draft.portraitId ?? firstImage ?? null,
+    portraitId: draft.portraitId ?? firstImageOf(snapshot, fresh) ?? null,
   };
 };
 

@@ -147,7 +147,7 @@ const picturedPlaces = (places: PlaceIds): PlacePicture[] => {
 };
 
 /** The media drafts of a generated tree (pure; nothing is stored yet). */
-export const planLargeMedia = (
+const planLargeMedia = (
   build: LargeDemoBuild,
   seed: number = LARGE_DEMO_DEFAULT_SEED,
   portraits?: readonly PortraitAsset[]

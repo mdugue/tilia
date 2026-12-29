@@ -96,7 +96,7 @@ import { nameScriptPreference } from "./settings";
 import { forgetProjectKeys, STORAGE_KEYS } from "./storage-keys";
 import { rememberTree } from "./trees";
 
-export type AppPhase = "start" | "opening" | "ready";
+type AppPhase = "start" | "opening" | "ready";
 
 export interface AppState {
   platform: UrahnPlatform | null;
@@ -141,7 +141,7 @@ export interface AppState {
 }
 
 /** A project that could not be opened, and why. */
-export interface ProjectProblem {
+interface ProjectProblem {
   name: string;
   error: unknown;
 }
@@ -232,7 +232,7 @@ const requireStore = (): TreeStore => {
 export const byRecent = (a: ProjectRef, b: ProjectRef): number =>
   (b.updatedAt ?? 0) - (a.updatedAt ?? 0);
 
-export const refreshProjects = async (): Promise<void> => {
+const refreshProjects = async (): Promise<void> => {
   const projects = await requirePlatform().listProjects();
   useApp.setState({ projects: withNames(projects) });
 };
@@ -357,15 +357,9 @@ type Arrival = Parameters<typeof enterTree>[0];
 let turn: Promise<unknown> = Promise.resolve();
 
 const inTurn = async <T>(work: () => Promise<T>): Promise<T> => {
-  const before = turn;
-  const { promise, resolve } = Promise.withResolvers<null>();
-  turn = promise;
-  await before;
-  try {
-    return await work();
-  } finally {
-    resolve(null);
-  }
+  const next = turn.then(work);
+  turn = next.catch(() => null);
+  return await next;
 };
 
 /** Shows a project that was just made or picked, once it is its turn. */
@@ -766,8 +760,14 @@ const importAsProject = async (
   }
 };
 
-/** Imports a file once the page being edited was asked. */
-const importAsked = async (file: PickedFile): Promise<boolean> => {
+/**
+ * Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it.
+ * False when the page being edited stays and nothing was imported.
+ */
+export const importFile = async (file: PickedFile): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
   const report = await whileBusy(
     "importing",
     async () =>
@@ -782,12 +782,14 @@ const importAsked = async (file: PickedFile): Promise<boolean> => {
   return true;
 };
 
-/**
- * Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it.
- * False when the page being edited stays and nothing was imported.
- */
-export const importFile = async (file: PickedFile): Promise<boolean> =>
-  (await mayLeaveProject()) && (await importAsked(file));
+/** A file of another kind, in the words the app has for it. */
+export const asFamilyFileProblem = (error: unknown): unknown => {
+  if (error instanceof UnsupportedFileTypeError) {
+    const [name = ""] = error.fileNames;
+    return new KnownProblemError("not-family-file", { params: { name } });
+  }
+  return error;
+};
 
 export const pickImportFile = async (): Promise<PickedFile[]> => {
   try {
@@ -795,11 +797,7 @@ export const pickImportFile = async (): Promise<PickedFile[]> => {
       extensions: IMPORT_EXTENSIONS,
     });
   } catch (error) {
-    if (error instanceof UnsupportedFileTypeError) {
-      const [name = ""] = error.fileNames;
-      throw new KnownProblemError("not-family-file", { params: { name } });
-    }
-    throw error;
+    throw asFamilyFileProblem(error);
   }
 };
 

@@ -2,6 +2,7 @@ import { dualYearSuffix, expandDualYear } from "./dual-year";
 import { monthCode, monthFromCode } from "./months";
 import type {
   Calendar,
+  DateBody,
   DatePoint,
   DateQualifier,
   HistoricalDate,
@@ -79,7 +80,7 @@ const yearToString = (point: DatePoint, dialect: Dialect): string => {
 };
 
 /** One point in canonical or GEDCOM syntax. */
-export const pointToString = (point: DatePoint, dialect: Dialect): string => {
+const pointToString = (point: DatePoint, dialect: Dialect): string => {
   const is551 = dialect === "5.5.1";
   const calendars = is551 ? CALENDAR_ESCAPES : CALENDAR_KEYWORDS;
   const month = monthCode(point.calendar, point.month);
@@ -109,10 +110,7 @@ const periodToString = (
 };
 
 /** The date without its phrase, in canonical or GEDCOM syntax. */
-export const bodyToString = (
-  date: Exclude<HistoricalDate, { kind: "text" }>,
-  dialect: Dialect
-): string => {
+export const bodyToString = (date: DateBody, dialect: Dialect): string => {
   if (date.kind === "point") {
     return joinWords([
       QUALIFIER_KEYWORDS[date.qualifier],
@@ -180,9 +178,7 @@ const parseDayAndMonth = (
 };
 
 /** Strict parser for one canonical point. */
-export const parseCanonicalPoint = (
-  tokens: readonly string[]
-): DatePoint | null => {
+const parseCanonicalPoint = (tokens: readonly string[]): DatePoint | null => {
   const explicit = KEYWORD_CALENDARS.get(tokens[0] ?? "");
   const calendar = explicit ?? "GREGORIAN";
   const bce = tokens.at(-1) === BCE_KEYWORD;
@@ -197,8 +193,6 @@ export const parseCanonicalPoint = (
   }
   return { calendar, ...dayAndMonth, ...year, ...(bce ? { bce } : {}) };
 };
-
-type DateBody = Exclude<HistoricalDate, { kind: "text" }>;
 
 const parseBetween = (tokens: readonly string[]): DateBody | null => {
   const separator = tokens.indexOf("AND");

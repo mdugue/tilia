@@ -178,8 +178,6 @@ export default {
     },
   },
   table: {
-    count_one: "{{count}} record",
-    count_other: "{{count}} records",
     resetFilters: "Reset filters",
     reverse: "Reverse order",
     sortBy: "Sort by",

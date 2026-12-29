@@ -11,7 +11,8 @@ const AHEAD = 0.35;
 /** A part so many times as wide as the window holds too many. */
 const TOO_WIDE = 2.6;
 
-const holds = (box: CanvasRect, view: CanvasRect): boolean =>
+/** Whether all of `view` is in `box`. */
+export const holds = (box: CanvasRect, view: CanvasRect): boolean =>
   box.left <= view.left &&
   box.top <= view.top &&
   box.right >= view.right &&

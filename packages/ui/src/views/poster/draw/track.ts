@@ -1,3 +1,5 @@
+import { numbersIn } from "./matrix";
+
 /*
  * The line a text runs along (`textPath`), measured: a canvas has no text
  * on a path, so each letter is placed by where the line is after so many
@@ -5,7 +7,7 @@
  * are given: straight parts and arcs, in absolute coordinates.
  */
 
-export interface TrackPoint {
+interface TrackPoint {
   x: number;
   y: number;
   /** The way the line runs here, in radians. */
@@ -18,12 +20,7 @@ export interface Track {
   at: (distance: number) => TrackPoint;
 }
 
-export interface Part {
-  length: number;
-  at: (distance: number) => TrackPoint;
-}
-
-const lineOf = (x0: number, y0: number, x1: number, y1: number): Part => {
+const lineOf = (x0: number, y0: number, x1: number, y1: number): Track => {
   const length = Math.hypot(x1 - x0, y1 - y0);
   const angle = Math.atan2(y1 - y0, x1 - x0);
   return {
@@ -45,7 +42,7 @@ export const arcOf = (
   radius: number,
   large: boolean,
   sweep: boolean
-): Part => {
+): Track => {
   const half = Math.hypot(to.x - from.x, to.y - from.y) / 2;
   // A radius too small for the two points is widened to reach, as SVG does.
   const r = Math.max(radius, half);
@@ -85,20 +82,19 @@ export const arcOf = (
 };
 
 const COMMAND = /(?<command>[MLA])(?<numbers>[^MLA]*)/gu;
-const NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/giu;
 const ARC_NUMBERS = 7;
 /** Anything but `M`, `L`, `A` and numbers. */
 const UNREAD = /[^MLAe\d\s.,+-]/u;
 
 /** The parts of `d`, or `null` where it holds what is not read here. */
-const partsOf = (d: string): Part[] | null => {
+const partsOf = (d: string): Track[] | null => {
   if (UNREAD.test(d)) {
     return null;
   }
-  const parts: Part[] = [];
+  const parts: Track[] = [];
   let pen = { x: 0, y: 0 };
   for (const { groups } of d.matchAll(COMMAND)) {
-    const numbers = (groups?.numbers?.match(NUMBER) ?? []).map(Number);
+    const numbers = numbersIn(groups?.numbers);
     if (groups?.command === "A") {
       for (let at = 0; at + ARC_NUMBERS <= numbers.length; at += ARC_NUMBERS) {
         const step = numbers.slice(at, at + ARC_NUMBERS);

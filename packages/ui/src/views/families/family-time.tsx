@@ -51,14 +51,6 @@ const quickTypes = (
   return ["engagement", "marriage_banns", ...furtherEnds, "custom"];
 };
 
-const useYearsIn = (): ((row: StoryRow) => string) => {
-  const { t } = useTranslation("families");
-  return (row) =>
-    row.yearsIn !== null && row.yearsIn > 0
-      ? t("page.story.yearsIn", { count: row.yearsIn })
-      : "";
-};
-
 interface TimeRowProps {
   row: StoryRow;
   year: number | null;
@@ -71,7 +63,6 @@ interface TimeRowProps {
 const TimeRow = ({ row, year }: TimeRowProps) => {
   const { t } = useTranslation("families");
   const labels = useLabels();
-  const yearsIn = useYearsIn()(row);
   const title =
     row.kind === "event"
       ? labels.event(row.event)
@@ -106,8 +97,10 @@ const TimeRow = ({ row, year }: TimeRowProps) => {
             ]}
             slot={`time:${row.key}`}
           />
-          {yearsIn ? (
-            <span className="text-muted-foreground text-xs">{yearsIn}</span>
+          {row.yearsIn !== null && row.yearsIn > 0 ? (
+            <span className="text-muted-foreground text-xs">
+              {t("page.story.yearsIn", { count: row.yearsIn })}
+            </span>
           ) : null}
         </span>
       </div>

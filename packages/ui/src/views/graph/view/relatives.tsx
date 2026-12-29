@@ -16,10 +16,9 @@ import { isBeside } from "../layout/route";
 import { placedNodes, routedEdges } from "../layout/scene";
 import type { GraphNode } from "../layout/scene";
 import type { LayoutNode } from "../layout/types";
-import { trailBetween } from "../model/trail";
+import { NO_EDGES, trailBetween } from "../model/trail";
 import type { GraphModel } from "../model/types";
 import { circleOverlay, CircleThreads, threadArcs } from "./circle";
-import type { CircleThread } from "./circle";
 import { Legend } from "./legend";
 import { Minimap } from "./minimap";
 import { PersonBranches } from "./person-branches";
@@ -27,8 +26,6 @@ import { PendingUnion, SlotNode } from "./slot-node";
 import { useGraphLook } from "./state";
 import { UnionNode } from "./union-node";
 import type { LaidOutGraph } from "./use-graph-layout";
-
-const NO_THREADS: CircleThread[] = [];
 
 /** The words a tree of boxes needs beyond its model. */
 interface Words {
@@ -48,14 +45,15 @@ const placedAt = ({ height, id, width, x, y }: LayoutNode) => ({
 
 const partOf = (
   node: GraphNode,
-  model: GraphModel,
+  /** What everybody is called, by node id. */
+  names: ReadonlyMap<string, string>,
   circles: ReadonlyMap<string, CircleSize> | null,
   words: Words
 ): Part => {
   const placed = placedAt(node.box);
   if (node.kind === "person") {
-    const { isFocus, lifespan, name: stored, personId, sex } = node.person;
-    const name = stored || words.unnamed;
+    const { id, isFocus, lifespan, personId, sex } = node.person;
+    const name = names.get(id) ?? words.unnamed;
     return {
       ...placed,
       circle: circles?.get(personId),
@@ -90,15 +88,12 @@ const partOf = (
   if (union.pending) {
     return { ...placed, kind: "other", view: <PendingUnion /> };
   }
-  const names = union.partnerIds.flatMap((id) => {
-    const partner = model.persons.find((person) => person.id === id);
-    return partner ? partner.name || words.unnamed : [];
-  });
+  const partners = union.partnerIds.flatMap((id) => names.get(id) ?? []);
   return {
     ...placed,
     kind: "other",
     rides: union.partnerIds,
-    view: <UnionNode partners={names.join(" & ")} union={union} />,
+    view: <UnionNode partners={partners.join(" & ")} union={union} />,
   };
 };
 
@@ -108,7 +103,12 @@ export const partsOf = (
   model: GraphModel,
   circles: ReadonlyMap<string, CircleSize> | null,
   words: Words
-): Part[] => nodes.map((node) => partOf(node, model, circles, words));
+): Part[] => {
+  const names = new Map(
+    model.persons.map(({ id, name }) => [id, name || words.unnamed])
+  );
+  return nodes.map((node) => partOf(node, names, circles, words));
+};
 
 export const linesOf = (
   model: GraphModel,
@@ -165,7 +165,7 @@ export const useRelatives = (
           model.persons.map(({ personId }) => personId)
         )
       : null;
-    const threads = overlay?.threads ?? NO_THREADS;
+    const threads = overlay?.threads ?? [];
     const focus = model.persons.find(({ isFocus }) => isFocus);
     const parts = partsOf(nodes, model, overlay?.sizes ?? null, {
       focus: t("node.focusSuffix"),
@@ -196,8 +196,7 @@ export const useRelatives = (
       over: isTied ? <CircleThreads part="words" {...ties} /> : null,
       parts,
       rootId: focus?.personId ?? null,
-      trail: (key) =>
-        focus ? trailBetween(model, key, focus.id) : new Set<string>(),
+      trail: (key) => (focus ? trailBetween(model, key, focus.id) : NO_EDGES),
       under: isTied ? <CircleThreads part="line" {...ties} /> : null,
       view: {
         ...BOX_VIEW,

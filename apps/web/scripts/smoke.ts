@@ -25,6 +25,11 @@ export interface SmokeOutcome {
 const DIST_DIR = path.join(import.meta.dir, "..", "dist");
 const HOOK_TIMEOUT_MS = 20_000;
 const POLL_MS = 100;
+/**
+ * `reload()` can resolve before the new document exists (seen with WebKit
+ * and a controlling service worker); an `evaluate` issued in that gap never
+ * settles. Give the navigation time to commit first.
+ */
 const RELOAD_SETTLE_MS = 1000;
 const SERVICE_WORKER_WAIT_MS = 8000;
 export const HOSTING_HEADERS = {
@@ -76,11 +81,6 @@ const waitFor = async (
   return false;
 };
 
-/**
- * `reload()` can resolve before the new document exists (seen with WebKit
- * and a controlling service worker); an `evaluate` issued in that gap never
- * settles. Give the navigation time to commit first.
- */
 const RELOAD_MARKER = "__urahnBeforeReload";
 
 /**

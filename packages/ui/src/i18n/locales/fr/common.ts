@@ -8,7 +8,6 @@ export default {
     delete: "Supprimer",
     more: "Autres actions",
     edit: "Modifier",
-    open: "Ouvrir",
     options: "Options",
     view: "Afficher",
     remove: "Retirer",
@@ -81,8 +80,6 @@ export default {
     opens: "Ouvre {{host}} avec : {{fields}}",
     sends: "Envoie à {{host}} : {{fields}}",
   },
-  none: "–",
-  optional: "facultatif",
   problems: {
     "cannot-create": {
       text: "Urahn n’a pas le droit d’écrire à cet emplacement\u00A0: {{folder}}",
@@ -194,7 +191,6 @@ export default {
     hint: "Espace pour saisir, flèches pour déplacer, Espace pour déposer, Échap pour annuler.",
     move: "{{name}}, position {{position}} sur {{total}}.",
   },
-  unknown: "Inconnu",
   unnamed: "Sans nom",
   /** A person without a name. */
   unnamedPerson: "Sans nom",

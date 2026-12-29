@@ -6,7 +6,7 @@
 
 import type { NativeText } from "@urahn/ui";
 
-export interface FsEntry {
+interface FsEntry {
   name: string;
   isDirectory: boolean;
   isFile: boolean;
@@ -44,7 +44,7 @@ export interface DialogApi {
   }) => Promise<string | null>;
 }
 
-export interface PathApi {
+interface PathApi {
   /** Platform path separator; only callable inside the Tauri webview. */
   separator: () => string;
   documentDir: () => Promise<string>;

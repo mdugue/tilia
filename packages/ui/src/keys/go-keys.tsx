@@ -24,7 +24,7 @@ interface GoPlace {
  * "G, then …": where each second key leads, in the order of the sidebar.
  * Persons and families are the two lists of "Familie", each one key away.
  */
-export const GO_TARGETS: readonly GoPlace[] = [
+const GO_TARGETS: readonly GoPlace[] = [
   { command: "go.overview", to: { view: "overview" } },
   { command: "go.family", to: { view: "family" } },
   { command: "go.persons", to: registerRoute("persons") },

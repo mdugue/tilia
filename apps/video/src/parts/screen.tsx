@@ -273,8 +273,8 @@ interface ScreenProps {
   captions: Caption[];
   address: string;
   file?: DraggedFile;
-  /** The colour the window stands on; the page colour without one. */
-  tone?: Tone;
+  /** The colour the window stands on. */
+  tone: Tone;
 }
 
 export const Screen = ({
@@ -315,7 +315,7 @@ export const Screen = ({
   return (
     <div
       style={{
-        background: tone ? toneGround(tone) : COLOR.page,
+        background: toneGround(tone),
         height: "100%",
         position: "absolute",
         width: "100%",
@@ -326,9 +326,7 @@ export const Screen = ({
           background: COLOR.raised,
           border: `1px solid ${COLOR.line}`,
           borderRadius: 22,
-          boxShadow: tone
-            ? "0 40px 120px rgba(0, 0, 0, 0.45)"
-            : "0 30px 80px rgba(29, 28, 26, 0.14)",
+          boxShadow: "0 40px 120px rgba(0, 0, 0, 0.45)",
           left,
           overflow: "hidden",
           position: "absolute",
@@ -349,12 +347,11 @@ export const Screen = ({
             padding: "0 18px",
           }}
         >
-          {["#e4e2dc", "#e4e2dc", "#e4e2dc"].map((color, index) => (
-            // oxlint-disable-next-line react/no-array-index-key -- three identical dots that never move
+          {["close", "minimize", "zoom"].map((dot) => (
             <div
-              key={index}
+              key={dot}
               style={{
-                background: color,
+                background: COLOR.line,
                 borderRadius: 7,
                 height: 14,
                 width: 14,

@@ -10,19 +10,16 @@ import type { PortraitAsset } from "../options";
  * media store, `media_items` rows and `media_links`.
  */
 
-export const MEDIA_KINDS = [
-  "portrait",
-  "wedding",
-  "group",
-  "place",
-  "gravestone",
-  "register",
-  "certificate",
-  "passenger-list",
-  "letter",
-] as const;
-
-export type MediaKind = (typeof MEDIA_KINDS)[number];
+export type MediaKind =
+  | "portrait"
+  | "wedding"
+  | "group"
+  | "place"
+  | "gravestone"
+  | "register"
+  | "certificate"
+  | "passenger-list"
+  | "letter";
 
 export interface MediaLinkDraft {
   target: CitationTarget;

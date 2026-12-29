@@ -27,7 +27,7 @@ const player = createDialogController<TutorialId>();
  * Plays a tutorial in the app. The click that calls this is the consent to
  * load YouTube's player; nothing comes from YouTube before it.
  */
-export const openTutorial = (id: TutorialId): void => {
+const openTutorial = (id: TutorialId): void => {
   void player.open({ payload: id });
 };
 

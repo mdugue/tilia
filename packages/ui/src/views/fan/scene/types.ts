@@ -44,13 +44,7 @@ interface SceneTextBase {
 export type SceneText = SceneTextBase &
   (
     | { kind: "path"; path: string }
-    | {
-        kind: "plain";
-        x: number;
-        y: number;
-        rotate: number;
-        anchor: "start" | "middle" | "end";
-      }
+    | { kind: "plain"; x: number; y: number; rotate: number }
   );
 
 /** Where the portrait goes; charts without room for one leave it out. */

@@ -94,7 +94,7 @@ const installDropGuard = (): void => {
   }
 };
 
-const toggleFullscreen = async (): Promise<void> => {
+export const toggleFullscreen = async (): Promise<void> => {
   const appWindow = getCurrentWindow();
   await appWindow.setFullscreen(!(await appWindow.isFullscreen()));
 };

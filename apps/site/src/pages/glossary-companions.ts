@@ -30,7 +30,7 @@ import {
   toggleFigure,
 } from "./companion-kit";
 import type { KinEdge, KinNode } from "./companion-kit";
-import { glossaryCalculator } from "./glossary-calculators";
+import { calendarCalculator, kurrentWriter } from "./glossary-calculators";
 import { kekuleWidget, widget } from "./glossary-widgets";
 
 /**
@@ -1227,7 +1227,7 @@ interface CalendarDay {
   number: number;
   /** Marked with a word below the number. */
   note?: string;
-  tone?: "mark" | "gone" | "soft";
+  tone?: "mark" | "soft";
   /** Starts a new month: its short name. */
   month?: string;
 }
@@ -1312,22 +1312,19 @@ const aufgebot = ({ locale, words }: Context): Markup => {
 const februar1700 = ({ locale, words }: Context): Markup => {
   // In the Julian calendar, 1 February 1700 fell on Gregorian 11 February.
   const firstJulian = Date.UTC(1700, 1, 11);
-  const days: CalendarDay[] = [];
-  for (let day = 1; day <= 29; day += 1) {
-    days.push(day <= 18 ? { number: day } : { number: day, tone: "gone" });
-  }
+  const days = Array.from({ length: 29 }, (_, index) => index + 1);
+  const kept = days.slice(0, 18).map((number): CalendarDay => ({ number }));
+  const gone = days.slice(18);
   const marchFirst: CalendarDay = {
     month: label(words, "march"),
     note: label(words, "next"),
     number: 1,
     tone: "mark",
   };
-  const kept = days.slice(0, 18);
-  const gone = days.slice(18);
   return companionFigure(
     html`${calendarGrid([...kept, marchFirst], mondayOffset(firstJulian), locale)}
       <p class="mini-calendar-gone">
-        ${label(words, "gone")} ${gone.map((day) => day.number).join(", ")}
+        ${label(words, "gone")} ${gone.join(", ")}
       </p>`,
     words.caption,
     { plain: true, title: words.title }
@@ -1905,21 +1902,12 @@ const PLACEMENTS: Readonly<Partial<Record<GlossaryId, readonly Placement[]>>> =
     grossonkel: [{ companion: "grossonkel" }],
     halbgeschwister: [{ companion: "halbgeschwister" }],
     kalender: [
-      {
-        widget: (text, locale) =>
-          glossaryCalculator("kalender", text, locale) ?? html``,
-      },
+      { widget: calendarCalculator },
       { companion: "februar1700", on: ["lexicon", "page"] },
     ],
     kekule: [{ widget: kekuleWidget }],
     kirchenbuch: [{ companion: "kirchenbuch", on: ["lexicon", "page"] }],
-    kurrent: [
-      {
-        widget: (text, locale) =>
-          glossaryCalculator("kurrent", text, locale) ?? html``,
-      },
-      { companion: "lookalikes" },
-    ],
+    kurrent: [{ widget: kurrentWriter }, { companion: "lookalikes" }],
     latein: [{ companion: "latein" }],
     mannesstamm: [{ companion: "mannesstamm" }],
     mutterlinie: [{ companion: "mutterlinie" }],
@@ -1937,16 +1925,7 @@ const PLACEMENTS: Readonly<Partial<Record<GlossaryId, readonly Placement[]>>> =
     rufname: [{ companion: "rufname" }],
     schwaegerschaft: [{ companion: "schwaegerschaft" }],
     seitenlinie: [{ companion: "seitenlinie" }],
-    stammbaum: [
-      {
-        widget: (text, locale) =>
-          STATIC.descendants({
-            locale,
-            text,
-            words: text.glossary.companions.descendants,
-          }),
-      },
-    ],
+    stammbaum: [{ companion: "descendants" }],
     stiefeltern: [{ companion: "stiefeltern" }],
     suetterlin: [{ widget: widgetOf("school") }],
     taufe: [{ companion: "taufe" }],

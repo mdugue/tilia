@@ -45,7 +45,7 @@ export type CoverMotif = (typeof COVER_MOTIFS)[number];
 export const COVER_GROUNDS = ["deep", "colour", "paper"] as const;
 export type CoverGround = (typeof COVER_GROUNDS)[number];
 
-export interface CoverLook {
+interface CoverLook {
   /** What kind of plan it is ("Zeitstrahl"), said over its title. */
   kind: string;
   /** The plan itself, small: set for the motif "plan", else `null`. */
@@ -84,7 +84,7 @@ export const coverOnly = (back: FoldBack): FoldBack => ({
 /** Room inside a panel, off its creases. */
 export const PAD = 9;
 export const LINE_TEXT = 2.9;
-export const LINE_STEP = 4.3;
+const LINE_STEP = 4.3;
 /** A register with room to spare grows by this much at most. */
 const MOST_GROWTH = 1.25;
 /** A crowded register shrinks no further than this share of its size. */
@@ -159,7 +159,7 @@ export interface PlacedRegister {
   places: Cell[];
 }
 
-export interface PlacedEntry extends Cell {
+interface PlacedEntry extends Cell {
   personId: string;
   name: string;
   /** As many of its squares as leave the name readable; the register has them all. */

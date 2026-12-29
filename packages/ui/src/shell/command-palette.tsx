@@ -272,9 +272,7 @@ const useActionEntries = (): Entry[] => {
     {
       icon: UserPlusIcon,
       label: t("palette.addPerson"),
-      run: () => {
-        openNewPerson();
-      },
+      run: openNewPerson,
       command: "app.newPerson",
       value: "action:add-person",
     },

@@ -1,3 +1,4 @@
+import { groupBy, pushTo } from "../../collections";
 import { HOME_PERSON_TAGS } from "../shared/meta.ts";
 import { decodePlaceType } from "../shared/vocabulary.ts";
 import { pathValue } from "../syntax/index.ts";
@@ -16,22 +17,13 @@ type Kin = ReadonlyMap<string, readonly string[]>;
 
 /** Child to parents and parent to children, from the family rows. */
 const directLines = (ctx: ImportContext): { parents: Kin; children: Kin } => {
-  const partners = new Map<string, string[]>();
-  for (const row of ctx.rows.partners) {
-    const list = partners.get(row.familyId) ?? [];
-    list.push(row.personId);
-    partners.set(row.familyId, list);
-  }
+  const partners = groupBy(ctx.rows.partners, (row) => row.familyId);
   const parents = new Map<string, string[]>();
   const children = new Map<string, string[]>();
   for (const row of ctx.rows.children) {
-    for (const parentId of partners.get(row.familyId) ?? []) {
-      const above = parents.get(row.childId) ?? [];
-      above.push(parentId);
-      parents.set(row.childId, above);
-      const list = children.get(parentId) ?? [];
-      list.push(row.childId);
-      children.set(parentId, list);
+    for (const { personId } of partners.get(row.familyId) ?? []) {
+      pushTo(parents, row.childId, personId);
+      pushTo(children, personId, row.childId);
     }
   }
   return { children, parents };

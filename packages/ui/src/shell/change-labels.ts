@@ -75,7 +75,7 @@ const eventSubject = (
 };
 
 /** Whom or what the primary change is about, "" when it cannot be told. */
-export const changeSubject = (
+const changeSubject = (
   entry: ChangeEntry,
   change: ChangeSummary,
   snapshot: TreeSnapshot,

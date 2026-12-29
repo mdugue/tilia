@@ -9,6 +9,7 @@ import type { GedcomNode } from "../syntax/index.ts";
 import {
   hasExtension,
   inIdOrder,
+  piece,
   present,
   takeExtensions,
   withExtensions,
@@ -21,7 +22,7 @@ import { stampNodes, uidNode } from "./stamps.ts";
 const otherNameNode = (ctx: ExportContext, name: PlaceName): GedcomNode =>
   node("NAME", name.name, [
     dateNode(ctx, name.dateValue),
-    name.language ? node("LANG", name.language) : undefined,
+    piece("LANG", name.language),
   ]);
 
 /**
@@ -82,15 +83,14 @@ const parentNode = (
  */
 export const placeRecord = (ctx: ExportContext, place: Place): GedcomNode => {
   const { id } = place;
-  const hasMap = place.lat !== null && place.lng !== null;
   const { rest, taken } = takeExtensions(place.extensions, isParentDetail);
   // A MAP or _GOV the import kept says it already, with what it could not read.
   const has = (tag: string): boolean => hasExtension(rest, tag);
   const children = present([
     ...nameNodes(ctx, place),
     typeNode(place),
-    place.govId && !has("_GOV") ? node("_GOV", place.govId) : undefined,
-    hasMap && !has("MAP") ? mapNode(place.lat ?? 0, place.lng ?? 0) : undefined,
+    has("_GOV") ? undefined : piece("_GOV", place.govId),
+    has("MAP") ? undefined : mapNode(place),
     parentNode(ctx, place, taken),
     uidNode(place),
     ...attachmentNodes(ctx, "place", id),

@@ -20,11 +20,12 @@ export const TUTORIALS: readonly Tutorial[] = [
   VIEWS,
 ];
 
+const videoArg = (args: string[]): string | undefined =>
+  args.includes("--video") ? args[args.indexOf("--video") + 1] : undefined;
+
 /** `--video <id>` on the command line, else the first tutorial. */
 export const tutorialFromArgs = (args: string[]): Tutorial => {
-  const id = args.includes("--video")
-    ? args[args.indexOf("--video") + 1]
-    : undefined;
+  const id = videoArg(args);
   const found =
     id === undefined
       ? TUTORIALS[0]
@@ -45,10 +46,7 @@ export interface Spoken {
 
 /** The lines of `--video <id>`: a tutorial, or the video about the name. */
 export const spokenFromArgs = (args: string[], lang: Lang): Spoken => {
-  const id = args.includes("--video")
-    ? args[args.indexOf("--video") + 1]
-    : undefined;
-  if (id === NAME_VIDEO.id) {
+  if (videoArg(args) === NAME_VIDEO.id) {
     if (lang !== "en") {
       throw new Error("The video about the name is made in English only.");
     }

@@ -34,13 +34,6 @@ export interface PickerProps {
   placeholder?: string;
   /** Ids that must not be offered (e.g. the person being edited). */
   exclude?: readonly string[];
-  required?: boolean;
-  /**
-   * `false` when the owner never accepts an empty value (it would keep the
-   * old one): the picker then refuses to be cleared instead of drifting
-   * away from the state it shows.
-   */
-  clearable?: boolean;
 }
 
 /**
@@ -67,15 +60,12 @@ const OptionPicker = ({
   onChange,
   placeholder,
   options,
-  required,
-  clearable = true,
   offer,
 }: Omit<PickerProps, "exclude"> & {
   options: Option[];
   offer?: CreateOffer;
 }) => {
   const { t } = useTranslation();
-  const showClear = Boolean(value) && clearable;
   const details = useMemo(
     () => new Map(options.map((option) => [option.value, option.detail])),
     [options]
@@ -85,25 +75,19 @@ const OptionPicker = ({
       autoHighlight
       filter="contains"
       items={options}
-      onValueChange={(next: string | string[] | null, event) => {
-        const id = typeof next === "string" ? next : null;
-        if (id === null && !clearable) {
-          event.cancel();
-          return;
-        }
-        onChange(id);
+      onValueChange={(next: string | string[] | null) => {
+        onChange(typeof next === "string" ? next : null);
       }}
-      required={required}
       value={value}
     >
       <div className="flex min-w-0 flex-col gap-1.5">
         <ComboboxLabel>{label}</ComboboxLabel>
         <div className="relative">
           <ComboboxInput
-            className={showClear ? "w-full pe-8" : "w-full"}
+            className={value ? "w-full pe-8" : "w-full"}
             placeholder={placeholder}
           />
-          {showClear ? (
+          {value ? (
             <ComboboxClear aria-label={t("actions.remove")}>
               <XIcon aria-hidden="true" />
             </ComboboxClear>

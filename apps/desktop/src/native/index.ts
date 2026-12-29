@@ -18,10 +18,9 @@ const syncWindow = (): void => {
     lastTheme = theme;
     void appWindow.setTheme(theme === "system" ? null : theme);
   }
-  const title = windowTitle;
-  if (title !== lastTitle) {
-    lastTitle = title;
-    void appWindow.setTitle(title);
+  if (windowTitle !== lastTitle) {
+    lastTitle = windowTitle;
+    void appWindow.setTitle(windowTitle);
   }
 };
 

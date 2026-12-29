@@ -41,9 +41,9 @@ const outside = (box: Box, seen: Box): boolean =>
 const growthOf = ([a, b, c, d]: Matrix): number =>
   Math.sqrt(Math.abs(a * d - b * c));
 
-/** Made once for each shape, not on every paint. */
 const paths = new WeakMap<object, Path2D>();
-const pathOf = (key: object, d: string): Path2D => {
+/** The path `d` of a shape, made once for it, not on every paint or press. */
+export const pathOf = (key: object, d: string): Path2D => {
   let path = paths.get(key);
   if (!path) {
     path = new Path2D(d);

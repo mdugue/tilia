@@ -31,7 +31,7 @@ const GENERATED_TAGS: ReadonlySet<string> = new Set([
 ]);
 const SCHEMA_TAG = /^(?<tag>_\S+)\s+(?<uri>\S+)$/u;
 
-export const storedHeader = (ctx: ExportContext): GedcomNode | null =>
+const storedHeader = (ctx: ExportContext): GedcomNode | null =>
   parseStoredNode(ctx.snapshot.meta.get(META_KEYS.gedcomHeader));
 
 /** HEAD pointer to the home person; keeps a preserved `_ROOT` spelling. */

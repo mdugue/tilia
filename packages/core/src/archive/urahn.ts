@@ -1,5 +1,5 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
-import type { Zippable } from "fflate";
+import type { Unzipped, UnzipOptions, Zippable } from "fflate";
 
 import { latestMigrationId } from "../db/migrate";
 import { exportGedzip } from "../gedcom/gedzip";
@@ -239,19 +239,22 @@ const parseManifest = (raw: Uint8Array | undefined): UrahnManifest => {
   return parsed as unknown as UrahnManifest;
 };
 
+const unpack = (archive: Uint8Array, options?: UnzipOptions): Unzipped => {
+  try {
+    return unzipSync(archive, options);
+  } catch {
+    throw new UrahnArchiveError("The file is not a readable ZIP archive");
+  }
+};
+
 /**
  * The manifest of a `.urahn` archive alone, without unpacking the database
  * and the media: enough to tell which tree a file holds.
  */
 export const readUrahnManifest = (archive: Uint8Array): UrahnManifest => {
-  let files: Record<string, Uint8Array>;
-  try {
-    files = unzipSync(archive, {
-      filter: (file) => file.name === MANIFEST_FILE,
-    });
-  } catch {
-    throw new UrahnArchiveError("The file is not a readable ZIP archive");
-  }
+  const files = unpack(archive, {
+    filter: (file) => file.name === MANIFEST_FILE,
+  });
   return parseManifest(files[MANIFEST_FILE]);
 };
 
@@ -265,12 +268,7 @@ const startsWithSqliteMagic = (bytes: Uint8Array): boolean =>
 export const readUrahnArchive = async (
   archive: Uint8Array
 ): Promise<UrahnArchiveContents> => {
-  let files: Record<string, Uint8Array>;
-  try {
-    files = unzipSync(archive);
-  } catch {
-    throw new UrahnArchiveError("The file is not a readable ZIP archive");
-  }
+  const files = unpack(archive);
   const manifest = parseManifest(files[MANIFEST_FILE]);
   const sqlite = files[manifest.database.path];
   if (!sqlite || !startsWithSqliteMagic(sqlite)) {

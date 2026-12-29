@@ -28,7 +28,7 @@ export interface Shot {
 }
 
 /** How much larger than the wide shot each distance shows the window. */
-export const DISTANCE: Record<Distance, number> = {
+const DISTANCE: Record<Distance, number> = {
   close: 1.85,
   near: 1.45,
   wide: 1,
@@ -43,7 +43,7 @@ export const REST = { x: FOCUS.x * VIDEO.width, y: FOCUS.y * VIDEO.height };
 
 const MOVE_S = { long: 1.5, short: 1 };
 /** How long a frame holds still after a move before the next may start. */
-export const HOLD_S = 2;
+const HOLD_S = 2;
 /** Below this, a move would change the picture too little to be worth it. */
 const SMALL_MOVE = 0.12;
 

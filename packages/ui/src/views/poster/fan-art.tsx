@@ -125,7 +125,7 @@ export const FanPosterArt = ({
         y={centre.y}
       />
       {fan.segments.map((segment) => (
-        <RingName colours={rings} curved segment={segment} />
+        <RingName colours={rings} segment={segment} />
       ))}
       {marks
         ? fan.marks.map((mark) => (

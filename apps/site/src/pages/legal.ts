@@ -7,7 +7,8 @@ import type { SiteLocale } from "../site-locales";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 
-const section = (item: LegalSection): Markup => html`
+/** A heading with its paragraphs. */
+export const section = (item: LegalSection): Markup => html`
   <h2>${item.title}</h2>
   ${item.paragraphs.map((paragraph) => html`<p>${paragraph}</p>`)}
 `;

@@ -270,10 +270,7 @@ const livesOf = (
     }
     const death = died.get(id);
     // Someone with a death recorded, even without a year, is not living.
-    const living =
-      deathOf(snapshot, id) === undefined &&
-      death === undefined &&
-      born + OLDEST > now;
+    const living = deathOf(snapshot, id) === undefined && born + OLDEST > now;
     const end = death ?? (living ? now : born + GUESSED_LIFE);
     lives.push({
       born,
@@ -372,13 +369,13 @@ const keysOf = (
   words: TimelineWords,
   names: Names
 ): { keyOf: Map<string, string | null>; labelOf: (key: string) => string } => {
-  const keyOf = new Map<string, string | null>();
   if (part === "ancestors") {
-    for (const [id, key] of sideKeys(family, rootId)) {
-      keyOf.set(id, key);
-    }
-    return { keyOf, labelOf: (key) => words.side(names.full(key)) };
+    return {
+      keyOf: sideKeys(family, rootId),
+      labelOf: (key) => words.side(names.full(key)),
+    };
   }
+  const keyOf = new Map<string, string | null>();
   const branches = branchKeys(family, rootId);
   const own =
     part === "descendants"

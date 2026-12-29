@@ -172,7 +172,6 @@ const ERA_GAP = 2;
 const ITALIC = 1.06;
 
 interface EraLabel {
-  id: string;
   text: string;
   x: number;
   below: boolean;
@@ -201,7 +200,7 @@ const eraLabels = (
     } else {
       ends.above = end;
     }
-    return { below, id: era.id, text, x };
+    return { below, text, x };
   });
 };
 

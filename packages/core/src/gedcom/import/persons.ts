@@ -1,6 +1,11 @@
 import type { NameType } from "../../schema";
+import { DEATH_TYPES } from "../shared/events.ts";
 import { foldLabel } from "../shared/extensions.ts";
-import { decodeSex, isLineageType } from "../shared/vocabulary.ts";
+import {
+  decodeSex,
+  isLineageType,
+  PRIVATE_RESTRICTIONS,
+} from "../shared/vocabulary.ts";
 import { findChild } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
@@ -34,15 +39,6 @@ import { attachNote } from "./notes.ts";
 import { attachCitation } from "./sources.ts";
 
 const RESTRICTION_SEPARATOR = /[\s,]+/u;
-const PRIVATE_RESTRICTIONS: ReadonlySet<string> = new Set([
-  "PRIVACY",
-  "CONFIDENTIAL",
-]);
-const DEATH_TYPES: ReadonlySet<string> = new Set([
-  "death",
-  "burial",
-  "cremation",
-]);
 const BAPTISM_WITNESS_PREFIX = "taufzeug";
 
 const readSex: Handler<PersonState> = (_ctx, state, sex) => {
@@ -115,6 +111,17 @@ const nameVariant =
   (ctx, state, node) =>
     addNameVariant(ctx, state, node, type);
 
+/** `FAMC` / `FAMS`, resolved once every family is read. */
+const familyRef =
+  (refs: "childRefs" | "partnerRefs"): Handler<PersonState> =>
+  (ctx, state, node) => {
+    if (node.pointer === undefined) {
+      return false;
+    }
+    ctx[refs].push({ node, person: state });
+    return true;
+  };
+
 const PERSON_HANDLERS: Handlers<PersonState> = new Map([
   ["NAME", mapName],
   ["SEX", readSex],
@@ -129,26 +136,8 @@ const PERSON_HANDLERS: Handlers<PersonState> = new Map([
   ],
   ["CHAN", stampField],
   ["CREA", stampField],
-  [
-    "FAMC",
-    (ctx, state, node) => {
-      if (node.pointer === undefined) {
-        return false;
-      }
-      ctx.childRefs.push({ node, person: state });
-      return true;
-    },
-  ],
-  [
-    "FAMS",
-    (ctx, state, node) => {
-      if (node.pointer === undefined) {
-        return false;
-      }
-      ctx.partnerRefs.push({ node, person: state });
-      return true;
-    },
-  ],
+  ["FAMC", familyRef("childRefs")],
+  ["FAMS", familyRef("partnerRefs")],
   [
     "ASSO",
     (_ctx, state, node) => {

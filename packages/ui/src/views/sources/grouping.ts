@@ -29,11 +29,11 @@ export interface SourceEntry {
 
 /** What the register is divided by. */
 export const SOURCE_GROUPINGS = ["repository", "type", "none"] as const;
-export type SourceGrouping = (typeof SOURCE_GROUPINGS)[number];
+type SourceGrouping = (typeof SOURCE_GROUPINGS)[number];
 
 /** What the sources of a group are sorted by. */
 export const SOURCE_SORTS = ["title", "years", "citations"] as const;
-export type SourceSort = (typeof SOURCE_SORTS)[number];
+type SourceSort = (typeof SOURCE_SORTS)[number];
 
 /** How the register is shown: divided by archive, by title, to begin with. */
 export interface SourceView {
@@ -89,10 +89,7 @@ export const citationsInPageOrder = (
  * The years a citation is from: when its entry was written down, else when
  * the events it proves took place.
  */
-export const yearsOfCitation = (
-  snapshot: TreeSnapshot,
-  citation: Citation
-): Years => {
+const yearsOfCitation = (snapshot: TreeSnapshot, citation: Citation): Years => {
   const own = yearsOfDate(citation.dateValue);
   if (own) {
     return own;

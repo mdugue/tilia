@@ -140,7 +140,7 @@ export const squareAt = (grid: PosterGrid, x: number, y: number): string => {
 type Place = readonly [string, number, number];
 
 /** Where each person's name stands in the drawing, at scale 1. */
-export const placesOf = (layout: PosterLayout): Place[] => {
+const placesOf = (layout: PosterLayout): Place[] => {
   const places: Place[] = [];
   for (const box of layout.boxes) {
     places.push(...namesIn(box));

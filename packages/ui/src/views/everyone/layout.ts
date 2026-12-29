@@ -42,6 +42,8 @@ const LONE_GAP = 8;
 /** About how much wider than high the frame is: a window, and a phone. */
 export const WIDE_SHAPE = 1.7;
 export const PHONE_SHAPE = 0.6;
+/** Room above the picture, to see and to press, as a share of its height. */
+export const HEADROOM = 0.03;
 /** So many of the largest nets are tried side by side. */
 const TRIES = 24;
 
@@ -52,7 +54,7 @@ export interface Dot {
 }
 
 /** A line of a family, and the box it leads to: a child, or a partner. */
-export interface Thread {
+interface Thread {
   /** The person whose family it belongs to. */
   of: string | null;
   to: string;

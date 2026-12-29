@@ -1,4 +1,3 @@
-import type { NameStyle } from "@urahn/core";
 import { ArrowRightIcon } from "lucide-react";
 import { useDeferredValue, useMemo } from "react";
 import type { CSSProperties, ReactNode } from "react";
@@ -24,6 +23,7 @@ import type { PosterKind } from "./kinds";
 import { hueOrderOf, layoutPoster } from "./layout";
 import {
   colouringKeyOf,
+  nameStyleOf,
   reachOffered,
   usePosterLook,
   usePosterRoute,
@@ -128,7 +128,6 @@ const SmallPoster = ({
   const { metrics } = measured;
   const measure = useMemo(() => measureWith(metrics), [metrics]);
   const words = useArtWords();
-  const nameStyle: NameStyle = look.shortNames ? "short" : "full";
   const part = POSTER_PARTS[kind][0] ?? "ancestors";
   const small = useMemo(
     () => ({
@@ -152,7 +151,7 @@ const SmallPoster = ({
   );
   const options = usePosterOptions(
     small,
-    nameStyle,
+    nameStyleOf(look),
     {
       card: false,
       gone,

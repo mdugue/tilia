@@ -149,7 +149,6 @@ export default {
   },
   sections: {
     facts: "Details",
-    details: "Source details",
   },
   subtitle: "{{sources, number}} sources · {{citations, number}} citations",
   title: "Sources",

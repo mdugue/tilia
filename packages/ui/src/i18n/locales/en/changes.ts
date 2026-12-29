@@ -3,7 +3,6 @@ export default {
     redoTo: "Redo up to here",
     undoTo: "Undo back to here",
   },
-  count: "{{count}} records",
   empty: "No changes in this project yet.",
   kind: {
     citation_links: "Citation link",

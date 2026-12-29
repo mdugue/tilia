@@ -15,7 +15,7 @@ import {
 } from "../shared/events.ts";
 import { decodeRoleCode, decodeRoleText } from "../shared/roles.ts";
 import type { RoleValue } from "../shared/roles.ts";
-import { childValue, findChild } from "../syntax/index.ts";
+import { childValue, findChild, VOID_POINTER } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
   dispatch,
@@ -39,7 +39,7 @@ import type {
 import { attachMedia } from "./media.ts";
 import { attachNote, markedNote, plainNoteText } from "./notes.ts";
 import { resolvePlace } from "./places.ts";
-import { attachCitation, readAddress } from "./sources.ts";
+import { addressField, attachCitation } from "./sources.ts";
 
 type EventRow = Row<typeof events>;
 type ParticipantRow = Row<typeof eventParticipants>;
@@ -63,8 +63,6 @@ interface EventState {
   principalExtensions: GedcomExtensionNode[];
   extensions: GedcomExtensionNode[];
 }
-
-const VOID_POINTER = "@VOID@";
 
 // --- Participants ----------------------------------------------------------
 
@@ -209,16 +207,6 @@ const readType: Handler<EventState> = (_ctx, state, type) => {
   return true;
 };
 
-const readAddressField: Handler<EventState> = (ctx, state, addr) => {
-  if (state.row.address) {
-    return false;
-  }
-  const { address, extensions } = readAddress(ctx, addr);
-  state.row.address = address;
-  state.extensions.push(...extensions);
-  return true;
-};
-
 const readAge: Handler<EventState> = (ctx, state, age) => {
   if (isFamilyOwner(state.owner) || state.principalAge || !age.value) {
     return false;
@@ -278,7 +266,7 @@ const EVENT_HANDLERS: Handlers<EventState> = new Map([
   ["CAUS", textField("cause")],
   ["AGNC", textField("agency")],
   ["UID", textField("uid")],
-  ["ADDR", readAddressField],
+  ["ADDR", addressField],
   ["AGE", readAge],
   ["_PRIM", readPrimary],
   ["_SHAR", addLinkedParticipant],
@@ -453,7 +441,7 @@ export const mapEvent = (
 };
 
 /** The first event of each type is the primary one, unless `_PRIM Y` says so. */
-export const assignPrimaries = (mapped: readonly MappedEvent[]): void => {
+const assignPrimaries = (mapped: readonly MappedEvent[]): void => {
   const chosen = new Map<string, MappedEvent>();
   for (const event of mapped) {
     const current = chosen.get(event.row.type);

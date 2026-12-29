@@ -1,3 +1,4 @@
+import { pushTo } from "../../collections";
 import { extensionOf, MISSING_FILE, mimeTypeOf } from "../../media/service";
 import {
   citationLinks,
@@ -137,9 +138,7 @@ const assignIds = (
       } else if (record.xref !== undefined) {
         ids.set(record.xref, id);
       }
-      const list = assignments.get(record.tag) ?? [];
-      list.push({ id, record });
-      assignments.set(record.tag, list);
+      pushTo(assignments, record.tag, { id, record });
     }
   }
   return assignments;
@@ -177,10 +176,9 @@ const keepOtherRecords = (
   records: readonly GedcomNode[]
 ): void => {
   for (const record of records) {
-    if (isMappedElsewhere(ctx, record)) {
-      continue;
+    if (!isMappedElsewhere(ctx, record)) {
+      keepRecord(ctx, record);
     }
-    keepRecord(ctx, record);
   }
 };
 

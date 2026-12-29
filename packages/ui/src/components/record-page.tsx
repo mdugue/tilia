@@ -261,8 +261,6 @@ interface RecordPageProps extends RecordActionsOptions {
   /** The record's name, as the header shows it. */
   title: string;
   crumb: ReactNode;
-  /** A quiet fact after the title, while reading. */
-  subtitle?: ReactNode;
   /** Whether the page is in its edit state (`…/edit`). */
   editing: boolean;
   /** The fields of the edit state, see `FieldDraft`. */
@@ -287,7 +285,6 @@ interface RecordPageProps extends RecordActionsOptions {
 export const RecordPage = ({
   title,
   crumb,
-  subtitle,
   editing,
   fields,
   layout = "head",
@@ -317,7 +314,7 @@ export const RecordPage = ({
           )
         }
         breadcrumb={crumb}
-        subtitle={editing ? status : subtitle}
+        subtitle={editing ? status : undefined}
         title={title}
         variant="flush"
       >

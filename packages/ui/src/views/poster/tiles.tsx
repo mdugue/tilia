@@ -28,6 +28,13 @@ export const tilesOf = (plan: TilePlan): Tile[] => {
   return tiles;
 };
 
+/** How large the whole poster stands on the first sheet, over how to join them. */
+export const overviewScale = (
+  { margin, sheetHeight, sheetWidth }: TilePlan,
+  { height, width }: PaperFit
+): number =>
+  Math.min((sheetWidth - 2 * margin) / width, (sheetHeight * 0.6) / height);
+
 /** The sheets drawn over the preview: their borders and names. */
 export const TileGrid = ({ plan }: { plan: TilePlan }) => (
   <g pointerEvents="none">
@@ -57,13 +64,13 @@ export const TileGrid = ({ plan }: { plan: TilePlan }) => (
   </g>
 );
 
+type Stroke = [number, number, number, number];
+
 /**
  * Crop marks of one sheet. Every sheet gets corner marks at the edge of its
  * drawing; a sheet that is laid over a neighbour is cut there, the
  * neighbour shows with short ticks where the next sheet's edge must lie.
  */
-type Stroke = [number, number, number, number];
-
 export const marksOf = (
   plan: TilePlan,
   tile: Tile
@@ -157,10 +164,7 @@ export const PosterTiles = ({
   const { t } = useTranslation("poster");
   const symbol = `poster-art-${useId().replaceAll(NOT_ID, "")}`;
   const tiles = tilesOf(plan);
-  const overviewScale = Math.min(
-    (plan.sheetWidth - 2 * plan.margin) / fit.width,
-    (plan.sheetHeight * 0.6) / fit.height
-  );
+  const scale = overviewScale(plan, fit);
   return (
     <>
       <svg
@@ -190,9 +194,9 @@ export const PosterTiles = ({
           {t("tiles.heading", { title })}
         </h1>
         <svg
-          height={`${fit.height * overviewScale}mm`}
+          height={`${fit.height * scale}mm`}
           viewBox={`0 0 ${fit.width} ${fit.height}`}
-          width={`${fit.width * overviewScale}mm`}
+          width={`${fit.width * scale}mm`}
         >
           <use height={fit.height} href={`#${symbol}`} width={fit.width} />
           <TileGrid plan={plan} />

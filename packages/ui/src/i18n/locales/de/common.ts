@@ -10,7 +10,6 @@ export default {
     newTab: "In neuem Tab öffnen",
     more: "Weitere Aktionen",
     edit: "Bearbeiten",
-    open: "Öffnen",
     options: "Optionen",
     view: "Anzeigen",
     remove: "Entfernen",
@@ -78,8 +77,6 @@ export default {
     opens: "Öffnet {{host}} mit: {{fields}}",
     sends: "Schickt an {{host}}: {{fields}}",
   },
-  none: "–",
-  optional: "optional",
   problems: {
     "cannot-create": {
       text: "Urahn darf an diesem Ort nicht schreiben: {{folder}}",
@@ -187,7 +184,6 @@ export default {
     hint: "Leertaste nimmt auf, Pfeiltasten verschieben, Leertaste legt ab, Escape bricht ab.",
     move: "{{name}}, Platz {{position}} von {{total}}.",
   },
-  unknown: "Unbekannt",
   unnamed: "Ohne Namen",
   /** A person without a name. */
   unnamedPerson: "N. N.",

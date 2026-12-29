@@ -1,5 +1,6 @@
 import { motionTokens } from "../../lib/css-token";
 import { isStyled } from "./glide";
+import type { Point } from "./glide";
 import type { Box } from "./shapes";
 
 /*
@@ -35,13 +36,6 @@ export const RISE = 8;
 /** When whoever stands at this place sets off, in milliseconds. */
 export type Wave = (box: Box) => number;
 
-const NO_WAVE: Wave = () => 0;
-
-interface Point {
-  x: number;
-  y: number;
-}
-
 const middleOf = ({ height, left, top, width }: Box): Point => ({
   x: left + width / 2,
   y: top + height / 2,
@@ -60,7 +54,7 @@ export interface Course {
 }
 
 /** Everybody at once. */
-export const AT_ONCE: Course = { from: null, reach: 0, wave: NO_WAVE };
+export const AT_ONCE: Course = { from: null, reach: 0, wave: () => 0 };
 
 export const courseOf = (
   boxes: Iterable<Box>,

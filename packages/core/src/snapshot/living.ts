@@ -177,7 +177,7 @@ export const outdatedRecordYearOf = (
     return null;
   }
   const year = lastRecordedYearOf(snapshot, personId);
-  const born = birthOf(snapshot, personId)?.dateSortMax ?? null;
+  const born = bornOn(snapshot, personId);
   // A record of the birth itself (a birth certificate) says nothing of later.
   const afterBirth = born === null || (year !== null && year > yearOfJdn(born));
   const isStale =

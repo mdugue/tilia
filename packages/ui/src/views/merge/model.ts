@@ -125,10 +125,10 @@ const differencesOf = (
   incoming: TreeSnapshot,
   personId: string,
   gains: PersonGains,
-  plan: MergePlan
+  /** The names and events here that the import removes. */
+  gone: ReadonlySet<string>
 ): Difference[] => {
   const differences: Difference[] = [];
-  const gone = new Set([...plan.removals.names, ...plan.removals.events]);
   const nameHere = primaryName(here, personId);
   const nameThere = gains.names
     .map((id) => incoming.names.get(id))
@@ -219,6 +219,7 @@ export const mergeModelOf = (
       : [];
   });
 
+  const gone = new Set([...plan.removals.names, ...plan.removals.events]);
   const knownOf = (pair: PersonPair): KnownPerson => {
     const person = here.persons.get(pair.hereId);
     const gained = gains.get(pair.hereId) ?? null;
@@ -227,7 +228,7 @@ export const mergeModelOf = (
     return {
       change: isChanged ? { isTaken: !answers.keep.has(pair.hereId) } : null,
       differences: gained
-        ? differencesOf(here, theirs, pair.hereId, gained, plan)
+        ? differencesOf(here, theirs, pair.hereId, gained, gone)
         : [],
       gains: gained,
       pair,

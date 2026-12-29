@@ -36,7 +36,7 @@ const FULL_TURN = 360;
 /** Beyond this the projection runs away to infinity. */
 const MAX_LAT = 85;
 
-export const MIN_ZOOM = 0.5;
+const MIN_ZOOM = 0.5;
 export const MAX_ZOOM = 15;
 /** One place alone: its surroundings can be told. */
 const SINGLE_ZOOM = 9;

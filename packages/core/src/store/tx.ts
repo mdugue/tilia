@@ -303,7 +303,7 @@ export class SqlTx implements Tx {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- generic table: values are typed at the call site by InsertValues<T>
       toStatement(this.db.insert(table).values(row as never))
     );
-    this.logInsert(table, id);
+    this.logInserts(table, [{ id }]);
     this.touch(table, id, "new");
     return id;
   }
@@ -497,10 +497,6 @@ export class SqlTx implements Tx {
   private nextLogPrefix(): string {
     this.sequence += 1;
     return `${this.id}:${String(this.sequence).padStart(SEQUENCE_WIDTH, "0")}:`;
-  }
-
-  private logInsert(table: DomainTable, id: string): void {
-    this.logInserts(table, [{ id }]);
   }
 
   /** Inserts for the undo history, in statements of bounded size. */

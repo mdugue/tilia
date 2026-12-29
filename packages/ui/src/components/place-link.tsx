@@ -4,7 +4,7 @@ import { useLabels } from "../lib/labels";
 import { MorphLink } from "./morph";
 
 /** A part of a "when, where" line: plain words, or a place to link. */
-export type LinePart =
+type LinePart =
   | string
   | null
   | undefined

@@ -21,7 +21,7 @@ const present = (parts: readonly (string | null | undefined)[]): string[] =>
   parts.filter((part): part is string => Boolean(part?.trim()));
 
 /** The parts of a name a person is searched by, in the order they are read. */
-export const nameParts = (name: NameLike): (string | null)[] => [
+const nameParts = (name: NameLike): (string | null)[] => [
   name.given ?? null,
   name.callName ?? null,
   name.nickname ?? null,

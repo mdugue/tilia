@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { listPlace } from "./use-list-virtualizer";
-import type { useListVirtualizer } from "./use-list-virtualizer";
+import type { ListVirtualizer } from "./use-list-virtualizer";
 
 /**
  * List–detail: the selected record is brought into view. A list that was open
@@ -30,7 +30,7 @@ export const useReveal = ({
   /** The name its place is kept under. */
   label: string;
   scrollRef: RefObject<HTMLElement | null>;
-  virtualizer: Pick<ReturnType<typeof useListVirtualizer>, "scrollToIndex">;
+  virtualizer: Pick<ListVirtualizer, "scrollToIndex">;
 }): void => {
   const revealed = useRef<string | null>(null);
   const restored = useRef(listPlace(label));

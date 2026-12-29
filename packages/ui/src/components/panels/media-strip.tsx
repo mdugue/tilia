@@ -1,4 +1,5 @@
 import { targetKey } from "@urahn/core";
+import type { MediaItem } from "@urahn/core";
 
 import { useTranslation } from "../../i18n";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
@@ -28,18 +29,18 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
     "mediaLinks",
     (row) => row.targetKind === target.kind && row.targetId === target.id
   );
+  const titleOf = (item: MediaItem): string =>
+    item.title ?? item.originalName ?? t("panels.media.untitled");
 
   return (
     <MediaRail>
       {links.map((link) => {
         const item = snapshot.media.get(link.mediaId);
-        const title =
-          item?.title ?? item?.originalName ?? t("panels.media.untitled");
         return item ? (
           <MediaTile
             controls={
               <RemoveButton
-                label={t("edit.media.remove", { title })}
+                label={t("edit.media.remove", { title: titleOf(item) })}
                 onClick={() => {
                   void unlinkMedia(link);
                 }}
@@ -53,8 +54,6 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
       })}
       {gone.map(({ row, restore }) => {
         const item = stored.media.get(row.mediaId);
-        const title =
-          item?.title ?? item?.originalName ?? t("panels.media.untitled");
         return item ? (
           <MediaTile
             below={
@@ -64,7 +63,7 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
             }
             controls={
               <RestoreButton
-                label={t("edit.media.restore", { title })}
+                label={t("edit.media.restore", { title: titleOf(item) })}
                 onClick={restore}
               />
             }

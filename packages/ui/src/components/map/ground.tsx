@@ -18,7 +18,7 @@ const cameraOf = (map: MapLibreMap): Camera => ({
   zoom: map.getZoom(),
 });
 
-export interface MapGroundProps {
+interface MapGroundProps {
   view: MapView;
   /** Everything that stands on the map; the ground takes it into itself. */
   overlay: HTMLElement;

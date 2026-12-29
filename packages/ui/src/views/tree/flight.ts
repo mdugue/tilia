@@ -196,13 +196,11 @@ const movePill = ({ from, move, to }: Way): HTMLElement[] => {
   const places = ends.map((shape) =>
     shape.kind === "bar" ? shape.box : markOf(shape)
   );
-  const isBar = to.kind === "bar";
-  const [first, last] = [
-    layerOf("urahn-flight-ground"),
-    layerOf("urahn-flight-ground"),
-  ];
+  const first = layerOf("urahn-flight-ground");
   const middle = layerOf("urahn-flight-ground");
-  for (const element of [first, middle, last]) {
+  const last = layerOf("urahn-flight-ground");
+  const parts = [first, middle, last];
+  for (const element of parts) {
     element.style.width = `${DOT_SIZE}px`;
     element.style.height = `${DOT_SIZE}px`;
     // As strong as the bar, but for a dot, which is its colour.
@@ -244,11 +242,10 @@ const movePill = ({ from, move, to }: Way): HTMLElement[] => {
       width: round,
     }))
   );
-  const parts = [first, middle, last];
-  if (isBar || to.kind !== "dot") {
+  if (to.kind !== "dot") {
     // Its own corners and its open end, or the face, take over.
     for (const part of parts) {
-      move(part, isBar ? PILL_OPENS : PILL_CLOSES);
+      move(part, to.kind === "bar" ? PILL_OPENS : PILL_CLOSES);
     }
   }
   return parts;

@@ -19,7 +19,7 @@ import type {
   Spot,
   TimeScale,
 } from "./arrange";
-import { countKeys, groupsOf, legendEntries, OTHER } from "./colours";
+import { bySize, countKeys, groupsOf, legendEntries, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
 import { inTimeOrder, periodsOf } from "./periods";
@@ -460,23 +460,8 @@ const axisOf = (scale: TimeScale, dx: number, y: number): SunAxis => {
 };
 
 /** Most persons of a stem decide the colour of its disc and where it goes. */
-const commonest = (keys: (string | null)[]): string | null => {
-  const counts = new Map<string, number>();
-  for (const key of keys) {
-    if (key !== null) {
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-  }
-  let best: string | null = null;
-  let most = 0;
-  for (const [key, count] of counts) {
-    if (count > most) {
-      best = key;
-      most = count;
-    }
-  }
-  return best;
-};
+const commonest = (keys: (string | null)[]): string | null =>
+  bySize(countKeys(keys))[0] ?? null;
 
 const LABEL_MIN_PERSONS = 30;
 /** Height of the names behind the fans of a group. */
@@ -569,7 +554,7 @@ const onSheet = (
   arranged: { spots: Spot[]; scale: TimeScale | null }
 ) => {
   const placed: Placed[] = stems.map((stem, index) => ({
-    ...(arranged.spots[index] ?? { turn: 0, x: 0, y: 0 }),
+    ...(arranged.spots[index] ?? AT_MIDDLE),
     group: groups[index] ?? OTHER,
     stem,
   }));
@@ -827,18 +812,21 @@ export interface SunChoice {
   before?: TreeSnapshot;
 }
 
+/** The keys of a stem's founder and of everyone in its fields. */
+const keysIn = (
+  stem: Stem,
+  key: (id: string, stem: Stem) => string | null
+): (string | null)[] =>
+  [stem.founderId, ...stem.fields.map((field) => field.personId)].map((id) =>
+    key(id, stem)
+  );
+
 /** How many persons each colour is for, partners as often as they stand. */
 const countStems = (
   stems: readonly Stem[],
   key: (id: string, stem: Stem) => string | null
 ): Map<string | null, number> =>
-  countKeys(
-    stems.flatMap((stem) =>
-      [stem.founderId, ...stem.fields.map((field) => field.personId)].map(
-        (id) => key(id, stem)
-      )
-    )
-  );
+  countKeys(stems.flatMap((stem) => keysIn(stem, key)));
 
 /** The same in the tree with whom the user left out. */
 const keysBefore = (
@@ -878,16 +866,6 @@ export const layoutSun = (
       : null;
   const key = keyOf(snapshot, family, colouring, born);
   const counts = countStems(stems, key);
-  const stemKeys = new Map<Stem, string | null>();
-  for (const stem of stems) {
-    const own = [stem.founderId, ...stem.fields.map((field) => field.personId)];
-    stemKeys.set(
-      stem,
-      colouring === "lineage"
-        ? commonest(own.map((id) => key(id, stem)))
-        : key(stem.founderId, stem)
-    );
-  }
   const groups = groupsOf(
     counts,
     colouring === "born" ? inTimeOrder : undefined,
@@ -896,7 +874,11 @@ export const layoutSun = (
   const groupOfKey = (found: string | null): number =>
     found === null ? OTHER : (groups.get(found) ?? OTHER);
   const stemGroups = stems.map((stem) =>
-    groupOfKey(stemKeys.get(stem) ?? null)
+    groupOfKey(
+      colouring === "lineage"
+        ? commonest(keysIn(stem, key))
+        : key(stem.founderId, stem)
+    )
   );
   const labelOf = (found: string): string =>
     labelIn(found, born, colouring === "stem", (id) =>
@@ -1012,13 +994,11 @@ export const layoutSun = (
   const bridges = bridgesOf(family, fans);
   const ties = tiesOf(snapshot, fans);
 
-  const legend: LegendEntry[] = [...groups.entries()]
-    .toSorted((a, b) => a[1] - b[1])
-    .map(([found, group]) => ({
-      group,
-      label: labelOf(found),
-      persons: counts.get(found) ?? 0,
-    }));
+  const legend: LegendEntry[] = [...groups].map(([found, group]) => ({
+    group,
+    label: labelOf(found),
+    persons: counts.get(found) ?? 0,
+  }));
   const unknown = counts.get(null) ?? 0;
   if (unknown > 0) {
     legend.push({ group: OTHER, label: words.unknown, persons: unknown });

@@ -3,7 +3,6 @@ import {
   compareWithArchive,
   KnownProblemError,
   readUrahnManifest,
-  UnsupportedFileTypeError,
 } from "@urahn/core";
 import type { LinkedFileChoice, PickedFile, ProjectRef } from "@urahn/core";
 
@@ -13,6 +12,7 @@ import { run } from "../lib/run";
 import { openFileChoice } from "../shell/file-choice-dialog";
 import { askFileState } from "../shell/file-state-dialog";
 import {
+  asFamilyFileProblem,
   deleteProject,
   IMPORT_EXTENSIONS,
   importFile,
@@ -43,15 +43,6 @@ import { projectOfTree } from "./trees";
 /** How long the offer to open an older file's state stays. */
 const OFFER_MS = 12_000;
 
-/** A file of another kind, in the words the app has for it. */
-const asFamilyFileProblem = (error: unknown): unknown => {
-  if (error instanceof UnsupportedFileTypeError) {
-    const [name = ""] = error.fileNames;
-    return new KnownProblemError("not-family-file", { params: { name } });
-  }
-  return error;
-};
-
 /** Where a picked file lies, and whether it is the project's own file. */
 interface Place {
   place: LinkedFileChoice;
@@ -59,27 +50,22 @@ interface Place {
   own: boolean;
 }
 
-/** The project here that holds the tree of a project file, if any. */
-const projectOfFile = (file: PickedFile): ProjectRef | null => {
-  if (!isArchiveFile(file)) {
-    return null;
-  }
-  let treeId: string | null | undefined = null;
+/**
+ * What a project file says of itself; `null` where it cannot be read: the
+ * import says what is wrong with it.
+ */
+const manifestOf = (file: PickedFile) => {
   try {
-    ({ treeId } = readUrahnManifest(file.bytes));
+    return readUrahnManifest(file.bytes);
   } catch {
-    // Not readable: the import says what is wrong with it.
     return null;
   }
-  return treeId ? projectOfTree(treeId, useApp.getState().projects) : null;
 };
 
-const writtenAt = (file: PickedFile): string | null => {
-  try {
-    return readUrahnManifest(file.bytes).exportedAt;
-  } catch {
-    return null;
-  }
+/** The project here that holds the tree of a project file, if any. */
+const projectOfFile = (file: PickedFile): ProjectRef | null => {
+  const treeId = isArchiveFile(file) ? manifestOf(file)?.treeId : null;
+  return treeId ? projectOfTree(treeId, useApp.getState().projects) : null;
 };
 
 /**
@@ -227,7 +213,7 @@ const openKnown = async (
   const answer = await askFileState({
     file: file.name,
     project: projectName(useApp.getState()),
-    writtenAt: writtenAt(file),
+    writtenAt: manifestOf(file)?.exportedAt ?? null,
   });
   if (answer === "copy") {
     return await importFile(file);
@@ -322,12 +308,10 @@ export const pickAndOpen = async (): Promise<boolean> => {
  */
 export const loadLinkedFile = async (): Promise<void> => {
   const { project } = useApp.getState();
-  const read = project
-    ? await requirePlatform().linkedFiles?.read(project.ref.id)
-    : null;
   if (!project) {
     return;
   }
+  const read = await requirePlatform().linkedFiles?.read(project.ref.id);
   if (!read) {
     // Moved or not allowed since: the status offers a new place.
     useLinkedFile.setState({ problem: "missing" });

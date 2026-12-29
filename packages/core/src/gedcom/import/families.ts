@@ -5,7 +5,7 @@ import {
   decodePedigree,
   decodeRelation,
 } from "../shared/vocabulary.ts";
-import { childValue, findChild } from "../syntax/index.ts";
+import { childValue, findChild, VOID_POINTER } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
   dispatch,
@@ -37,8 +37,6 @@ interface FamilyMapping {
   family: FamilyState;
   events: MappedEvent[];
 }
-
-const VOID_POINTER = "@VOID@";
 
 const ownerOf = (state: FamilyMapping): EventOwner => ({
   events: state.events,

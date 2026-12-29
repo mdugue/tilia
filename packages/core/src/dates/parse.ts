@@ -2,13 +2,13 @@ import { toJdn } from "./jdn";
 import { foldText } from "./months";
 import { parsePoint } from "./parse-point";
 import type {
+  DateBody,
   DateLocale,
   DatePoint,
   DateQualifier,
   HistoricalDate,
 } from "./types";
 
-type DateBody = Exclude<HistoricalDate, { kind: "text" }>;
 type HeadParser = (
   tokens: readonly string[],
   locale: DateLocale

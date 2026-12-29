@@ -29,16 +29,12 @@ import { yearsText } from "../../lib/event-year";
 import { useSnapshot } from "../../state/app";
 import { kindOfItem } from "../media/logic";
 import { ExistsHint } from "../sanity/duplicates/exists";
-import {
-  citationsInPageOrder,
-  defaultSourceOrder,
-  reachOf,
-  listRepositories,
-} from "./grouping";
+import { citationsInPageOrder, defaultSourceOrder, reachOf } from "./grouping";
 import { CITATION_ROWS, SourceCitations } from "./source-citations";
 import {
   NO_REPOSITORY,
   SourceArchiveDialog,
+  useRepositoryOptions,
   useSourceDraft,
 } from "./source-form";
 import type { ArchiveRequest, SourceTextKey } from "./source-form";
@@ -90,16 +86,7 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
   const citationEdits = useRowEdits(CITATION_ROWS, editing);
   const [archive, setArchive] = useState<ArchiveRequest>();
   const { draft, patch, saved } = form;
-  const repositories = useMemo(
-    () => [
-      { label: t("fields.noRepository"), value: NO_REPOSITORY },
-      ...listRepositories(snapshot, locale).map((entry) => ({
-        label: entry.repository.name,
-        value: entry.repository.id,
-      })),
-    ],
-    [snapshot, locale, t]
-  );
+  const repositories = useRepositoryOptions();
   const repositoryId = snapshot.repositories.has(draft.repositoryId)
     ? draft.repositoryId
     : NO_REPOSITORY;

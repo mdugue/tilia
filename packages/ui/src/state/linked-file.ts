@@ -17,6 +17,7 @@ import {
   projectName,
   useApp,
 } from "./app";
+import type { AppState } from "./app";
 import { noteBackup } from "./backup";
 import { storageKindOf } from "./storage";
 import { projectKey } from "./storage-keys";
@@ -72,12 +73,12 @@ const adapter = (): LinkedFileAdapter | null =>
  * Whether projects can be kept in a file on the computer here: where the
  * platform offers it and the browser keeps what the file is renewed from.
  */
-export const useCanLinkFiles = (): boolean =>
-  useApp(
-    (state) =>
-      state.platform?.linkedFiles !== undefined &&
-      storageKindOf(state.platform) === "browser"
-  );
+export const canLinkFiles = ({
+  platform,
+}: Pick<AppState, "platform">): boolean =>
+  platform?.linkedFiles !== undefined && storageKindOf(platform) === "browser";
+
+export const useCanLinkFiles = (): boolean => useApp(canLinkFiles);
 
 const openProjectId = (): string | null =>
   useApp.getState().project?.ref.id ?? null;

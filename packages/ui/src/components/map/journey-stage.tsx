@@ -80,6 +80,7 @@ const waysPaint = (plan: JourneyPlan<unknown>, playhead: Playhead): DrawMap => {
   return (context, at, inks) => {
     const active = isUnderWay(plan, playhead);
     const { index, along } = momentAt(plan, playhead.now());
+    const share = prefersReducedMotion() ? 1 : eased(along);
     context.lineCap = "round";
     const dashed = (arc: Arc, who: number) => {
       context.setLineDash(DASH);
@@ -90,7 +91,6 @@ const waysPaint = (plan: JourneyPlan<unknown>, playhead: Playhead): DrawMap => {
     };
     for (const { from, step, to, who } of ways) {
       const arc = arcBetween(at(from), at(to));
-      const share = prefersReducedMotion() ? 1 : eased(along);
       if (active && step < index) {
         traceLife(context, arc, inks, TONES[who]);
         continue;

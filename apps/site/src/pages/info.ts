@@ -1,10 +1,4 @@
-import type {
-  FaqGroup,
-  FaqItem,
-  FaqPart,
-  LegalSection,
-  SiteText,
-} from "../content/types";
+import type { FaqGroup, FaqItem, FaqPart, SiteText } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { OPERATOR } from "../operator";
@@ -12,11 +6,7 @@ import { pagePath } from "../routes";
 import type { SiteLocale } from "../site-locales";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
-
-const section = (item: LegalSection): Markup => html`
-  <h2>${item.title}</h2>
-  ${item.paragraphs.map((paragraph) => html`<p>${paragraph}</p>`)}
-`;
+import { section } from "./legal";
 
 /** A mail to the operator with the subject already filled in. */
 const mailLink = (subject: string): Markup =>

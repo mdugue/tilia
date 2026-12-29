@@ -18,7 +18,6 @@ import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
 import { EmptyPlace } from "../tree/picture/empty-place";
-import { useTreeEditing } from "../tree/root";
 
 /*
  * The Umfeld while the tree is edited: four kinds of empty places stand in
@@ -27,7 +26,7 @@ import { useTreeEditing } from "../tree/root";
  * friends and neighbours as ties. All of it joins the tree's draft.
  */
 
-export type CircleSlotKind = Extract<
+type CircleSlotKind = Extract<
   ParticipantRole,
   "godparent" | "witness" | "friend" | "neighbor"
 >;
@@ -142,10 +141,9 @@ const fill = (
 const takenFor = (
   snapshot: TreeSnapshot,
   rootId: string,
-  kind: CircleSlotKind | null,
-  eventId: string | null
+  { eventId, kind }: CircleSlot
 ): string[] => {
-  if (kind !== null && isTie(kind)) {
+  if (isTie(kind)) {
     return [
       ...(snapshot.associationsByPerson.get(rootId) ?? []).flatMap((tie) =>
         tie.role === kind ? [tie.associateId] : []
@@ -228,21 +226,14 @@ export const SlotCard = ({
  */
 export const CirclePicker = ({ rootId }: { rootId: string }) => {
   const snapshot = useSnapshot();
-  const editing = useTreeEditing();
   const slot = usePicking((state) => state.slot);
   const label = useSlotLabel(rootId);
-  useEffect(() => {
-    if (!editing) {
-      closePicker();
-    }
-  }, [editing]);
+  // It is there only while the tree is edited, and its place goes with it.
   useEffect(() => closePicker, []);
   const atEvent = slot !== null && !isTie(slot.kind);
-  const eventId = slot?.eventId ?? null;
-  const kind = slot?.kind ?? null;
   const exclude = useMemo(
-    () => [rootId, ...takenFor(snapshot, rootId, kind, eventId)],
-    [rootId, kind, eventId, snapshot]
+    () => [rootId, ...(slot ? takenFor(snapshot, rootId, slot) : [])],
+    [rootId, slot, snapshot]
   );
   return (
     <PersonPickerDialog

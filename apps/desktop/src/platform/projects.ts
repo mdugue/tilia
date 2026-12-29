@@ -17,8 +17,8 @@ import {
 } from "./paths";
 import { createFolderRegistry } from "./registry";
 
-export const LIBRARY_DIRECTORY_NAME = "Urahn";
-export const REGISTRY_FILE_NAME = "projects.json";
+const LIBRARY_DIRECTORY_NAME = "Urahn";
+const REGISTRY_FILE_NAME = "projects.json";
 
 export type ProjectManager = Required<
   Pick<

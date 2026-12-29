@@ -7,14 +7,13 @@ import type { DesktopDeps } from "./deps";
 import { createPlaybackDerive } from "./playback";
 import { createProjectManager } from "./projects";
 import type { ProjectManager } from "./projects";
-import { createTauriDeps } from "./tauri";
 
 /**
  * The Tauri implementation of the platform ports. Construction is synchronous
  * and touches no Tauri API; the first method call does.
  */
 export const createDesktopPlatform = (
-  deps: DesktopDeps = createTauriDeps(),
+  deps: DesktopDeps,
   projects: ProjectManager = createProjectManager(deps)
 ): UrahnPlatform => ({
   ...projects,

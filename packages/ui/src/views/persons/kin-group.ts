@@ -1,4 +1,4 @@
-import { childrenOf, homePersonOf, parentsOf, partnersOf } from "@urahn/core";
+import { childrenOf, homePersonOf, parentsOf, relativesOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 /**
@@ -8,19 +8,6 @@ import type { TreeSnapshot } from "@urahn/core";
  */
 export const KIN_GROUPS = ["blood", "inLaw", "outside"] as const;
 export type KinGroup = (typeof KIN_GROUPS)[number];
-
-const parentIds = (snapshot: TreeSnapshot, personId: string): string[] =>
-  parentsOf(snapshot, personId).flatMap((link) =>
-    link.parentId ? [link.parentId] : []
-  );
-
-const childIds = (snapshot: TreeSnapshot, personId: string): string[] =>
-  childrenOf(snapshot, personId).map((link) => link.childId);
-
-const partnerIds = (snapshot: TreeSnapshot, personId: string): string[] =>
-  partnersOf(snapshot, personId).flatMap((link) =>
-    link.partnerId ? [link.partnerId] : []
-  );
 
 /** Everyone reached from `start` by `step`, `start` included. */
 const reach = (
@@ -61,13 +48,15 @@ export const kinGroupsOf = (
     }
     return groups;
   }
-  const ancestors = reach([homeId], (id) => parentIds(snapshot, id));
-  const blood = reach(ancestors, (id) => childIds(snapshot, id));
-  const tree = reach([homeId], (id) => [
-    ...parentIds(snapshot, id),
-    ...childIds(snapshot, id),
-    ...partnerIds(snapshot, id),
-  ]);
+  const ancestors = reach([homeId], (id) =>
+    parentsOf(snapshot, id).map((link) => link.parentId)
+  );
+  const blood = reach(ancestors, (id) =>
+    childrenOf(snapshot, id).map((link) => link.childId)
+  );
+  const tree = reach([homeId], (id) =>
+    relativesOf(snapshot, id).map(([, relativeId]) => relativeId)
+  );
   for (const personId of snapshot.persons.keys()) {
     if (blood.has(personId)) {
       groups.set(personId, "blood");

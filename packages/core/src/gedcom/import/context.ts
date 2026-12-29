@@ -178,6 +178,8 @@ export interface ImportContext {
   placeForm: PlaceType[];
   /** Citations by their complete GEDCOM structure. */
   citationIds: Map<string, string>;
+  /** Citations made by a use with answers, by their structure without QUAY. */
+  answeredCitations: Map<string, Row<typeof citations>>;
   inlineSourceIds: Map<string, string>;
   extraRecords: GedcomNode[];
   header: GedcomNode | null;
@@ -256,6 +258,7 @@ export const createContext = (
   splitNameIds: [],
   splitSurnamePrefixes: options.splitSurnamePrefixes ?? true,
   adoptionRefs: [],
+  answeredCitations: new Map(),
   childRefs: [],
   citationIds: new Map(),
   extraRecords: [],

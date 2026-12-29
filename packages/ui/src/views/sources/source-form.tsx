@@ -1,12 +1,32 @@
 import { sources } from "@urahn/core";
 import type { Source, SourceType, Tx } from "@urahn/core";
+import { useMemo } from "react";
 
 import { useDraft } from "../../components/edit-page";
 import type { DraftState } from "../../components/edit-page";
+import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
+import { listRepositories } from "./grouping";
 import { RepositoryDialog } from "./repository-dialog";
 
 export const NO_REPOSITORY = "";
+
+/** What the archive of a source is chosen from: none, or one of the tree. */
+export const useRepositoryOptions = () => {
+  const { t } = useTranslation("sources");
+  const snapshot = useSnapshot();
+  const locale = useLocale();
+  return useMemo(
+    () => [
+      { label: t("fields.noRepository"), value: NO_REPOSITORY },
+      ...listRepositories(snapshot, locale).map((entry) => ({
+        label: entry.repository.name,
+        value: entry.repository.id,
+      })),
+    ],
+    [snapshot, locale, t]
+  );
+};
 
 export type SourceTextKey =
   | "title"

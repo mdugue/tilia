@@ -23,7 +23,7 @@ import { degreesFrom } from "./cut";
 export type FamilyLevel = "partner" | "none";
 
 /** Which way a poster stops at a person: at their parents or their children. */
-export type BranchWay = "up" | "down";
+type BranchWay = "up" | "down";
 
 export interface LeftBranch {
   personId: string;

@@ -67,6 +67,10 @@ const TITLE_SUFFIX = ` – ${SITE_NAME}`;
 export const titled = (title: string): string =>
   title.includes(SITE_NAME) ? title : `${title}${TITLE_SUFFIX}`;
 
+/** A page title without the name of the site at its end. */
+export const untitled = (title: string): string =>
+  title.endsWith(TITLE_SUFFIX) ? title.slice(0, -TITLE_SUFFIX.length) : title;
+
 /** The two files nearly every visitor needs: headings and running text. */
 const PRELOADED_FONTS = [
   "bricolage-grotesque-latin-opsz-normal.woff2",
@@ -92,9 +96,7 @@ const structuredOf = (input: PageInput): object | undefined => {
     return structured;
   }
   const trail = crumbData(text, locale, input.parent, {
-    name: title.endsWith(TITLE_SUFFIX)
-      ? title.slice(0, -TITLE_SUFFIX.length)
-      : title,
+    name: untitled(title),
     path: address[locale],
   });
   if (structured === undefined) {

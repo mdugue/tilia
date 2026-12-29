@@ -1,11 +1,12 @@
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 import { addParticipant, addPerson, eventParticipants } from "@urahn/core";
-import type { EventParticipant, EventType, ParticipantRole } from "@urahn/core";
+import type { EventParticipant, EventType } from "@urahn/core";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useTranslation } from "../../i18n";
+import { groupBy } from "../../lib/group-by";
 import { useLabels } from "../../lib/labels";
 import { groupWord, isWedding, roleWord } from "../../lib/roles";
 import { change } from "../../lib/run";
@@ -28,7 +29,7 @@ import { OptionSelect } from "./form-parts";
 import { PersonLine } from "./person-line";
 
 /** Everyone at an event besides the one it is about. */
-export const companionsOf = (
+const companionsOf = (
   participants: readonly EventParticipant[] | undefined
 ): EventParticipant[] =>
   (participants ?? [])
@@ -69,18 +70,11 @@ export const EventPeopleLine = ({
   if (companions.length === 0) {
     return null;
   }
-  const groups = new Map<ParticipantRole, EventParticipant[]>();
-  for (const companion of companions) {
-    groups.set(companion.role, [
-      ...(groups.get(companion.role) ?? []),
-      companion,
-    ]);
-  }
   return (
     <dl
       className={`text-muted-foreground m-0 flex flex-col gap-0.5 text-sm ${className}`}
     >
-      {[...groups].map(([role, members]) => (
+      {[...groupBy(companions, (one) => one.role)].map(([role, members]) => (
         <div className="flex flex-wrap items-center gap-x-1" key={role}>
           <dt className="me-1">{groupWord(t, role, isWedding(type))}</dt>
           {members.map((member) => {

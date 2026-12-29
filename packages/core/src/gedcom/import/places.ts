@@ -11,7 +11,7 @@ const KEY_SEPARATOR = "\u0000";
 const MAX_PLACE_DEPTH = 32;
 
 /** Reads "N51.34", "W13.5" or a signed decimal. */
-export const parseCoordinate = (text: string | undefined): number | null => {
+const parseCoordinate = (text: string | undefined): number | null => {
   const groups = COORDINATE.exec(text?.trim() ?? "")?.groups;
   if (!groups?.degrees) {
     return null;

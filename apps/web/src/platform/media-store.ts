@@ -19,11 +19,8 @@ export type FileReader = (
 const isNotFound = (error: unknown): boolean => isNamed(error, "NotFoundError");
 
 /** Copies into a plain ArrayBuffer (`Blob`/streams reject shared buffers). */
-export const toArrayBuffer = (bytes: Uint8Array): ArrayBuffer => {
-  const copy = new Uint8Array(bytes.length);
-  copy.set(bytes);
-  return copy.buffer;
-};
+export const toArrayBuffer = (bytes: Uint8Array): ArrayBuffer =>
+  new Uint8Array(bytes).buffer;
 
 export const writeWithWritable: FileWriter = async (
   handle,

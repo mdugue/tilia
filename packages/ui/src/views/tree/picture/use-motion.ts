@@ -253,10 +253,14 @@ const run = (
     { from: 0.5, spread: 0.3 }
   );
 
-  const place = (key: string, move: Move<Stand>, progress: number): void => {
+  const place = (
+    key: string,
+    move: Move<Stand>,
+    at: Stand,
+    progress: number
+  ): void => {
     const shell = shells.get(key);
     const guest = guests.get(key);
-    const at = mixStand(move, progress);
     // Bent words stand where their card arrives.
     for (const moved of [guest, isRebent(move) ? undefined : shell]) {
       moved?.style.setProperty(
@@ -279,16 +283,14 @@ const run = (
     // Asked for anew: with the new view more or fewer of a crowd are near.
     const near = toDots ? byData<Styled>(world, "near") : NOBODY_NEAR;
     for (const [key, move] of motion.parts) {
-      running.now.set(key, mixStand(move, progress));
-      place(key, move, progress);
+      const at = mixStand(move, progress);
+      running.now.set(key, at);
+      place(key, move, at, progress);
       outlines.get(key)?.(progress);
       const person = near.get(key);
       if (person) {
         person.style.setProperty("animation", "none");
-        person.style.setProperty(
-          "transform",
-          nearTransform(mixStand(move, progress))
-        );
+        person.style.setProperty("transform", nearTransform(at));
       }
     }
     for (const [id, move] of motion.lines) {

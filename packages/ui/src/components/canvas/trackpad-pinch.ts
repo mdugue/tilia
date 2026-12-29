@@ -36,16 +36,14 @@ export const bindTrackpadPinch = (
       ({ scale } = event);
     }
   };
-  el.addEventListener("touchstart", countFingers, { passive: true });
-  el.addEventListener("touchend", countFingers);
-  el.addEventListener("touchcancel", countFingers);
-  el.addEventListener("gesturestart", pinch);
-  el.addEventListener("gesturechange", pinch);
+  const stop = new AbortController();
+  const { signal } = stop;
+  el.addEventListener("touchstart", countFingers, { passive: true, signal });
+  el.addEventListener("touchend", countFingers, { signal });
+  el.addEventListener("touchcancel", countFingers, { signal });
+  el.addEventListener("gesturestart", pinch, { signal });
+  el.addEventListener("gesturechange", pinch, { signal });
   return () => {
-    el.removeEventListener("touchstart", countFingers);
-    el.removeEventListener("touchend", countFingers);
-    el.removeEventListener("touchcancel", countFingers);
-    el.removeEventListener("gesturestart", pinch);
-    el.removeEventListener("gesturechange", pinch);
+    stop.abort();
   };
 };

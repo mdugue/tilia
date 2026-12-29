@@ -26,10 +26,7 @@ const workerError = (data: Failure): Error => {
     error.name = data.name;
   }
   if (data.frames !== undefined) {
-    const header = error.message
-      ? `${error.name}: ${error.message}`
-      : error.name;
-    error.stack = [header, ...data.frames, ...here].join("\n");
+    error.stack = [String(error), ...data.frames, ...here].join("\n");
   }
   return error;
 };

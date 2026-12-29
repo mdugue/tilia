@@ -12,7 +12,7 @@
 import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import identityFile from "../msix/identity.json";
+import identity from "../msix/identity.json";
 import tauriConfig from "../src-tauri/tauri.conf.json";
 import { appxManifest, fileTypesOf, hasIdentity } from "./msix-manifest";
 
@@ -44,7 +44,6 @@ const findMakeAppx = async (): Promise<string> => {
 };
 
 const main = async (): Promise<void> => {
-  const identity = identityFile;
   if (!hasIdentity(identity)) {
     console.log(
       "::warning::No Store package: msix/identity.json has no identity from Partner Center yet."

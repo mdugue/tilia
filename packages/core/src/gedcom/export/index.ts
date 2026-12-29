@@ -18,6 +18,7 @@ import { personRecord } from "./persons.ts";
 import { exportedPlaces, placeRecord } from "./places.ts";
 import { mediaRecord, repositoryRecord, sourceRecord } from "./records.ts";
 import { allocateXrefs, nextXref } from "./xrefs.ts";
+import type { XrefTable } from "./xrefs.ts";
 
 export type { GedcomExportOptions } from "./context.ts";
 
@@ -30,7 +31,10 @@ export interface GedcomExport {
 
 /** Rows GEDCOM has no structure for, as one warning per kind. */
 const reportUnwritten = (ctx: ExportContext): void => {
-  const { snapshot } = ctx;
+  const { options, snapshot, written } = ctx;
+  if (options.excludeLiving) {
+    return;
+  }
   const groups: [string, Iterable<{ id: string }>][] = [
     ["event(s) without an exported principal person", snapshot.events.values()],
     ["note(s) on records GEDCOM cannot annotate", snapshot.notes.values()],
@@ -44,11 +48,8 @@ const reportUnwritten = (ctx: ExportContext): void => {
     ],
   ];
   for (const [label, rows] of groups) {
-    let count = 0;
-    for (const row of rows) {
-      count += ctx.written.has(row.id) ? 0 : 1;
-    }
-    if (count > 0 && !ctx.options.excludeLiving) {
+    const count = [...rows].filter((row) => !written.has(row.id)).length;
+    if (count > 0) {
       ctx.warnings.push(`${count} ${label} were not exported`);
     }
   }
@@ -58,7 +59,7 @@ const createExportContext = (
   snapshot: TreeSnapshot,
   options: GedcomExportOptions,
   extraRecords: readonly GedcomNode[]
-): { ctx: ExportContext; allocate: (kind: "submitter") => string } => {
+): { ctx: ExportContext; table: XrefTable } => {
   const table = allocateXrefs(snapshot, options, extraRecords);
   const ctx: ExportContext = {
     excludedXrefs: table.excluded,
@@ -76,7 +77,7 @@ const createExportContext = (
     placeLines: new Map(),
     xrefs: table.xrefs,
   };
-  return { allocate: (kind) => nextXref(table, kind), ctx };
+  return { ctx, table };
 };
 
 const isIncluded = (ctx: ExportContext, row: { id: string }): boolean =>
@@ -92,13 +93,11 @@ export const exportGedcom = (
 ): GedcomExport => {
   const extraRecords = parseStoredNodes(
     snapshot.meta.get(EXTRA_RECORDS_META_KEY)
-  ).map((record) => structuredClone(record));
-  const { allocate, ctx } = createExportContext(
-    snapshot,
-    options,
-    extraRecords
   );
-  const submitter = submitterOf(ctx, extraRecords, () => allocate("submitter"));
+  const { ctx, table } = createExportContext(snapshot, options, extraRecords);
+  const submitter = submitterOf(ctx, extraRecords, () =>
+    nextXref(table, "submitter")
+  );
   const persons = inIdOrder(snapshot.persons.values()).filter((person) =>
     isIncluded(ctx, person)
   );

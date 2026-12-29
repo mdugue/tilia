@@ -124,22 +124,22 @@ export const useRecordWords = (): RecordWords => {
     const special: Partial<
       Record<
         MergeField,
-        (snapshot: TreeSnapshot, kind: MergeKind, id: string) => string
+        (snapshot: TreeSnapshot, id: string, kind: MergeKind) => string
       >
     > = {
-      date: (snapshot, _kind, id) =>
+      date: (snapshot, id) =>
         labels.date(snapshot.citations.get(id)?.dateValue),
-      evidence: (snapshot, _kind, id) => evidence(snapshot, id),
-      parent: (snapshot, _kind, id) =>
+      evidence,
+      parent: (snapshot, id) =>
         placeLabel(snapshot, snapshot.places.get(id)?.parentId),
-      position: (snapshot, _kind, id) => position(snapshot, id),
-      repository: (snapshot, _kind, id) => {
+      position,
+      repository: (snapshot, id) => {
         const repositoryId = snapshot.sources.get(id)?.repositoryId;
         return repositoryId
           ? nameOfRecord(snapshot, "repository", repositoryId)
           : "";
       },
-      type: (snapshot, kind, id) => {
+      type: (snapshot, id, kind) => {
         const type = textOf(snapshot, kind, id, "type");
         return type
           ? t(`domain:${kind === "place" ? "placeType" : "sourceType"}.${type}`)
@@ -168,7 +168,7 @@ export const useRecordWords = (): RecordWords => {
         return count === 0 ? t("uses.none") : t(`uses.${kind}`, { count });
       },
       value: (snapshot, kind, id, field) =>
-        special[field]?.(snapshot, kind, id) ??
+        special[field]?.(snapshot, id, kind) ??
         textOf(snapshot, kind, id, field),
     };
     return words;

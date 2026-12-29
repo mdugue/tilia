@@ -15,8 +15,9 @@ import type {
   ParentLink,
 } from "tree-utile/type";
 
-import { fromCanonical, fromJdn, toJdn } from "../dates";
+import { fromCanonical, toJdn } from "../dates";
 import type { DatePoint, DateQualifier, HistoricalDate } from "../dates";
+import { gregorianFromJdn } from "../dates/jdn";
 import type { FamilyType, ParentRelation, Sex } from "../schema";
 import { principalEvent, relationIn } from "../snapshot/selectors";
 import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
@@ -98,21 +99,11 @@ const plainPoint = (point: DatePoint): KinDatePoint | null => {
   return { day: point.day, month: point.month, year };
 };
 
-/** A Julian Day Number as a proleptic Gregorian day (1 BCE is year 0). */
-const dayPoint = (jdn: number): KinDatePoint => {
-  const point = fromJdn(jdn, "GREGORIAN");
-  return {
-    day: point.day ?? 1,
-    month: point.month ?? 1,
-    year: point.bce ? 1 - point.year : point.year,
-  };
-};
-
 const earliest = (point: DatePoint): KinDatePoint =>
-  plainPoint(point) ?? dayPoint(toJdn(point).min);
+  plainPoint(point) ?? gregorianFromJdn(toJdn(point).min);
 
 const latest = (point: DatePoint): KinDatePoint =>
-  plainPoint(point) ?? dayPoint(toJdn(point).max);
+  plainPoint(point) ?? gregorianFromJdn(toJdn(point).max);
 
 const pointSpec = (point: DatePoint, qualifier: DateQualifier): DateSpec => {
   const plain = plainPoint(point);
@@ -122,9 +113,11 @@ const pointSpec = (point: DatePoint, qualifier: DateQualifier): DateSpec => {
   }
   const range = toJdn(point);
   if (range.min === range.max) {
-    return { on: dayPoint(range.min) };
+    return { on: gregorianFromJdn(range.min) };
   }
-  return { between: [dayPoint(range.min), dayPoint(range.max)] };
+  return {
+    between: [gregorianFromJdn(range.min), gregorianFromJdn(range.max)],
+  };
 };
 
 /** `undefined` for free text and for periods, which say nothing certain. */

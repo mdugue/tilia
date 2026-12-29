@@ -37,7 +37,7 @@ const opposite = (tag: PartnerTag): PartnerTag =>
  * HUSB / WIFE for slot 1 and slot 2: by sex where that separates the two
  * partners, else by slot.
  */
-export const partnerTags = (
+const partnerTags = (
   ctx: ExportContext,
   familyId: string
 ): [PartnerTag, PartnerTag] => {

@@ -18,13 +18,11 @@ import { OwnDots, dotPath, useOwnDots } from "../tree/carried-dot";
 import { LEAVING } from "../tree/glide";
 import { personKey } from "../tree/picture/types";
 import { showInTree, useTreeHref } from "../tree/root";
-import { CELL } from "./layout";
+import { CELL, HEADROOM } from "./layout";
 import type { Dot, Everyone } from "./layout";
 import { BOX_SCALE } from "./near";
 import type { Seen } from "./near";
 
-/** Room around the picture for a press, as a share of its height. */
-const HEADROOM = 0.03;
 /** A press or the pointer finds the dot this near, in pixels. */
 const NEAR = 16;
 /** Persons who can be reached with the arrow keys, beside the straight line. */

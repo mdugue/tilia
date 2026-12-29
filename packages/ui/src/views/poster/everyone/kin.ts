@@ -36,7 +36,7 @@ export interface Kin {
 interface Couple {
   partners: string[];
   /** Each child, and whether they were born to one of the two. */
-  children: Map<string, { born: boolean }>;
+  children: Map<string, boolean>;
 }
 
 /** Every family once: two that name the same couple count as one. */
@@ -65,9 +65,10 @@ const couplesOf = (snapshot: TreeSnapshot): Couple[] => {
         const born =
           slots.length === 0 ||
           slots.some(({ slot }) => isBiological(relationIn(child, slot)));
-        couple.children.set(childId, {
-          born: born || couple.children.get(childId)?.born === true,
-        });
+        couple.children.set(
+          childId,
+          born || couple.children.get(childId) === true
+        );
       }
     }
   }
@@ -141,7 +142,7 @@ export const kinOf = (snapshot: TreeSnapshot): Kin => {
     const parents = partners.filter((id) => !hosts.has(id));
     const guest = partners.find((id) => hosts.has(id));
     const [host] = parents;
-    const own = [...children].map(([id, { born }]): KinChild => ({
+    const own = [...children].map(([id, born]): KinChild => ({
       by: guest ?? null,
       id,
       loose: !born,

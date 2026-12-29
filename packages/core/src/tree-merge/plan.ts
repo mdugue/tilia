@@ -1,3 +1,4 @@
+import { pushTo } from "../collections";
 import { dropRows, emptyRows, rowsOfTable } from "../gedcom/import/context.ts";
 import type { ImportRows, Row } from "../gedcom/import/context.ts";
 import { writeRows } from "../gedcom/import/index.ts";
@@ -34,6 +35,7 @@ import {
   identitiesOf,
   personTakingIn,
 } from "../store/merge";
+import { nextSortOrder } from "../store/merge-links";
 import { allThatGoes } from "../store/relations";
 import type { PatchValues, Tx } from "../store/tx";
 import { recordKey } from "./base";
@@ -459,9 +461,13 @@ class Planner {
         this.quiet.add(row.id);
         continue;
       }
+      const { patch, secondLineage } = personTakingIn(
+        ours,
+        row,
+        fileIdentitiesOf(row)
+      );
       if (verdict === "theirs") {
         this.replaced.add(ours.id);
-        const { patch } = personTakingIn(ours, row, fileIdentitiesOf(row));
         this.patchPerson(ours, {
           ...patch,
           isLiving: row.isLiving ?? null,
@@ -472,11 +478,6 @@ class Planner {
         });
         continue;
       }
-      const { patch, secondLineage } = personTakingIn(
-        ours,
-        row,
-        fileIdentitiesOf(row)
-      );
       if (secondLineage) {
         this.addEvent(
           {
@@ -663,15 +664,11 @@ class Planner {
   families(): void {
     const partnersOf = new Map<string, string[]>();
     for (const row of this.reading.rows.partners) {
-      const list = partnersOf.get(row.familyId) ?? [];
-      list.push(row.personId);
-      partnersOf.set(row.familyId, list);
+      pushTo(partnersOf, row.familyId, row.personId);
     }
     const childrenOf = new Map<string, string[]>();
     for (const row of this.reading.rows.children) {
-      const list = childrenOf.get(row.familyId) ?? [];
-      list.push(this.to(row.childId));
-      childrenOf.set(row.familyId, list);
+      pushTo(childrenOf, row.familyId, this.to(row.childId));
     }
     const byIdentity = uniqueIndex();
     for (const family of this.here.families.values()) {
@@ -738,10 +735,7 @@ class Planner {
       for (const link of links) {
         linked.set(`${familyId}|${link.childId}`, link.id);
       }
-      nextOrder.set(
-        familyId,
-        Math.max(-1, ...links.map((link) => link.sortOrder)) + 1
-      );
+      nextOrder.set(familyId, nextSortOrder(links));
     }
     for (const row of this.reading.rows.children) {
       if (this.quiet.has(row.familyId)) {
@@ -778,10 +772,7 @@ class Planner {
       for (const name of names) {
         keys.set(`${personId}|${nameKey(name)}`, name.id);
       }
-      nextOrder.set(
-        personId,
-        Math.max(-1, ...names.map((name) => name.sortOrder)) + 1
-      );
+      nextOrder.set(personId, nextSortOrder(names));
     }
     for (const row of this.reading.rows.names) {
       if (this.quiet.has(row.personId)) {
@@ -860,15 +851,9 @@ class Planner {
     }
   }
 
-  /** The only principal of an event of the file, by their id there. */
-  onlyPrincipalInFile(event: Row<typeof events>): string | undefined {
-    const principals = this.principalsInFile(event);
-    return principals.length === 1 ? principals[0] : undefined;
-  }
-
   /** The paired person who is the only principal of an event of the file. */
   ownerHere(event: Row<typeof events>): string | undefined {
-    const only = this.onlyPrincipalInFile(event);
+    const only = onlyOne(this.principalsInFile(event));
     return only ? this.same.get(only) : undefined;
   }
 
@@ -880,8 +865,8 @@ class Planner {
     if (event.familyId) {
       return this.quiet.has(event.familyId);
     }
-    const only = this.onlyPrincipalInFile(event);
     const principals = this.principalsInFile(event);
+    const only = onlyOne(principals);
     return (
       (only !== undefined && this.quiet.has(only)) ||
       (principals.length > 0 && principals.every((id) => this.dropped.has(id)))
@@ -1238,14 +1223,14 @@ class Planner {
     const names = new Map<string, Row<typeof personNames>[]>();
     for (const row of this.rows.names) {
       if (this.firstInFile.has(row.id)) {
-        names.set(row.personId, [...(names.get(row.personId) ?? []), row]);
+        pushTo(names, row.personId, row);
       }
     }
     const leading = new Map<string, Row<typeof events>[]>();
     for (const row of this.rows.events) {
       const owner = row.familyId ?? ownerOf.get(row.id);
       if (owner && this.firstInFile.has(row.id)) {
-        leading.set(owner, [...(leading.get(owner) ?? []), row]);
+        pushTo(leading, owner, row);
       }
     }
     return { events: leading, names };
@@ -1295,9 +1280,8 @@ class Planner {
     found: ReadonlySet<string>,
     leading: LeadingRows
   ): void {
-    const goneEvents = this.ownEventsHere(hereId).filter(
-      (event) => !found.has(event.id)
-    );
+    const ownEvents = this.ownEventsHere(hereId);
+    const goneEvents = ownEvents.filter((event) => !found.has(event.id));
     // A name the file leaves out on purpose was never in it (D-112).
     const goneNames = (this.here.namesByPerson.get(hereId) ?? []).filter(
       (name) => !(found.has(name.id) || isNameWithheld(this.here, name))
@@ -1319,11 +1303,7 @@ class Planner {
         }
       }
     }
-    this.firstAgain(
-      goneEvents,
-      leading.events.get(hereId) ?? [],
-      this.ownEventsHere(hereId)
-    );
+    this.firstAgain(goneEvents, leading.events.get(hereId) ?? [], ownEvents);
   }
 
   replaceFamily(
@@ -1331,9 +1311,8 @@ class Planner {
     found: ReadonlySet<string>,
     leading: LeadingRows
   ): void {
-    const goneEvents = (this.here.eventsByFamily.get(hereId) ?? []).filter(
-      (event) => !found.has(event.id)
-    );
+    const eventsHere = this.here.eventsByFamily.get(hereId) ?? [];
+    const goneEvents = eventsHere.filter((event) => !found.has(event.id));
     this.removals.events.push(...goneEvents.map((event) => event.id));
     for (const link of this.here.childrenByFamily.get(hereId) ?? []) {
       // A child the user keeps stays with their parents.
@@ -1341,11 +1320,7 @@ class Planner {
         this.removals.children.push(link.id);
       }
     }
-    this.firstAgain(
-      goneEvents,
-      leading.events.get(hereId) ?? [],
-      this.here.eventsByFamily.get(hereId) ?? []
-    );
+    this.firstAgain(goneEvents, leading.events.get(hereId) ?? [], eventsHere);
   }
 
   /**

@@ -14,12 +14,12 @@ import type {
   TreeSnapshot,
 } from "@urahn/core";
 
-/** The year of an event's date, as `yearOf`; `null` without a date. */
-export const yearOfEvent = (event: LifeEvent | undefined): number | null =>
-  event?.dateValue ? yearOf(fromCanonical(event.dateValue)) : null;
-
 const dateOf = (event: LifeEvent | undefined): HistoricalDate | null =>
   event?.dateValue ? fromCanonical(event.dateValue) : null;
+
+/** The year of an event's date, as `yearOf`; `null` without a date. */
+export const yearOfEvent = (event: LifeEvent | undefined): number | null =>
+  yearOf(dateOf(event));
 
 /** The event's date names one day, month or year, without "about" or "before". */
 export const isExactEvent = (event: LifeEvent | undefined): boolean => {

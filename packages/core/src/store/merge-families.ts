@@ -5,7 +5,7 @@ import { ChildTies } from "./child-ties";
 import type { TieClash } from "./child-ties";
 import { recordAction } from "./draft";
 import { extensionsTakingIn, identitiesOf } from "./merge";
-import { childForBoth, LinkMover, saysAll } from "./merge-links";
+import { childForBoth, LinkMover, nextSortOrder, saysAll } from "./merge-links";
 import type { Slot } from "./merge-links";
 import type { Tx } from "./tx";
 
@@ -241,7 +241,7 @@ const keptOf = (tx: Tx, snapshot: TreeSnapshot, keep: Family): Kept => {
     identities: [],
     links: new LinkMover(tx, snapshot),
     partners,
-    sortOrder: Math.max(-1, ...children.map((child) => child.sortOrder)) + 1,
+    sortOrder: nextSortOrder(children),
     type: keep.type,
   };
 };

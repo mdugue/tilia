@@ -52,12 +52,9 @@ export const useLinkMedia = (
       for (const mediaId of mediaIds) {
         if (!linked.has(mediaId)) {
           linked.add(mediaId);
-          linkMedia(
-            tx,
-            mediaId,
-            { id: target.id, kind: target.kind },
-            { sortOrder: links.length + added.length }
-          );
+          linkMedia(tx, mediaId, target, {
+            sortOrder: links.length + added.length,
+          });
           added.push(mediaId);
         }
       }

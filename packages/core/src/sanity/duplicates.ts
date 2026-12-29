@@ -1,3 +1,4 @@
+import { pushTo } from "../collections";
 import { formatYearSpan } from "../dates/format";
 import { keptApart, pairKey } from "../duplicates/apart";
 import { ancestorsOf } from "../kinship/graph";
@@ -58,7 +59,7 @@ const numbersByList = (
 };
 
 /** Phonetic surname key + given-name key, or `null` if either is not known. */
-export const duplicateKeyOf = (
+const duplicateKeyOf = (
   snapshot: TreeSnapshot,
   personId: string
 ): string | null => {
@@ -66,7 +67,7 @@ export const duplicateKeyOf = (
   return name ? nameKeyOf(name) : null;
 };
 
-export const duplicateEntryOf = (
+const duplicateEntryOf = (
   context: SanityContext,
   personId: string
 ): DuplicateEntry => {
@@ -298,13 +299,7 @@ export const duplicateBuckets = (
   for (const personId of context.snapshot.persons.keys()) {
     const key = duplicateKeyOf(context.snapshot, personId);
     if (key !== null) {
-      const entry = duplicateEntryOf(context, personId);
-      const bucket = buckets.get(key);
-      if (bucket) {
-        bucket.push(entry);
-      } else {
-        buckets.set(key, [entry]);
-      }
+      pushTo(buckets, key, duplicateEntryOf(context, personId));
     }
   }
   return buckets;

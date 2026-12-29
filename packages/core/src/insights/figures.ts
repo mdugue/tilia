@@ -1,4 +1,5 @@
 import { collatorFor } from "../collator";
+import { groupBy } from "../collections";
 import { ahnentafel } from "../kinship/ahnentafel";
 import { todayAsJdn, yearOfJdn } from "../sanity/context";
 import { outdatedRecordYearOf } from "../snapshot/living";
@@ -197,9 +198,7 @@ const generationsOf = (snapshot: TreeSnapshot): number => {
     path.add(personId);
     let deepest = 0;
     for (const { parentId } of parentsOf(snapshot, personId)) {
-      if (parentId) {
-        deepest = Math.max(deepest, measure(parentId, path));
-      }
+      deepest = Math.max(deepest, measure(parentId, path));
     }
     path.delete(personId);
     depth.set(personId, deepest + 1);
@@ -256,27 +255,14 @@ const byName = (
   personIds: readonly string[],
   nameOf: (personId: string) => string,
   collator: Intl.Collator
-): NameBearers[] => {
-  const groups = new Map<string, string[]>();
-  for (const personId of personIds) {
-    const name = nameOf(personId);
-    if (name) {
-      const group = groups.get(name);
-      if (group) {
-        group.push(personId);
-      } else {
-        groups.set(name, [personId]);
-      }
-    }
-  }
-  return [...groups]
+): NameBearers[] =>
+  [...groupBy(personIds, (personId) => nameOf(personId) || null)]
     .map(([name, bearers]) => ({ name, personIds: bearers }))
     .toSorted(
       (left, right) =>
         right.personIds.length - left.personIds.length ||
         collator.compare(left.name, right.name)
     );
-};
 
 const nameFigures = (
   snapshot: TreeSnapshot,
@@ -331,9 +317,9 @@ const largestFamilyOf = (
         childIds: children.map((child) => child.childId),
         children: children.length,
         familyId,
-        partnerIds: (snapshot.partnersByFamily.get(familyId) ?? [])
-          .map((partner) => partner.personId)
-          .filter((personId) => personId !== null),
+        partnerIds: (snapshot.partnersByFamily.get(familyId) ?? []).map(
+          (partner) => partner.personId
+        ),
         span: spanOf(
           children.map((child) => yearOfEvent(birthOf(snapshot, child.childId)))
         ),

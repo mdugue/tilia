@@ -1,3 +1,4 @@
+import { pushTo } from "@urahn/core";
 import { LngLatBounds, Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { LngLat, MapMouseEvent } from "maplibre-gl";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -146,7 +147,7 @@ const spreadOffsets = (points: readonly MapPoint[]): number[] => {
   const groups = new Map<string, number[]>();
   for (const [position, point] of points.entries()) {
     const spot = `${point.lat.toFixed(OVERLAP_DIGITS)}:${point.lng.toFixed(OVERLAP_DIGITS)}`;
-    groups.set(spot, [...(groups.get(spot) ?? []), position]);
+    pushTo(groups, spot, position);
   }
   const offsets = points.map(() => 0);
   for (const members of groups.values()) {

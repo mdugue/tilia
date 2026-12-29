@@ -17,8 +17,6 @@ export interface PersonPickerProps {
   exclude?: readonly string[];
   /** `false` when the owner never accepts an empty value. */
   clearable?: boolean;
-  /** Title of the dialog; defaults to the label. */
-  dialogTitle?: string;
 }
 
 /** Form field that shows the chosen person and opens the person picker. */
@@ -29,7 +27,6 @@ export const PersonPicker = ({
   placeholder,
   exclude,
   clearable = true,
-  dialogTitle,
 }: PersonPickerProps) => {
   const { t } = useTranslation();
   const snapshot = useSnapshot();
@@ -89,7 +86,7 @@ export const PersonPicker = ({
         onOpenChange={setOpen}
         onPick={onChange}
         open={open}
-        title={dialogTitle ?? label}
+        title={label}
       />
     </div>
   );

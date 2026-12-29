@@ -32,7 +32,7 @@ import {
 } from "./paper";
 import type { Panels } from "./paper";
 import type { PosterPeriod } from "./periods";
-import { birthKey } from "./rings";
+import { byBirth } from "./rings";
 import type { Descent } from "./rings";
 import { layoutSun } from "./sun";
 import type { SunColouring, SunLayout, SunWords } from "./sun";
@@ -93,10 +93,7 @@ export const hueOrderOf = (
     return "time";
   }
   // Ancestors are coloured by the grandparents' four sides, on every kind.
-  return (kind === "fan" || kind === "tree" || kind === "timeline") &&
-    hasSides(part)
-    ? "sides"
-    : "plain";
+  return kind !== "stems" && hasSides(part) ? "sides" : "plain";
 };
 
 export interface PosterOptions extends Casting {
@@ -206,7 +203,7 @@ const GAP_X = 6;
 const GAP_Y = 20;
 
 /** What stands in a box, as printed. */
-export interface BoxText {
+interface BoxText {
   name: string;
   /** The lifespan; empty where the poster keeps it to itself. */
   years: string;
@@ -471,9 +468,6 @@ const portraitsIn =
         }
       : null;
   };
-
-const byBirth = (snapshot: TreeSnapshot) => (a: string, b: string) =>
-  birthKey(snapshot, a) - birthKey(snapshot, b);
 
 /**
  * A person's partners, and their children by family: the children of one
@@ -776,10 +770,9 @@ const drawTree = (
   const couples: Couple[] = [];
   const boxOf = (item: Placed): PlacedBox => {
     const boxHeight = heightOf(item.node);
-    const half =
-      (halfRowOf.get(item) ?? 0) * ((boxHeights[item.depth] ?? 0) + SUB_GAP);
-    const rowTop = (top[item.depth] ?? 0) + half;
     const slot = boxHeights[item.depth] ?? 0;
+    const rowTop =
+      (top[item.depth] ?? 0) + (halfRowOf.get(item) ?? 0) * (slot + SUB_GAP);
     // Ancestors stand on a common line, descendants hang from one.
     const y = upward ? rowTop + slot - boxHeight : rowTop;
     return {
@@ -806,39 +799,13 @@ const drawTree = (
     }
     const kids = item.children.map(boxOf);
     const centre = centreX(box);
-    if (upward) {
-      // One line from the child up to each parent, bent round twice.
-      const mid = (top[item.depth] ?? box.y) - GAP_Y / 2;
-      for (const kid of kids) {
-        const x = centreX(kid);
-        lines.push(
-          joinLine({
-            from: { boxes: [box.key] },
-            id: kid.key,
-            points: [
-              [centre, box.y],
-              [centre, mid],
-              [x, mid],
-              [x, kid.y + kid.height],
-            ],
-            to: kid.key,
-          })
-        );
-      }
-      const [father, mother] = kids;
-      if (father && mother) {
-        couples.push({
-          at: { line: father.key },
-          first: father.personId,
-          second: mother.personId,
-          x: centre,
-          y: mid,
-        });
-      }
-      return;
-    }
-    const bottom = box.y + box.height;
-    const mid = (top[item.depth + 1] ?? bottom + GAP_Y) - GAP_Y / 2;
+    // One line to each box of the next row, up or down, bent round twice.
+    const start = upward ? box.y : box.y + box.height;
+    const mid =
+      (upward
+        ? (top[item.depth] ?? start)
+        : (top[item.depth + 1] ?? start + GAP_Y)) -
+      GAP_Y / 2;
     for (const kid of kids) {
       const x = centreX(kid);
       lines.push(
@@ -846,14 +813,24 @@ const drawTree = (
           from: { boxes: [box.key] },
           id: kid.key,
           points: [
-            [centre, bottom],
+            [centre, start],
             [centre, mid],
             [x, mid],
-            [x, kid.y],
+            [x, upward ? kid.y + kid.height : kid.y],
           ],
           to: kid.key,
         })
       );
+    }
+    const [father, mother] = kids;
+    if (upward && father && mother) {
+      couples.push({
+        at: { line: father.key },
+        first: father.personId,
+        second: mother.personId,
+        x: centre,
+        y: mid,
+      });
     }
   });
   return { boxes, couples, lines, ...extentOf(boxes) };
@@ -861,22 +838,11 @@ const drawTree = (
 
 type Drawn = Omit<Built, "shown" | "nameSizes" | "groups">;
 
-const shownOf = (boxes: readonly PlacedBox[]): number => {
-  const shown = new Set<string>();
-  for (const box of boxes) {
-    shown.add(box.personId);
-    for (const partner of box.partners) {
-      shown.add(partner);
-    }
-  }
-  return shown.size;
-};
-
 const treeLayout = (drawn: Drawn): Built => ({
   ...drawn,
   groups: [],
   nameSizes: [NAME_SIZE],
-  shown: shownOf(drawn.boxes),
+  shown: drawnIn({ boxes: drawn.boxes }).size,
 });
 
 const drawOne = (tree: TreeNode, upward: boolean, staggered = false) =>
@@ -1467,20 +1433,15 @@ const columnOf = (generation: number) => -generation * (BOX_WIDTH + COLUMN_GAP);
  * every line is turned with the boxes.
  */
 const onItsSide = (drawing: Drawing): Drawing => {
-  const rows = rowsOf(drawing.boxes);
-  const generations = [...rows.keys()].toSorted((a, b) => a - b);
   // Top of a row is its column's left edge, its bottom the right edge.
-  const knots = generations
-    .toSorted((a, b) => b - a)
-    .flatMap((generation): [number, number][] => {
-      const row = rows.get(generation);
+  const knots = [...rowsOf(drawing.boxes)]
+    .toSorted(([a], [b]) => b - a)
+    .flatMap(([generation, { bottom, top }]): [number, number][] => {
       const left = columnOf(generation);
-      return row
-        ? [
-            [row.top, left],
-            [row.bottom, left + BOX_WIDTH],
-          ]
-        : [];
+      return [
+        [top, left],
+        [bottom, left + BOX_WIDTH],
+      ];
     });
   const across = through(knots);
   const tallest = Math.max(
@@ -1733,16 +1694,14 @@ const onArcs = (drawing: Drawing): Drawing => {
     return upward ? Math.PI / 2 - turn : (Math.PI * 3) / 2 + turn;
   };
   // Rows of the drawing map to their radius, the gaps between in proportion.
-  const knots = [...rows]
-    .toSorted(([, a], [, b]) => a.top - b.top)
-    .flatMap(([generation, row]): [number, number][] => {
-      const radius = radii.get(generation) ?? 0;
-      const signed = generation >= 0 ? radius : -radius;
-      return [
-        [row.top, signed],
-        [row.bottom, signed],
-      ];
-    });
+  const knots = rowsByTop.flatMap(([generation, row]): [number, number][] => {
+    const radius = radii.get(generation) ?? 0;
+    const signed = generation >= 0 ? radius : -radius;
+    return [
+      [row.top, signed],
+      [row.bottom, signed],
+    ];
+  });
   const radial = through(knots);
   const rootY = root.y + root.height / 2;
   const bend = ([x, y]: readonly [number, number]): [number, number] => {
@@ -2539,8 +2498,12 @@ const fanPoster = (snapshot: TreeSnapshot, options: BuildOptions): Built => {
     options.before
   );
   const ring = options.umfeld
-    ? umfeldRing(snapshot, options.rootId, fan, options.words.name, (text) =>
-        options.words.width(text)
+    ? umfeldRing(
+        snapshot,
+        options.rootId,
+        fan,
+        options.words.name,
+        options.words.width
       )
     : null;
   return {

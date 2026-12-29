@@ -17,6 +17,19 @@ const familiesOf = (fontFamily: string): Set<string> =>
       .map((family) => family.trim().replaceAll(QUOTES, "").toLowerCase())
   );
 
+/** The family a face is of, as its rule names it. */
+const familyOf = (face: CSSFontFaceRule): string =>
+  face.style.getPropertyValue("font-family").trim().replaceAll(QUOTES, "");
+
+/** Where the file of a face lies, if its rule names one. */
+const fileOf = (face: CSSFontFaceRule): string | null => {
+  const source = FIRST_URL.exec(face.style.getPropertyValue("src"))?.groups
+    ?.url;
+  return source
+    ? new URL(source, face.parentStyleSheet?.href ?? document.baseURI).href
+    : null;
+};
+
 /** The app's own font faces of these families. */
 const facesOf = (families: Set<string>): CSSFontFaceRule[] => {
   const faces: CSSFontFaceRule[] = [];
@@ -31,13 +44,7 @@ const facesOf = (families: Set<string>): CSSFontFaceRule[] => {
     for (const rule of rules) {
       if (
         rule instanceof CSSFontFaceRule &&
-        families.has(
-          rule.style
-            .getPropertyValue("font-family")
-            .trim()
-            .replaceAll(QUOTES, "")
-            .toLowerCase()
-        )
+        families.has(familyOf(rule).toLowerCase())
       ) {
         faces.push(rule);
       }
@@ -57,17 +64,12 @@ const dataUrl = async (url: string): Promise<string> => {
 
 /** One face with its file inside, or nothing where the file cannot be read. */
 const embedded = async (face: CSSFontFaceRule): Promise<string> => {
-  const source = FIRST_URL.exec(face.style.getPropertyValue("src"))?.groups
-    ?.url;
-  if (!source) {
-    return "";
-  }
   try {
-    const url = new URL(
-      source,
-      face.parentStyleSheet?.href ?? document.baseURI
-    );
-    const inside = await dataUrl(url.href);
+    const url = fileOf(face);
+    if (!url) {
+      return "";
+    }
+    const inside = await dataUrl(url);
     const rest = [
       "font-family",
       "font-style",
@@ -104,7 +106,6 @@ export const fontFacesFor = async (fontFamily: string): Promise<string> => {
   return parts.join("");
 };
 
-/** A font file of the app, as a worker needs it to load the face itself. */
 /**
  * A canvas cannot be told to set old-style figures. A face can: the worker
  * loads each file a second time under this name, with those figures on.
@@ -122,6 +123,7 @@ export const withOldFigures = (families: string): string =>
     families,
   ].join(", ");
 
+/** A font file of the app, as a worker needs it to load the face itself. */
 export interface FontFile {
   family: string;
   url: string;
@@ -137,20 +139,18 @@ export interface FontFile {
  */
 export const fontFilesFor = (fontFamily: string): FontFile[] =>
   facesOf(familiesOf(fontFamily)).flatMap((face) => {
-    const source = FIRST_URL.exec(face.style.getPropertyValue("src"))?.groups
-      ?.url;
-    if (!source) {
+    const url = fileOf(face);
+    if (!url) {
       return [];
     }
     const value = (name: string) => face.style.getPropertyValue(name).trim();
     return [
       {
-        family: value("font-family").replaceAll(QUOTES, ""),
+        family: familyOf(face),
         stretch: value("font-stretch"),
         style: value("font-style"),
         unicodeRange: value("unicode-range"),
-        url: new URL(source, face.parentStyleSheet?.href ?? document.baseURI)
-          .href,
+        url,
         weight: value("font-weight"),
       },
     ];

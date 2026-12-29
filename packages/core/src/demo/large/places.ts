@@ -253,7 +253,7 @@ export const placeIdOf = (ids: PlaceIds, key: string): string => {
 };
 
 /** Human-readable name of a place key, for captions and transcriptions. */
-export const PLACE_LABELS: ReadonlyMap<string, string> = new Map(
+const PLACE_LABELS: ReadonlyMap<string, string> = new Map(
   PLACES.map(([key, name]) => [key, name])
 );
 

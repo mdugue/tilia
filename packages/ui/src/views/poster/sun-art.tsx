@@ -112,7 +112,7 @@ export const SunFanArt = ({
       ))}
       <Founder colours={colours} fan={fan} marked={marked} />
       {shown.map(({ segment, faint }) => (
-        <RingName colours={colours} curved faint={faint} segment={segment} />
+        <RingName colours={colours} faint={faint} segment={segment} />
       ))}
     </g>
   );
@@ -305,16 +305,16 @@ const bridgesShown = (
 export const SunArt = ({
   sun,
   colours,
-  bridges = false,
-  ties = false,
-  marked = null,
+  bridges,
+  ties,
+  marked,
   undated,
 }: {
   sun: SunLayout;
   colours: PaperColours;
-  bridges?: boolean;
-  ties?: boolean;
-  marked?: Marked;
+  bridges: boolean;
+  ties: boolean;
+  marked: Marked;
   undated: string;
 }) => (
   <g>

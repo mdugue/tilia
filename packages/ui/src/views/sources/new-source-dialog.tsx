@@ -9,16 +9,14 @@ import {
 } from "@ui-sdk/react/dialog";
 import { addSource, SOURCE_TYPES } from "@urahn/core";
 import type { SourceType } from "@urahn/core";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { SelectField, TextField } from "../../components/data-table/toolbar";
-import { useLocale, useTranslation } from "../../i18n";
+import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
-import { mutate, useSnapshot } from "../../state/app";
+import { mutate } from "../../state/app";
 import { navigate } from "../../state/router";
-import { listRepositories } from "./grouping";
-
-const NO_REPOSITORY = "";
+import { NO_REPOSITORY, useRepositoryOptions } from "./source-form";
 
 interface Draft {
   title: string;
@@ -28,8 +26,6 @@ interface Draft {
 
 const NewSourceForm = ({ onDone }: { onDone: () => void }) => {
   const { t } = useTranslation("sources");
-  const snapshot = useSnapshot();
-  const locale = useLocale();
   const [draft, setDraft] = useState<Draft>({
     repositoryId: NO_REPOSITORY,
     title: "",
@@ -38,16 +34,7 @@ const NewSourceForm = ({ onDone }: { onDone: () => void }) => {
   const patch = (changes: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...changes }));
   };
-  const repositories = useMemo(
-    () => [
-      { label: t("fields.noRepository"), value: NO_REPOSITORY },
-      ...listRepositories(snapshot, locale).map((entry) => ({
-        label: entry.repository.name,
-        value: entry.repository.id,
-      })),
-    ],
-    [snapshot, locale, t]
-  );
+  const repositories = useRepositoryOptions();
 
   const create = async () => {
     const id = await run(

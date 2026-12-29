@@ -1,7 +1,7 @@
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Radio, RadioGroup } from "@ui-sdk/react/radio";
 
-export interface ChipOption<T extends string> {
+interface ChipOption<T extends string> {
   value: T;
   label: string;
   /** A small symbol before the label, e.g. ♀. */

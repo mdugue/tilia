@@ -25,8 +25,9 @@ const checkTimings = async (args: string[]): Promise<void> => {
   if (!option || args.includes("--update-timings")) {
     return;
   }
+  const timingsFile = option.slice("--timings=".length);
   const timings = await Bun.file(
-    path.join(import.meta.dir, option.slice("--timings=".length))
+    path.join(import.meta.dir, timingsFile)
   ).text();
   const files = await readdir(import.meta.dir);
   const missing = files.filter(
@@ -34,12 +35,13 @@ const checkTimings = async (args: string[]): Promise<void> => {
   );
   if (missing.length > 0) {
     throw new Error(
-      `No duration in ${option.slice("--timings=".length)} for ${missing.join(", ")}. Measure them: bun run e2e:only --timings=timings.json --update-timings`
+      `No duration in ${timingsFile} for ${missing.join(", ")}. Measure them: bun run e2e:only --timings=timings.json --update-timings`
     );
   }
 };
 
-await checkTimings(process.argv.slice(2));
+const args = process.argv.slice(2);
+await checkTimings(args);
 
 const cores = availableParallelism();
 const workers = Math.max(
@@ -58,7 +60,7 @@ const child = Bun.spawn(
     `--parallel=${workers}`,
     "--no-isolate",
     `--max-concurrency=${perWorker}`,
-    ...process.argv.slice(2),
+    ...args,
   ],
   { cwd: import.meta.dir, stdio: ["inherit", "inherit", "inherit"] }
 );

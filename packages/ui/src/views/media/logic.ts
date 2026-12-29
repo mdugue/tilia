@@ -9,15 +9,8 @@ import type { CropRect, MediaItem, MediaKind, TreeSnapshot } from "@urahn/core";
 import { byRank } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
 
-export type KindFilter = "all" | "images" | "videos" | "audio" | "documents";
-
-export const KIND_FILTERS: readonly KindFilter[] = [
-  "all",
-  "images",
-  "videos",
-  "audio",
-  "documents",
-];
+export const KIND_FILTERS = ["images", "videos", "audio", "documents"] as const;
+type KindFilter = (typeof KIND_FILTERS)[number];
 
 type TypedItem = Pick<MediaItem, "mimeType" | "fileExtension">;
 
@@ -156,14 +149,13 @@ const MIN_COLUMNS = 2;
 export const columnsFor = (width: number, minTileWidth: number): number =>
   Math.max(MIN_COLUMNS, Math.floor(width / minTileWidth));
 
-const BYTE_STEP = BYTES_PER_KILOBYTE;
 const BYTE_UNITS = ["B", "KB", "MB", "GB"] as const;
 
 export const formatBytes = (bytes: number, locale = "de"): string => {
   let value = bytes;
   let unit = 0;
-  while (value >= BYTE_STEP && unit < BYTE_UNITS.length - 1) {
-    value /= BYTE_STEP;
+  while (value >= BYTES_PER_KILOBYTE && unit < BYTE_UNITS.length - 1) {
+    value /= BYTES_PER_KILOBYTE;
     unit += 1;
   }
   const formatted = new Intl.NumberFormat(locale, {

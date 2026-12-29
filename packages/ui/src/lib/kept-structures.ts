@@ -2,7 +2,7 @@
  * What an import kept as written but does not show, in groups a person
  * can read: the report names the group, and for the open groups the tags.
  */
-export type KeptGroup =
+type KeptGroup =
   | "submitter"
   | "ordinances"
   | "contact"

@@ -103,7 +103,7 @@ const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
     <text
       className={className}
       fontSize={text.fontSize}
-      textAnchor={text.anchor}
+      textAnchor="middle"
       transform={
         text.rotate === 0
           ? undefined

@@ -1,17 +1,16 @@
 import { originalMedia } from "../../media/playback";
 import { isTreatedAsLiving } from "../../snapshot/living";
 import type { Person, TreeSnapshot } from "../../snapshot/types";
+import { VOID_POINTER } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import { inIdOrder, todayOf } from "./context.ts";
 import type { GedcomExportOptions, XrefKind } from "./context.ts";
 
 const XREF = /^@[^@#\s][^@\s]*@$/u;
-const VOID_POINTER = "@VOID@";
 
 const PREFIXES: Readonly<Record<XrefKind, string>> = {
   family: "F",
   media: "O",
-  note: "N",
   person: "I",
   place: "L",
   repository: "R",
@@ -31,7 +30,7 @@ export const isUsableXref = (xref: string | null | undefined): xref is string =>
  * Left out of an export without the living: whoever is private, marked as
  * living, or not known to have died and young enough to be alive.
  */
-export const isExcludedPerson = (
+const isExcludedPerson = (
   snapshot: TreeSnapshot,
   person: Person,
   options: GedcomExportOptions
@@ -90,7 +89,6 @@ export const allocateXrefs = (
     xrefs: {
       family: new Map(),
       media: new Map(),
-      note: new Map(),
       person: new Map(),
       place: new Map(),
       repository: new Map(),

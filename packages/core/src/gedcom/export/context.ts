@@ -7,6 +7,7 @@ import type {
 } from "../../snapshot/types";
 import type { FileStand } from "../../tree-merge/base.ts";
 import { fromExtension } from "../shared/extensions.ts";
+import { node } from "../syntax/index.ts";
 import type { GedcomNode, GedcomVersion } from "../syntax/index.ts";
 
 export interface GedcomExportOptions {
@@ -36,7 +37,6 @@ export type XrefKind =
   | "repository"
   | "media"
   | "place"
-  | "note"
   | "submitter";
 
 /** What every PLAC of one place says, whatever it stands under. */
@@ -45,7 +45,7 @@ export interface PlaceLine {
   translations: GedcomNode[];
 }
 
-export interface SharedNote {
+interface SharedNote {
   xref: string;
   note: ResearchNote;
 }
@@ -82,6 +82,12 @@ export const isModern = (ctx: ExportContext): boolean => ctx.version === "7.0";
 export const present = (
   nodes: readonly (GedcomNode | undefined)[]
 ): GedcomNode[] => nodes.filter((child) => child !== undefined);
+
+/** `node` for a text that may be missing or empty: then there is none. */
+export const piece = (
+  tag: string,
+  value: string | null | undefined
+): GedcomNode | undefined => (value ? node(tag, value) : undefined);
 
 const byId = (left: { id: string }, right: { id: string }): number =>
   left.id < right.id ? -1 : Number(left.id > right.id);
@@ -192,14 +198,12 @@ export const hasExtension = (
   ...path: string[]
 ): boolean => {
   let level = extensions ?? [];
-  for (const [index, tag] of path.entries()) {
+  for (const tag of path) {
     const found = level.find((extension) => extension.tag === tag);
     if (!found) {
       return false;
     }
-    if (index < path.length - 1) {
-      level = found.children ?? [];
-    }
+    level = found.children ?? [];
   }
   return true;
 };

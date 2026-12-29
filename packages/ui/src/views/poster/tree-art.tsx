@@ -323,7 +323,6 @@ const TreeBox = ({
   );
 };
 
-/** A polyline with its bends rounded off. */
 type Point = readonly [number, number];
 
 /** How far a point lies outside a box; 0 on or in it. */
@@ -406,11 +405,7 @@ const widthOf = (depth: number): number =>
   LINE_WIDTHS[Math.min(depth, LINE_WIDTHS.length) - 1] ?? LINE_WIDTH;
 
 /** The point `by` mm from `from` on the way to `to`, or `to` where that is nearer. */
-const onTheWay = (
-  from: readonly [number, number],
-  to: readonly [number, number],
-  by: number
-): Point => {
+const onTheWay = (from: Point, to: Point, by: number): Point => {
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
   const share = length > by ? by / length : 1;
   return [
@@ -419,7 +414,8 @@ const onTheWay = (
   ];
 };
 
-export const bentPath = (points: readonly (readonly [number, number])[]) => {
+/** A polyline with its bends rounded off. */
+const bentPath = (points: readonly Point[]): string => {
   const [first, ...rest] = points;
   if (!first) {
     return "";
@@ -567,10 +563,6 @@ const Row = ({ row, colours }: { row: RowLabel; colours: TreeColours }) => (
   </text>
 );
 
-/**
- * A tree of boxes: the lines first, bent round at their corners, then the
- * years couples married, the boxes and the generations' names.
- */
 /** A band takes this much of the paper: the ink only breathed on it. */
 const BAND_PALENESS = 0.955;
 
@@ -605,6 +597,10 @@ const BandArt = ({ band, fill }: { band: Band; fill: string }) =>
 /** The dashes of a line to a half-sibling, in mm. */
 const HALF_DASH = "1.2 1";
 
+/**
+ * A tree of boxes: the lines first, bent round at their corners, then the
+ * years couples married, the boxes and the generations' names.
+ */
 export const TreeArt = ({
   layout,
   colours,

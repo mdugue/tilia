@@ -6,6 +6,7 @@ import type { GedcomExtensionNode, TargetKind } from "../schema";
 import { targetKey } from "../snapshot/types";
 import type { TreeSnapshot } from "../snapshot/types";
 import { isNameWithheld } from "../snapshot/withheld";
+import { parseStoredList } from "../store/meta-keys";
 import { eventKey, nameKey, norm } from "./keys";
 
 /**
@@ -259,17 +260,8 @@ const isBase = (value: unknown): value is MergeBase =>
   typeof value.records === "object";
 
 /** Stands as stored. */
-export const parseBases = (stored: string | undefined): MergeBase[] => {
-  if (!stored) {
-    return [];
-  }
-  try {
-    const parsed: unknown = JSON.parse(stored);
-    return Array.isArray(parsed) ? parsed.filter(isBase) : [];
-  } catch {
-    return [];
-  }
-};
+export const parseBases = (stored: string | undefined): MergeBase[] =>
+  parseStoredList(stored, isBase);
 
 /** The base a file grew from that this project knows, if any. */
 export const baseFor = (

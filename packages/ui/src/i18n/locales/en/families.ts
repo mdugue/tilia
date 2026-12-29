@@ -25,7 +25,6 @@ export default {
   link: {
     description:
       "Search the project for the person, or create them from their name.",
-    person: "Person",
     placeholder: "Search people…",
     merged:
       "{{first}} and {{second}} already had a family together. All the children are in it now.",
@@ -35,7 +34,6 @@ export default {
       "family-full": "This family already has two partners.",
       self: "A person can’t be linked to themselves.",
     },
-    submit: "Link",
     title: {
       child: "Add child",
       parent: "Add parent",

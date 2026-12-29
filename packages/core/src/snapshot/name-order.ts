@@ -59,10 +59,6 @@ export const isLatinForm = (name: NameText): boolean =>
 /** How names are shown: as entered, or in Latin letters where there is a form. */
 export type NameScript = "as-entered" | "latin";
 
-/**
- * The parts to show for a name: its Latin form when that is asked for and
- * the name itself is in another script.
- */
 /** A name as `formatName` and `shownForm` read it: a row, a form, a draft. */
 export type NameLike = NameText & {
   callName?: string | null;
@@ -70,6 +66,10 @@ export type NameLike = NameText & {
   surnameFirst?: boolean;
 };
 
+/**
+ * The parts to show for a name: its Latin form when that is asked for and
+ * the name itself is in another script.
+ */
 export const shownForm = <T extends NameLike>(
   name: T,
   script: NameScript
@@ -93,10 +93,6 @@ export const shownForm = <T extends NameLike>(
   };
 };
 
-/**
- * The methods GEDCOM 5.5.1 names under `ROMN` and `FONE` (`TYPE pinyin`),
- * as the language tag GEDCOM 7 asks for under `TRAN`.
- */
 interface Method {
   /** The word 5.5.1 writes in `TYPE`, with other spellings files use. */
   words: readonly string[];
@@ -108,6 +104,10 @@ interface Method {
   phonetic?: true;
 }
 
+/**
+ * The methods GEDCOM 5.5.1 names under `ROMN` and `FONE` (`TYPE pinyin`),
+ * as the language tag GEDCOM 7 asks for under `TRAN`.
+ */
 const METHODS: readonly Method[] = [
   {
     label: "Pinyin",

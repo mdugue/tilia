@@ -11,6 +11,7 @@ import type {
   ReportOrigin,
   ReportSource,
 } from "./error-report-event";
+import { recordOf } from "./stored";
 
 /*
  * The one file that imports the Sentry client at runtime, and only these
@@ -38,14 +39,8 @@ export interface ReportHint extends EventHint {
 }
 
 const sourceOf = (hint: EventHint): ReportSource => {
-  const data: unknown = hint.data;
-  if (typeof data === "object" && data !== null && "source" in data) {
-    const { source } = data;
-    if (isReportSource(source)) {
-      return source;
-    }
-  }
-  return "uncaught";
+  const { source } = recordOf(hint.data);
+  return isReportSource(source) ? source : "uncaught";
 };
 
 const originOf = (hint: EventHint): ReportOrigin => ({

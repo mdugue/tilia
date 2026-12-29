@@ -1,8 +1,6 @@
 import { placeChain } from "@urahn/core";
 import type { PlaceType, TreeSnapshot } from "@urahn/core";
 
-const MAX_DEPTH = 16;
-
 export interface Coordinates {
   lat: number;
   lng: number;
@@ -18,16 +16,10 @@ export const coordinatesOf = (
   snapshot: TreeSnapshot,
   placeId: string | null | undefined
 ): Coordinates | null => {
-  let current = placeId ? snapshot.places.get(placeId) : undefined;
-  let approximate = false;
-  for (let depth = 0; current && depth < MAX_DEPTH; depth += 1) {
-    if (current.lat !== null && current.lng !== null) {
-      return { approximate, lat: current.lat, lng: current.lng };
+  for (const { id, lat, lng } of placeId ? placeChain(snapshot, placeId) : []) {
+    if (lat !== null && lng !== null) {
+      return { approximate: id !== placeId, lat, lng };
     }
-    approximate = true;
-    current = current.parentId
-      ? snapshot.places.get(current.parentId)
-      : undefined;
   }
   return null;
 };
@@ -88,7 +80,7 @@ export interface MapStop<
   visits: Visit[];
 }
 
-export interface JourneyStep<Visit extends PlaceVisit = PlaceVisit> {
+interface JourneyStep<Visit extends PlaceVisit = PlaceVisit> {
   visit: Visit;
   stop: MapStop<Visit>;
 }

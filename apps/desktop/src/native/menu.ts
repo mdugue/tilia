@@ -5,7 +5,6 @@ import type {
   PredefinedMenuItemOptions,
   SubmenuOptions,
 } from "@tauri-apps/api/menu";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   canLeavePage,
   getShellState,
@@ -22,6 +21,7 @@ import type { CommandId, ShellCommand, ShellState } from "@urahn/ui";
 
 import tauriConfig from "../../src-tauri/tauri.conf.json";
 import { quitWhenAllowed } from "./activity";
+import { toggleFullscreen } from "./chrome";
 import { hostPlatform } from "./platform";
 import type { Platform } from "./platform";
 import { checkForUpdate } from "./update";
@@ -48,11 +48,6 @@ const command = (
   id,
   text,
 });
-
-const toggleFullscreen = async (): Promise<void> => {
-  const appWindow = getCurrentWindow();
-  await appWindow.setFullscreen(!(await appWindow.isFullscreen()));
-};
 
 const REDO_KEYS: Record<Platform, string> = {
   linux: "Ctrl+Shift+Z",

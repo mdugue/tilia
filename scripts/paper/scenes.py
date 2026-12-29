@@ -14,8 +14,8 @@ from mathutils import Vector
 from shapely.geometry import LineString, Polygon
 
 from paper import (
-    BIG, GOLD, RED, RIM, STEP, TAU, aim, begin, blob, book, camera, circle, curve,
-    dashes, flatten, mix, nobody, on_picture, picture, portrait, rect, render, sector,
+    BIG, GOLD, RED, RIM, STEP, aim, begin, blob, book, camera, circle, curve,
+    dashes, mix, nobody, on_picture, picture, portrait, rect, render, sector,
     sheet, straight, terraces, thread, turned, valleys,
 )
 
@@ -269,18 +269,16 @@ def generations(rows, colors, marked, r, y0, every):
         sheet(circle(*at, r * 1.08), z + 0.0026, RIM)
         sheet(circle(*at, r), z + 0.004, marked.get(number, "#fbf8f1"), thick=0.0014)
         words[str(number)] = at
-    return words, height, places
+    return words
 
 
 def kekule():
-    words, _, _ = generations(3, BERRY[:3], {1: BERRY[5]}, 0.066, -0.245, 0.235)
-    return words
+    return generations(3, BERRY[:3], {1: BERRY[5]}, 0.066, -0.245, 0.235)
 
 
 def ahnenschwund():
     same = {8: GOLD, 12: GOLD, 9: BLUE[4], 13: BLUE[4]}
-    words, _, _ = generations(4, UMBER[:4], same, 0.050, -0.275, 0.182)
-    return words
+    return generations(4, UMBER[:4], same, 0.050, -0.275, 0.182)
 
 
 def faecher():
@@ -323,10 +321,8 @@ def forms():
     for k, x in enumerate((-0.40, 0.0, 0.40)):
         sheet(rect(x - 0.175, -0.235, x + 0.175, 0.31, 0.012), 0.003, "#f9f8f1")
         ground = lambda *_: 0.003  # noqa: E731
-        rows = [[(0, 1)]]
         if k == 0:
             rows = [[(0, -0.17)], [(-0.072, 0.035), (0.072, 0.035)], [(-0.117, 0.235), (-0.039, 0.235), (0.039, 0.235), (0.117, 0.235)]]
-            ways = [(0, 0), (0, 1), (0, 0), (0, 1), (1, 2), (1, 3)]
             links = [(rows[0][0], b) for b in rows[1]] + [(rows[1][i // 2], b) for i, b in enumerate(rows[2])]
         else:
             rows = [[(0, 0.235)], [(-0.09, 0.035), (0, 0.035), (0.09, 0.035)], [(-0.125, -0.17), (-0.055, -0.17), (0.055, -0.17), (0.125, -0.17)]]

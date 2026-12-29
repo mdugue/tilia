@@ -43,13 +43,10 @@ export const fitText = (
     return text;
   }
   const chars = Array.from(GRAPHEMES.segment(text), (part) => part.segment);
-  while (chars.length > 0) {
+  while (chars.length > 1) {
     chars.pop();
     const candidate = `${chars.join("").trimEnd()}${ELLIPSIS}`;
-    if (
-      chars.length > 0 &&
-      estimateTextWidth(candidate, fontSize) <= maxLength
-    ) {
+    if (estimateTextWidth(candidate, fontSize) <= maxLength) {
       return candidate;
     }
   }

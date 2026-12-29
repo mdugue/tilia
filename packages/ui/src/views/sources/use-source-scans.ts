@@ -8,7 +8,7 @@ import { mediaLinksOf, scansOf } from "./scans";
 import type { Scan } from "./scans";
 
 /** A scan at a citation: the link that says it shows the entry. */
-export interface CitationScan {
+interface CitationScan {
   item: MediaItem;
   link: MediaLink;
   /** Its number among the scans of the source, from 1. */

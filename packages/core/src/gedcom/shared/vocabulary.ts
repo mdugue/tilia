@@ -42,6 +42,14 @@ const SEX_BY_INITIAL: ReadonlyMap<string, Sex> = new Map<string, Sex>([
 export const decodeSex = (text: string | undefined): Sex =>
   SEX_BY_INITIAL.get(foldLabel(text ?? "").charAt(0)) ?? "U";
 
+// --- Privacy ---------------------------------------------------------------
+
+/** The `RESN` flags that make a person private. */
+export const PRIVATE_RESTRICTIONS: ReadonlySet<string> = new Set([
+  "PRIVACY",
+  "CONFIDENTIAL",
+]);
+
 // --- Name types ------------------------------------------------------------
 
 const NAME_TYPE_SYNONYMS: readonly (readonly [string, NameType])[] = [

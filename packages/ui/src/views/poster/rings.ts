@@ -52,6 +52,12 @@ export interface Family {
 export const birthKey = (snapshot: TreeSnapshot, id: string): number =>
   birthOf(snapshot, id)?.dateSortMin ?? Number.MAX_SAFE_INTEGER;
 
+/** Sorts persons by birth, whoever has no date last. */
+export const byBirth =
+  (snapshot: TreeSnapshot) =>
+  (a: string, b: string): number =>
+    birthKey(snapshot, a) - birthKey(snapshot, b);
+
 const add = (map: Map<string, string[]>, key: string, value: string) => {
   const list = map.get(key) ?? [];
   if (!list.includes(value)) {
@@ -105,11 +111,9 @@ export const familyOf = (
       add(lineChildren, parent, id);
     }
   }
-  const byBirth = (a: string, b: string) =>
-    birthKey(snapshot, a) - birthKey(snapshot, b);
   for (const map of [children, lineChildren]) {
     for (const [parent, list] of map) {
-      map.set(parent, list.toSorted(byBirth));
+      map.set(parent, list.toSorted(byBirth(snapshot)));
     }
   }
   return { children, father, line, lineChildren, mother, partners };
@@ -240,6 +244,15 @@ const round = (value: number): string => value.toFixed(2);
 const circle = (cx: number, cy: number, radius: number, sweep: 0 | 1) =>
   `M${round(cx + radius)},${round(cy)}a${round(radius)},${round(radius)} 0 1 ${sweep} ${round(-2 * radius)},0a${round(radius)},${round(radius)} 0 1 ${sweep} ${round(2 * radius)},0Z`;
 
+/** A field that goes all the way round, to within this angle. */
+const WHOLE_RING = 2 * Math.PI - 1e-6;
+
+/** Whether a field goes all the way round its ring. */
+export const isWholeRing = ({
+  from,
+  to,
+}: Pick<Sector, "from" | "to">): boolean => to - from >= WHOLE_RING;
+
 /** A ring sector between two radii and two angles (radians). */
 const sectorPath = (
   cx: number,
@@ -249,7 +262,7 @@ const sectorPath = (
   from: number,
   to: number
 ): string => {
-  if (to - from >= 2 * Math.PI - 1e-6) {
+  if (isWholeRing({ from, to })) {
     const ring = circle(cx, cy, outer, 0);
     return inner > 0 ? `${ring}${circle(cx, cy, inner, 1)}` : ring;
   }
@@ -278,7 +291,7 @@ export const roundedSectorPath = (
   const span = to - from;
   const room = Math.min(outer - inner, span * Math.max(inner, 0));
   const radius = Math.min(corner, room * MOST_ROUNDING);
-  if (radius <= 0.05 || inner <= 0 || span >= 2 * Math.PI - 1e-6) {
+  if (radius <= 0.05 || inner <= 0 || isWholeRing({ from, to })) {
     return sectorPath(cx, cy, inner, outer, from, to);
   }
   const outerTurn = Math.asin(radius / (outer - radius));
@@ -301,9 +314,9 @@ export const roundedSectorPath = (
 const degrees = (angle: number): number => (angle * 180) / Math.PI;
 
 /** Turns a text so that it never stands on its head. */
-const upright = (deg: number): [number, boolean] => {
+const upright = (deg: number): number => {
   const turned = ((deg % 360) + 360) % 360;
-  return turned > 90 && turned < 270 ? [deg + 180, true] : [deg, false];
+  return turned > 90 && turned < 270 ? deg + 180 : deg;
 };
 
 export interface Names {
@@ -404,15 +417,6 @@ export interface RingSegment {
   /** A parent's two sides, whose colours the field blends (`hue` stays the group). */
   pair?: readonly [number, number];
 }
-
-/** A field that goes all the way round, to within this angle. */
-const WHOLE_RING = 2 * Math.PI - 1e-6;
-
-/** Whether a field goes all the way round its ring. */
-export const isWholeRing = ({
-  from,
-  to,
-}: Pick<Sector, "from" | "to">): boolean => to - from >= WHOLE_RING;
 
 /**
  * Where on its ring a name bent along it stands: the middle of its field,
@@ -623,9 +627,7 @@ export const ringSegment = (
   const span = to - from;
   const middle = (inner + outer) / 2;
   const angle = (from + to) / 2;
-  const { block, along, size } = bestFit(input, ring, span / 2);
-  // `largest` searches no further than `MAX_FONT`.
-  const fontSize = size;
+  const { block, along, size: fontSize } = bestFit(input, ring, span / 2);
   const shown = fontSize >= MIN_FONT;
   const distance = along ? middle : acrossMiddle(block, fontSize, ring);
   const [x, y] = point(cx, cy, distance, angle);
@@ -641,9 +643,7 @@ export const ringSegment = (
     path: sectorPath(cx, cy, inner, outer, from, to),
     sector: { cx, cy, from, inner, outer, to },
     personId: input.personId,
-    rotate: along
-      ? upright(degrees(angle) + 90)[0]
-      : upright(degrees(angle))[0],
+    rotate: upright(degrees(angle) + (along ? 90 : 0)),
     strong: input.strong,
     sweep: span,
     x,

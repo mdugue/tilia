@@ -19,7 +19,7 @@ export interface PickerEntry {
   wholeNames: readonly string[];
 }
 
-export type PickerMatch = "name" | "phonetic";
+type PickerMatch = "name" | "phonetic";
 
 export interface PickerHit {
   id: string;

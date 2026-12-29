@@ -65,7 +65,7 @@ const unlink = async (link: MediaLink): Promise<void> => {
 };
 
 /** A rendition of the picture to mark regions on, and what it shows. */
-export interface RegionImage {
+interface RegionImage {
   source: string;
   alt: string;
 }

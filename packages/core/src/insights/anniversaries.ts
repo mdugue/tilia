@@ -51,9 +51,9 @@ const dayOf = (event: LifeEvent): DayOfYear | null => {
 
 const peopleOf = (snapshot: TreeSnapshot, event: LifeEvent): string[] => {
   if (event.type === "marriage" && event.familyId) {
-    return (snapshot.partnersByFamily.get(event.familyId) ?? [])
-      .map((partner) => partner.personId)
-      .filter((personId) => personId !== null);
+    return (snapshot.partnersByFamily.get(event.familyId) ?? []).map(
+      (partner) => partner.personId
+    );
   }
   return (snapshot.participantsByEvent.get(event.id) ?? [])
     .filter((participant) => participant.role === "principal")

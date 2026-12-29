@@ -41,7 +41,7 @@ export const ageStyleOf = (age: TimelineAge): AgeStyle => {
     : "approximate";
 };
 
-export type DerivedRelation = "child_birth" | "partner_death" | "parent_death";
+type DerivedRelation = "child_birth" | "partner_death" | "parent_death";
 
 interface RowBase {
   key: string;
@@ -125,11 +125,10 @@ export const ageAt = (
   if (afterDeath) {
     return null;
   }
-  const age = ageBetween(
+  return ageBetween(
     fromCanonical(birth.dateValue),
     fromCanonical(event.dateValue)
   );
-  return age;
 };
 
 const principalsOf = (snapshot: TreeSnapshot, event: LifeEvent): string[] => {

@@ -364,6 +364,10 @@ const judge = ({ form, layout }: FoldForm, sheet: FoldSheet): Judged | null => {
   };
 };
 
+/** The one with the larger names first, of two as large the cheaper. */
+const largestFirst = (a: Judged, b: Judged): number =>
+  b.fit.scale - a.fit.scale || a.cost - b.cost;
+
 const standsOn = (sheet: FoldSheet, side: SheetSide): boolean =>
   side === "auto" || (side === "across") === sheet.width > sheet.height;
 
@@ -429,9 +433,7 @@ export const chooseFold = (
     }
     return best?.fit;
   };
-  const largest = judged
-    .flatMap(({ on }) => on)
-    .toSorted((a, b) => b.fit.scale - a.fit.scale || a.cost - b.cost)[0]?.fit;
+  const largest = judged.flatMap(({ on }) => on).toSorted(largestFirst)[0]?.fit;
   const best =
     cheapest(FOLD_POINTS[text]) ?? cheapest(READABLE_POINTS) ?? largest;
   const isOffered = (sheet: FoldSheet): boolean =>
@@ -441,9 +443,7 @@ export const chooseFold = (
       return [best];
     }
     // The form that suits the sheet: larger names, or else less paper.
-    const [suited] = on.toSorted(
-      (a, b) => b.fit.scale - a.fit.scale || a.cost - b.cost
-    );
+    const [suited] = on.toSorted(largestFirst);
     return suited && isOffered(sheet) ? [suited.fit] : [];
   });
   return { best, fits };

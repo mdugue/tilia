@@ -159,10 +159,10 @@ export const NewPersonView = () => {
       <div className="flex flex-col">
         <NameSection autoFocus draft={draft} patch={patch} />
         <IdentitySection draft={draft} patch={patch} />
-        <VitalsSection draft={draft} patch={patch} stored={initial.vitals} />
+        <VitalsSection draft={draft} patch={patch} />
         <EventsSection draft={draft} patch={patch} />
         <MediaSection draft={draft} patch={patch} personId={null} />
-        <NotesSection draft={draft} patch={patch} personId={null} />
+        <NotesSection draft={draft} patch={patch} />
       </div>
     </EditFrame>
   );

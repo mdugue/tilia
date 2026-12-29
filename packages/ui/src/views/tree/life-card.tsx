@@ -54,7 +54,7 @@ const MEDIA_SHOWN = 3;
 const RETURN_MS = 500;
 /** Where the card can stand; bottom left belongs to the zoom tools. */
 const CORNERS = ["bottom-end", "top-end", "top-start"] as const;
-export type Corner = (typeof CORNERS)[number];
+type Corner = (typeof CORNERS)[number];
 
 interface CardPlace {
   corner: Corner;
@@ -258,8 +258,7 @@ const PersonGlance = ({
 }) => {
   // Where everybody is shown the picture needs the room (and on the map the
   // places are there already): here they are only named.
-  const picture = pictureOf(useRoute());
-  const small = showsEverybody(picture);
+  const small = showsEverybody(pictureOf(useRoute()));
   const mapped = journey.stops.length > 0 && !small;
   return (
     <>
@@ -318,16 +317,15 @@ const useGivesWay = (card: RefObject<HTMLElement | null>): void => {
         back(RETURN_MS);
       }
     };
-    surface?.addEventListener("pointerdown", down);
-    surface?.addEventListener("wheel", wheel, { passive: true });
-    globalThis.addEventListener("pointerup", up);
-    globalThis.addEventListener("pointercancel", up);
+    const stop = new AbortController();
+    const { signal } = stop;
+    surface?.addEventListener("pointerdown", down, { signal });
+    surface?.addEventListener("wheel", wheel, { passive: true, signal });
+    globalThis.addEventListener("pointerup", up, { signal });
+    globalThis.addEventListener("pointercancel", up, { signal });
     return () => {
       clearTimeout(timer);
-      surface?.removeEventListener("pointerdown", down);
-      surface?.removeEventListener("wheel", wheel);
-      globalThis.removeEventListener("pointerup", up);
-      globalThis.removeEventListener("pointercancel", up);
+      stop.abort();
     };
   }, [card]);
 };
@@ -675,7 +673,7 @@ export const LifeCard = ({
         ) : null}
         <TreeSheet
           onClose={onClose ?? closeOwn}
-          open={open ?? (openFor !== null && openFor === personId)}
+          open={open ?? openFor !== null}
         >
           {children ?? (personId ? <PersonPanel personId={personId} /> : null)}
         </TreeSheet>

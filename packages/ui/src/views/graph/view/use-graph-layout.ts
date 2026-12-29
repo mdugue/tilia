@@ -31,9 +31,12 @@ let client: LayoutClient | null = null;
 /** How long the worker stays once nothing is asked of it. */
 const IDLE_MS = 60_000;
 let idle: ReturnType<typeof setTimeout> | undefined;
+/** How many runs wait for the worker: it goes only at rest. */
+let runs = 0;
 
 const layOut = async (model: GraphModel): Promise<LaidOutGraph> => {
   clearTimeout(idle);
+  runs += 1;
   client ??= new LayoutClient();
   try {
     const result = await client.layout(toElkGraph(model));
@@ -42,14 +45,13 @@ const layOut = async (model: GraphModel): Promise<LaidOutGraph> => {
     return done;
   } finally {
     underway.delete(model);
-    clearTimeout(idle);
-    idle = setTimeout(() => {
-      // Only at rest: a newer run may have taken this one's turn.
-      if (!underway.has(model)) {
+    runs -= 1;
+    if (runs === 0) {
+      idle = setTimeout(() => {
         client?.dispose();
         client = null;
-      }
-    }, IDLE_MS);
+      }, IDLE_MS);
+    }
   }
 };
 

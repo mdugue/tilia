@@ -258,12 +258,7 @@ const ProjectMenu = () => {
           <ImportIcon aria-hidden="true" />
           {t("project.import")}
         </MenuItem>
-        <MenuItem
-          onSelect={() => {
-            openExport();
-          }}
-          value="export"
-        >
+        <MenuItem onSelect={openExport} value="export">
           <ShareIcon aria-hidden="true" />
           {t("project.export")}
         </MenuItem>
@@ -311,12 +306,7 @@ const ProjectMenu = () => {
             ))}
           </MenuGroup>
         ) : null}
-        <MenuItem
-          onSelect={() => {
-            openProjects();
-          }}
-          value="projects"
-        >
+        <MenuItem onSelect={openProjects} value="projects">
           <LayersIcon aria-hidden="true" />
           {t("project.all")}
         </MenuItem>
@@ -755,9 +745,7 @@ export const ProjectShell = () => {
   useCommand("app.newPerson", openNewPerson, {
     when: () => !isBound("list.new"),
   });
-  useCommand("app.export", () => {
-    openExport();
-  });
+  useCommand("app.export", openExport);
   useCommand("app.regions", () => {
     moveRegion(1);
   });

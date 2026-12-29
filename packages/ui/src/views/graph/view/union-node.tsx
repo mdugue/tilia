@@ -91,18 +91,16 @@ export const UnionNode = ({
           </span>
         )}
       </CanvasItem>
-      {hiddenChildren > 0 || childrenOpened ? (
-        <BranchHandle
-          count={hiddenChildren}
-          direction="down"
-          name={names}
-          nodeId={union.id}
-          onToggle={(open) => {
-            setUnionBranch(union.familyId, open);
-          }}
-          opened={childrenOpened}
-        />
-      ) : null}
+      <BranchHandle
+        count={hiddenChildren}
+        direction="down"
+        name={names}
+        nodeId={union.id}
+        onToggle={(open) => {
+          setUnionBranch(union.familyId, open);
+        }}
+        opened={childrenOpened}
+      />
     </>
   );
 };

@@ -31,10 +31,10 @@ import type { RowEdits, RowKind } from "../../../components/row-edits";
 import { useTranslation } from "../../../i18n";
 import { yearOfEvent } from "../../../lib/event-year";
 import { useLabels } from "../../../lib/labels";
-import { isWedding, sexOf, tieLabel } from "../../../lib/roles";
+import { sexOf, tieLabel } from "../../../lib/roles";
 import { change } from "../../../lib/run";
 import { useSnapshot } from "../../../state/app";
-import { circleGroups, foldPhrase } from "../circle";
+import { circleGroups, standsIn } from "../circle";
 import type { CircleGroup, CircleMember, CircleOccasion } from "../circle";
 import { CircleNameRow, CirclePersonRow, useGroupTitle } from "./circle";
 import { BLOCK, KinGroup, KinList, KinRow } from "./kin";
@@ -257,22 +257,6 @@ const occasionsOf = (member: CircleMember): readonly CircleOccasion[] => {
  * at (the witnesses of each wedding), else a tie of the group's kind.
  * Nothing for those the person had a role for: that is their entry.
  */
-/** Whether an entry puts someone into `group`, as `circleGroups` sorts. */
-const standsIn = (group: CircleGroup, occasion: CircleOccasion): boolean => {
-  if (occasion.side !== "theirs" || occasion.role !== group.role) {
-    return false;
-  }
-  // Only witnesses are told apart by the wedding, only "other" by its words.
-  if (group.role === "witness") {
-    return isWedding(occasion.event.type) === group.wedding;
-  }
-  return (
-    group.role !== "other" ||
-    foldPhrase(occasion.roleDetail?.trim() ?? "") ===
-      foldPhrase(group.words ?? "")
-  );
-};
-
 const targetsOf = (group: CircleGroup): GroupTarget[] => {
   if (group.side !== "theirs") {
     return [];

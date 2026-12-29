@@ -13,8 +13,6 @@ import type { CircleSlot } from "./edit";
 export const ORBITS = ["family", "known", "names"] as const;
 export type Orbit = (typeof ORBITS)[number];
 
-/** How a member of the close family is related to the person. */
-
 export interface CircleMember {
   /** Unique on the drawing: a person's id, or `name:<phrase>`. */
   key: string;
@@ -38,7 +36,7 @@ export interface CircleMember {
 }
 
 /** Half the width and half the height of an orbit, which is wider than high. */
-export interface OrbitSize {
+interface OrbitSize {
   rx: number;
   ry: number;
 }
@@ -96,24 +94,20 @@ const byRole = (left: Unplaced, right: Unplaced): number =>
   Number(left.slot !== undefined) - Number(right.slot !== undefined);
 
 /** Everyone around the person, before they are placed. */
-const membersOf = (
-  snapshot: TreeSnapshot,
-  personId: string
-): Omit<CircleMember, "x" | "y">[] => {
-  const members: Omit<CircleMember, "x" | "y">[] = familyOf(
-    snapshot,
-    personId
-  ).map(({ id, kin }) => ({
-    occasions: [],
-    key: id,
-    kin,
-    orbit: "family",
-    personId: id,
-    phrase: null,
-    role: null,
-    side: "family",
-    wedding: false,
-  }));
+const membersOf = (snapshot: TreeSnapshot, personId: string): Unplaced[] => {
+  const members: Unplaced[] = familyOf(snapshot, personId).map(
+    ({ id, kin }) => ({
+      occasions: [],
+      key: id,
+      kin,
+      orbit: "family",
+      personId: id,
+      phrase: null,
+      role: null,
+      side: "family",
+      wedding: false,
+    })
+  );
   for (const tie of snapshot.associationsByPerson.get(personId) ?? []) {
     members.push({
       occasions: [],
@@ -178,15 +172,15 @@ const membersOf = (
   });
 };
 
+/** Room across the bottom of an orbit for its name, cards kept clear. */
+const LABEL_ROOM = 2 * (LABEL_HALF + CARD_HALF);
+const TURN = 2 * Math.PI;
+
 /**
  * Places the circle of a person on orbits around them. Each orbit is wide
  * enough for its members; on it they stand in the order of their roles,
  * starting at the top, so godparents and witnesses gather there.
  */
-/** Room across the bottom of an orbit for its name, cards kept clear. */
-const LABEL_ROOM = 2 * (LABEL_HALF + CARD_HALF);
-const TURN = 2 * Math.PI;
-
 export const circleLayout = (
   snapshot: TreeSnapshot,
   personId: string,
@@ -194,7 +188,7 @@ export const circleLayout = (
 ): CircleLayout => {
   const members = [
     ...membersOf(snapshot, personId),
-    ...slots.map((slot): Omit<CircleMember, "x" | "y"> => ({
+    ...slots.map((slot): Unplaced => ({
       key: slot.key,
       kin: null,
       occasions: [],
@@ -222,7 +216,7 @@ export const circleLayout = (
     // the bottom keeps room for the orbit's name.
     rx = Math.max(
       rx + ORBIT_GAP,
-      (on.length * ROOM_ACROSS + LABEL_ROOM) / (2 * Math.PI)
+      (on.length * ROOM_ACROSS + LABEL_ROOM) / TURN
     );
     const ry = rx / ASPECT;
     radii[orbit] = { rx, ry };
@@ -230,7 +224,7 @@ export const circleLayout = (
     // from the top, so the first role is where the eye starts.
     const start = orbit === "family" ? -Math.PI * 0.75 : -Math.PI / 2;
     const gap = LABEL_ROOM / rx;
-    const step = (2 * Math.PI - gap) / Math.max(1, on.length);
+    const step = (TURN - gap) / Math.max(1, on.length);
     // How far round from the start the name at the bottom stands.
     const label = (((Math.PI / 2 - start) % TURN) + TURN) % TURN;
     for (const [index, member] of on.entries()) {

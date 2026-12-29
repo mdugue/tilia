@@ -93,12 +93,7 @@ const RepositoryForm = ({
   };
 
   const remove = async (target: Repository) => {
-    let count = 0;
-    for (const source of snapshot.sources.values()) {
-      if (source.repositoryId === target.id) {
-        count += 1;
-      }
-    }
+    const count = snapshot.sourcesByRepository.get(target.id)?.length ?? 0;
     const agreed = await confirm({
       description:
         count > 0 ? t("repositories.delete.description", { count }) : undefined,
