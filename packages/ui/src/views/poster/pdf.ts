@@ -29,6 +29,16 @@ export interface PdfPage {
   pictures: readonly PdfPicture[];
 }
 
+/**
+ * The longest side a page has in its own units, 5.08 m in points: a longer
+ * one opens cut off in Acrobat. Beyond it the page counts in larger units.
+ */
+const LONGEST_SIDE = 14_400;
+
+/** How many points a unit of this page is. */
+const unitOf = ({ height, width }: PdfPage): number =>
+  Math.max(1, Math.ceil(Math.max(height, width) / LONGEST_SIDE));
+
 /** A PDF of pages made of JPEG pictures, one page per sheet. */
 export const pdfOfPages = (pages: readonly PdfPage[]): Uint8Array => {
   const chunks: Uint8Array[] = [];
@@ -61,7 +71,9 @@ export const pdfOfPages = (pages: readonly PdfPage[]): Uint8Array => {
     }
     return { content: id + 1, fresh, id, page };
   });
-  write("%PDF-1.4\n%âãÏÓ\n");
+  // Units of its own are what a page can have since 1.6.
+  const version = pages.some((page) => unitOf(page) > 1) ? "1.6" : "1.4";
+  write(`%PDF-${version}\n%âãÏÓ\n`);
   object(1, () => {
     write("<< /Type /Catalog /Pages 2 0 R >>");
   });
@@ -71,6 +83,8 @@ export const pdfOfPages = (pages: readonly PdfPage[]): Uint8Array => {
     );
   });
   for (const { id, content, fresh, page } of plan) {
+    const unit = unitOf(page);
+    const size = (points: number): string => number(points / unit);
     const names = page.pictures
       .map(
         (picture, index) => `/Im${index} ${pictureIds.get(picture) ?? 0} 0 R`
@@ -78,13 +92,13 @@ export const pdfOfPages = (pages: readonly PdfPage[]): Uint8Array => {
       .join(" ");
     object(id, () => {
       write(
-        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${number(page.width)} ${number(page.height)}] /Resources << /XObject << ${names} >> >> /Contents ${content} 0 R >>`
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${size(page.width)} ${size(page.height)}]${unit > 1 ? ` /UserUnit ${unit}` : ""} /Resources << /XObject << ${names} >> >> /Contents ${content} 0 R >>`
       );
     });
     const drawn = page.pictures
       .map(
         (picture, index) =>
-          `q ${number(picture.width)} 0 0 ${number(picture.height)} ${number(picture.x)} ${number(page.height - picture.y - picture.height)} cm /Im${index} Do Q`
+          `q ${size(picture.width)} 0 0 ${size(picture.height)} ${size(picture.x)} ${size(page.height - picture.y - picture.height)} cm /Im${index} Do Q`
       )
       .join("\n");
     object(content, () => {

@@ -109,3 +109,25 @@ test("a picture that comes on several pages is written once", () => {
   expect(text.split("/Subtype /Image")).toHaveLength(4);
   expect(text.split("/Im0 5 0 R")).toHaveLength(3);
 });
+
+test("a page longer than a PDF counts in points counts in larger units", () => {
+  const picture = {
+    height: 1000,
+    jpeg: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+    pixelHeight: 5,
+    pixelWidth: 20,
+    width: 15_000,
+    x: 15_000,
+    y: 0,
+  };
+  const text = new TextDecoder("latin1").decode(
+    pdfOfPages([
+      { height: 2000, pictures: [picture], width: 30_000 },
+      { height: 2000, pictures: [], width: 14_400 },
+    ])
+  );
+  expect(text.startsWith("%PDF-1.6")).toBe(true);
+  expect(text).toContain("/MediaBox [0 0 10000 666.667] /UserUnit 3 ");
+  expect(text).toContain("q 5000 0 0 333.333 5000 333.333 cm /Im0 Do Q");
+  expect(text).toContain("/MediaBox [0 0 14400 2000] /Resources");
+});

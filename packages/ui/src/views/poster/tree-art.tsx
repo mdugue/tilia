@@ -10,7 +10,6 @@ import {
   NAME_LEADING,
   nameRoom,
   nameIn,
-  partnerMark,
   PARTNER_SIZE,
   PARTNER_YEARS_SIZE,
   PORTRAIT_ROOM,
@@ -32,6 +31,7 @@ import type { Measure } from "./metrics";
 import { NAME_SIZE } from "./paper";
 import { personMark } from "./pick";
 import type { PaperColours } from "./ring-art";
+import { partnerMark } from "./rings";
 
 /** The colours a tree is drawn in: the paper's, with its lines. */
 export interface TreeColours extends PaperColours {

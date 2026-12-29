@@ -195,9 +195,6 @@ export const boxName = (
   return { fontSize, lines: best.lines, width: best.width * fontSize };
 };
 
-/** Before a partner's name in a box: "∞ ", or numbered where there are several. */
-export const partnerMark = (index: number, count: number): string =>
-  count > 1 ? `∞${index + 1} ` : "∞ ";
 const BASE_HEIGHT = 17;
 const PARTNER_HEIGHT = 8;
 const GAP_X = 6;
@@ -2583,7 +2580,7 @@ const fanPoster = (snapshot: TreeSnapshot, options: BuildOptions): Built => {
     options.before
   );
   const ring = options.umfeld
-    ? umfeldRing(snapshot, options.rootId, fan, options.words)
+    ? umfeldRing(snapshot, options.rootId, fan, options.words, options.gone)
     : null;
   return {
     boxes: [],
@@ -2668,6 +2665,7 @@ const BUILDERS: Record<
 const marriageText = (
   snapshot: TreeSnapshot,
   { first, second }: Couple,
+  words: PosterWords,
   livingYears: boolean
 ): string | null => {
   if (!(
@@ -2683,7 +2681,7 @@ const marriageText = (
       : undefined;
     const year = start?.type === "marriage" ? yearOfEvent(start) : null;
     if (year !== null) {
-      return `∞ ${year}`;
+      return `∞ ${words.yearRange(year, year)}`;
     }
   }
   return null;
@@ -2702,8 +2700,8 @@ export const drawnIn = (
   }
   if (built.fan) {
     drawn.add(built.fan.centre.personId);
-    if (built.fan.centre.partnerId) {
-      drawn.add(built.fan.centre.partnerId);
+    for (const partner of built.fan.centre.partners) {
+      drawn.add(partner.personId);
     }
     for (const segment of built.fan.segments) {
       drawn.add(segment.personId);
@@ -2711,8 +2709,8 @@ export const drawnIn = (
   }
   for (const fan of built.sun?.fans ?? []) {
     drawn.add(fan.founderId);
-    for (const id of fan.partnerIds) {
-      drawn.add(id);
+    for (const partner of fan.partners) {
+      drawn.add(partner.personId);
     }
     for (const segment of fan.segments) {
       drawn.add(segment.personId);
@@ -2816,7 +2814,12 @@ export const layoutPoster = (
     ? {
         ...drawn,
         couples: drawn.couples.flatMap((couple) => {
-          const text = marriageText(snapshot, couple, options.livingYears);
+          const text = marriageText(
+            snapshot,
+            couple,
+            words,
+            options.livingYears
+          );
           return text ? [{ ...couple, text }] : [];
         }),
       }

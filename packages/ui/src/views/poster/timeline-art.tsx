@@ -1,4 +1,6 @@
 /** @jsxImportSource ./draw */
+import { formatYear } from "@urahn/core";
+
 import type { ArtWordsData } from "./art-words";
 import { hueOf, inkOn, mix, pairHue, inked } from "./colours";
 import type { Hues } from "./colours";
@@ -303,12 +305,14 @@ export const TimelineArt = ({
   colours,
   measure,
   eras,
+  locale,
 }: {
   timeline: TimelineLayout;
   colours: TimelineColours;
   measure: Measure;
   /** The name of a time the family lived through. */
   eras: ArtWordsData["eras"];
+  locale: ArtWordsData["locale"];
 }) => {
   const bottom = timeline.height - AXIS;
   const dot = mix(colours.ink, colours.box, 1 - LINK_INK - 0.2);
@@ -353,7 +357,7 @@ export const TimelineArt = ({
                 x={tick.x}
                 y={AXIS - 6}
               >
-                {tick.year}
+                {formatYear(tick.year, locale)}
               </text>
               <text
                 fill={colours.ink}
@@ -363,7 +367,7 @@ export const TimelineArt = ({
                 x={tick.x}
                 y={bottom + 6 + yearSize * 0.72}
               >
-                {tick.year}
+                {formatYear(tick.year, locale)}
               </text>
             </>
           ) : null}

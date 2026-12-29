@@ -287,7 +287,10 @@ test("nobody has a fan of their own and a place in another's disc", async () => 
   ]);
   const [person = ""] = family.persons.keys();
   const { fans, shown } = layoutSun(family, person, WORDS);
-  const drawn = fans.flatMap((fan) => [fan.founderId, ...fan.partnerIds]);
+  const drawn = fans.flatMap((fan) => [
+    fan.founderId,
+    ...fan.partners.map(({ personId }) => personId),
+  ]);
   expect(drawn).toHaveLength(family.persons.size);
   expect(new Set(drawn).size).toBe(family.persons.size);
   expect(shown).toBe(family.persons.size);

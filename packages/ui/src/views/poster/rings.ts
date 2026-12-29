@@ -25,6 +25,50 @@ const MIN_WIDTH = 0.5;
 const MAX_FONT = 4;
 const MIN_FONT = 1;
 
+/** Before a partner's name: "∞ ", or numbered where there are several. */
+export const partnerMark = (index: number, count: number): string =>
+  count > 1 ? `∞${index + 1} ` : "∞ ";
+
+/** Who married the person a disc is about, named in it: "∞ Anna". */
+export interface DiscPartner {
+  personId: string;
+  text: string;
+}
+
+export const discPartners = (
+  personIds: readonly string[],
+  nameOf: (personId: string) => string
+): DiscPartner[] =>
+  personIds.map((personId, index) => ({
+    personId,
+    text: `${partnerMark(index, personIds.length)}${nameOf(personId)}`,
+  }));
+
+/** From one line of the text in a disc to the next, in font heights. */
+export const DISC_LINE = 1.15;
+/** Lines away from the middle of a disc come this close to its edge. */
+const DISC_EDGE = 0.95;
+
+/**
+ * The font at which the lines of a disc fit it, their widths given in font
+ * heights: none wider than `share` of the disc, and of many lines none out
+ * over the edge at the top.
+ */
+export const discFont = (
+  widths: readonly number[],
+  radius: number,
+  share: number
+): number => {
+  const middle = (widths.length - 1) / 2;
+  const reach = widths.map((width, index) =>
+    Math.hypot(width / 2, (index - middle) * DISC_LINE)
+  );
+  return Math.min(
+    (2 * radius * share) / Math.max(...widths),
+    (radius * DISC_EDGE) / Math.max(...reach)
+  );
+};
+
 /**
  * Whose line a child carries on: the father's (else the mother's), the
  * other way round, or (on the timeline only) both alike: then a child

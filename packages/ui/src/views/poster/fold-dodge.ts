@@ -8,7 +8,6 @@ import {
   PARTNER_SIZE,
   PORTRAIT_SIZE,
   nameIn,
-  partnerMark,
   ROW_FONT,
   SIBLING_JOIN,
   rowWidth,
@@ -18,6 +17,7 @@ import type { Couple, PosterBox, PosterLayout, RowLabel } from "./layout";
 import type { Measure } from "./metrics";
 import { creasesOf, readableShare } from "./paper";
 import { drawingHeight, frameOf } from "./register";
+import { partnerMark } from "./rings";
 
 /*
  * On a sheet to fold names keep off the creases as far as the tree stays as

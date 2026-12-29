@@ -399,6 +399,7 @@ const marksIn = (mark: Mark): Mark[] => [
 
 const ART_WORDS: ArtWords = {
   era: (id) => id,
+  locale: "de",
   undated: "",
 };
 
@@ -412,6 +413,7 @@ const drawnLinks = (tree: TreeSnapshot) => {
   const art = TimelineArt({
     colours: { ...POSTER_THEMES.night, hues: ["#336699"] },
     eras: artWordsData(ART_WORDS).eras,
+    locale: "de",
     measure: WORDS.width,
     timeline,
   });
@@ -573,20 +575,41 @@ test("stems and timeline within a reach show no distant relatives", () => {
 });
 
 test("a fan can carry the circle of its person on a ring", () => {
-  const plain = layoutPoster(snapshot, {
-    ...reachOptions(null),
-    kind: "fan",
-  });
-  const ringed = layoutPoster(snapshot, {
-    ...reachOptions(null),
-    kind: "fan",
-    umfeld: true,
-  });
+  // Somebody with ties to persons outside the family.
+  const [rootId = ""] = snapshot.associationsByPerson.keys();
+  const plain = posterOf(snapshot, "fan", "ancestors", rootId);
+  const ringed = (gone: readonly string[]) =>
+    posterOf(snapshot, "fan", "ancestors", rootId, 4, {
+      gone: new Set(gone),
+      umfeld: true,
+    });
   expect(plain.umfeld).toBeUndefined();
-  if (ringed.umfeld) {
-    expect(ringed.width).toBeGreaterThan(plain.width);
-    expect(ringed.umfeld.radius).toBeGreaterThan(ringed.umfeld.from);
-  }
+  const { umfeld, width } = ringed([]);
+  const around = umfeld?.entries.flatMap(({ personId }) => personId ?? []);
+  expect(width).toBeGreaterThan(plain.width);
+  expect(umfeld?.radius).toBeGreaterThan(umfeld?.from ?? 0);
+
+  // Whoever is left out by hand is not on the ring either.
+  const [first = "", ...others] = around ?? [];
+  expect(
+    ringed([first]).umfeld?.entries.flatMap(({ personId }) => personId ?? []) ??
+      []
+  ).toEqual(others);
+});
+
+test("the middle of a fan of descendants names every partner", async () => {
+  const family = await treeOf([
+    [["Adam", "Berta"], ["Dora"]],
+    [["Adam", "Carla"], ["Emil"]],
+  ]);
+  const [adam = ""] = family.persons.keys();
+  const centreOf = (part: PosterPart) =>
+    posterOf(family, "fan", part, adam).fan?.centre;
+  expect(centreOf("descendants")?.partners.map(({ text }) => text)).toEqual([
+    "∞1 Berta",
+    "∞2 Carla",
+  ]);
+  expect(centreOf("ancestors")?.partners).toEqual([]);
 });
 
 const fanOf = (fanForm: FanForm, generations = 8) =>

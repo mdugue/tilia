@@ -5,6 +5,8 @@ import { OTHER, SIDES } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
 import {
+  discFont,
+  discPartners,
   familyOf,
   fieldsBelow,
   namesOf,
@@ -13,7 +15,13 @@ import {
   ringSegment,
   twoLines,
 } from "./rings";
-import type { Family, NameWords, RingSegment, Sector } from "./rings";
+import type {
+  DiscPartner,
+  Family,
+  NameWords,
+  RingSegment,
+  Sector,
+} from "./rings";
 
 /**
  * A person in the middle of one round chart: the ancestors above in rings
@@ -28,7 +36,7 @@ const DISC = 20;
 /** Width of each ring, from the first outwards; the last one repeats. */
 const RINGS = [19, 19, 22, 26, 30] as const;
 const MARGIN = 10;
-/** Lifespan and partner stand smaller in the middle (as `DiscText` draws them). */
+/** Lifespan and partners stand smaller in the middle (as `DiscText` draws them). */
 const PARTNER_SCALE = 0.8;
 const YEARS_SCALE = 0.8;
 const MAX_ROOT_FONT = 5.5;
@@ -50,8 +58,7 @@ interface FanCentre {
   y: number;
   radius: number;
   lines: string[];
-  partner: string | null;
-  partnerId: string | null;
+  partners: DiscPartner[];
   years: string;
   fontSize: number;
 }
@@ -771,15 +778,17 @@ export const layoutFanPoster = (
   const marks = part === "ancestors" ? generationMarks(fields, cx, cy) : [];
 
   const lines = twoLines(names.full(rootId));
-  const partnerId = sweep.down ? family.partners.get(rootId)?.[0] : undefined;
-  const partner = partnerId ? names.full(partnerId) : null;
-  const years = words.years(rootId);
-  const widest = Math.max(
-    ...lines.map((line) => words.width(line, true)),
-    partner ? words.width(`∞ ${partner}`) * PARTNER_SCALE : 0,
-    words.width(years) * YEARS_SCALE
+  const partners = discPartners(
+    sweep.down ? (family.partners.get(rootId) ?? []) : [],
+    names.full
   );
-  const fontSize = Math.min((2 * DISC * 0.8) / widest, MAX_ROOT_FONT);
+  const years = words.years(rootId);
+  const widths = [
+    ...lines.map((line) => words.width(line, true)),
+    ...(years ? [words.width(years) * YEARS_SCALE] : []),
+    ...partners.map(({ text }) => words.width(text) * PARTNER_SCALE),
+  ];
+  const fontSize = Math.min(discFont(widths, DISC, 0.8), MAX_ROOT_FONT);
 
   const legend = fanLegend({
     branches: sweep.down ? branches : new Map<string, number>(),
@@ -790,8 +799,8 @@ export const layoutFanPoster = (
   });
 
   const shown = new Set([rootId, ...segments.map((s) => s.personId)]);
-  if (partnerId) {
-    shown.add(partnerId);
+  for (const { personId } of partners) {
+    shown.add(personId);
   }
   const empty = gaps.map((gap) => sectorOf(gap, cx, cy));
   return {
@@ -801,8 +810,7 @@ export const layoutFanPoster = (
     centre: {
       fontSize,
       lines,
-      partner,
-      partnerId: partnerId ?? null,
+      partners,
       personId: rootId,
       radius: DISC,
       x: cx,

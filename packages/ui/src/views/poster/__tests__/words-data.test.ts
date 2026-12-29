@@ -10,6 +10,7 @@ test("a name with a dollar sign stands in a sentence as it is written", () => {
     branch: `Nachkommen von ${SLOT}`,
     century: "",
     generations: { down: [], up: [] },
+    locale: "de",
     metrics: GUESSED_METRICS,
     nameStyle: "full",
     names: new Map(),

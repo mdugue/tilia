@@ -31,23 +31,13 @@ const shows = (pick: Picked, personId: string): boolean =>
 
 /**
  * Whose name stands on the poster. The people around someone (Umfeld) are
- * on it too; of a founder's partners the disc names only the first.
+ * on it too.
  */
 export const namedOn = (
   layout: Pick<PosterLayout, "boxes" | "fan" | "sun" | "timeline" | "umfeld">
 ): Set<string> => {
-  const { sun, umfeld } = layout;
-  const named = drawnIn({
-    ...layout,
-    sun: sun && {
-      ...sun,
-      fans: sun.fans.map((fan) => ({
-        ...fan,
-        partnerIds: fan.partnerIds.slice(0, 1),
-      })),
-    },
-  });
-  for (const { personId } of umfeld?.entries ?? []) {
+  const named = drawnIn(layout);
+  for (const { personId } of layout.umfeld?.entries ?? []) {
     if (personId) {
       named.add(personId);
     }

@@ -63,18 +63,22 @@ export const umfeldRing = (
   snapshot: TreeSnapshot,
   rootId: string,
   fan: FanPoster,
-  words: UmfeldWords
+  words: UmfeldWords,
+  /** Whom the user left out of the poster. */
+  gone: ReadonlySet<string>
 ): UmfeldRing | null => {
   // Whoever the fan draws already stands there; an uncle who was godfather
   // does not, and comes onto the ring.
-  const drawn = new Set([
+  const absent = new Set([
     rootId,
+    ...fan.centre.partners.map((partner) => partner.personId),
     ...fan.segments.map((segment) => segment.personId),
+    ...gone,
   ]);
   const members = circleLayout(snapshot, rootId).members.filter(
     (member) =>
       member.orbit !== "family" &&
-      (member.personId === null || !drawn.has(member.personId))
+      (member.personId === null || !absent.has(member.personId))
   );
   if (members.length === 0) {
     return null;

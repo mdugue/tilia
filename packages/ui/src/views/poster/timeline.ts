@@ -7,7 +7,7 @@ import { countKeys, groupsOf, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
 import { inTimeOrder, periodsOf } from "./periods";
-import type { Periods, PosterPeriod } from "./periods";
+import type { Periods, PosterPeriod, PeriodWords } from "./periods";
 import { ancestorsOf, familyOf, namesOf } from "./rings";
 import type { Descent, Family, Names, NameWords } from "./rings";
 import { lineageFinder, stemFinder } from "./sun";
@@ -143,7 +143,7 @@ export interface TimelineLayout {
 }
 
 export interface TimelineWords
-  extends NameWords, Pick<SunWords, "century" | "unknown"> {
+  extends NameWords, PeriodWords, Pick<SunWords, "unknown"> {
   /** How wide a text is in the poster's font, in font heights. */
   width: Measure;
   /** The years of a life as printed after its name. */
@@ -1095,11 +1095,11 @@ const bornIn = (
   part: TimelinePart,
   how: TimelineChoice["colouring"],
   snapshot: TreeSnapshot,
-  words: Pick<TimelineWords, "century">,
+  words: PeriodWords,
   period: TimelineChoice["period"] = "auto"
 ) =>
   part === "everyone" && how === "born"
-    ? periodsOf(snapshot, period, words.century)
+    ? periodsOf(snapshot, period, words)
     : null;
 
 export const layoutTimeline = (

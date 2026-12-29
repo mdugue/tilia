@@ -1,3 +1,5 @@
+import type { Locale } from "@urahn/core";
+
 import { ERAS } from "./timeline";
 import type { EraId } from "./timeline";
 
@@ -6,6 +8,8 @@ export interface ArtWords {
   /** Over the stems without a year. */
   undated: string;
   era: (id: EraId) => string;
+  /** The language the years on an axis are written in. */
+  locale: Locale;
 }
 
 /**
@@ -17,6 +21,7 @@ export interface ArtWords {
 export interface ArtWordsData {
   undated: string;
   eras: Readonly<Record<EraId, string>>;
+  locale: Locale;
 }
 
 /** The words any drawing asks for. */
@@ -28,6 +33,7 @@ export const artWordsData = (words: ArtWords): ArtWordsData => {
   return {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- filled for every era just above
     eras: eras as Record<EraId, string>,
+    locale: words.locale,
     undated: words.undated,
   };
 };

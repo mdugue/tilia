@@ -153,8 +153,8 @@ const placesOf = (layout: PosterLayout): Place[] => {
       places.push([personId, x + shift.x, y + shift.y]);
     };
     at(centre.personId, centre.x, centre.y);
-    if (centre.partnerId) {
-      at(centre.partnerId, centre.x, centre.y);
+    for (const partner of centre.partners) {
+      at(partner.personId, centre.x, centre.y);
     }
     for (const segment of segments) {
       at(segment.personId, segment.x, segment.y);
@@ -167,9 +167,8 @@ const placesOf = (layout: PosterLayout): Place[] => {
   }
   for (const fan of layout.sun?.fans ?? []) {
     places.push([fan.founderId, fan.x, fan.y]);
-    // Of a founder's partners the disc names only the first.
-    for (const partner of fan.partnerIds.slice(0, 1)) {
-      places.push([partner, fan.x, fan.y]);
+    for (const partner of fan.partners) {
+      places.push([partner.personId, fan.x, fan.y]);
     }
     for (const segment of fan.segments) {
       places.push([segment.personId, segment.x, segment.y]);

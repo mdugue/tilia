@@ -1,10 +1,13 @@
 /** @jsxImportSource ./draw */
+import { formatYear } from "@urahn/core";
+import type { Locale } from "@urahn/core";
+
 import { hueOf, inkOn, mix, inked } from "./colours";
 import { personMark } from "./pick";
 import {
   DiscText,
   FAINT,
-  partnerRow,
+  partnerRows,
   RingField,
   RingName,
   textArc,
@@ -37,16 +40,19 @@ const Founder = ({
     colours.box,
     strong ? paler : 0.2
   );
-  const { lines, partner, fontSize } = fan.founder;
-  const [partnerId] = fan.partnerIds;
+  const { lines, fontSize } = fan.founder;
   const rows = [
     ...lines.map((text) => ({ bold: true, text })),
-    ...partnerRow(partner, partnerId),
+    ...partnerRows(fan.partners),
   ];
   const faint = marked !== null && !strong;
   return (
     <g
-      {...personMark(fan.founderId, fan.group, fan.partnerIds.slice(0, 1))}
+      {...personMark(
+        fan.founderId,
+        fan.group,
+        fan.partners.map(({ personId }) => personId)
+      )}
       opacity={faint ? FAINT : undefined}
     >
       <circle
@@ -209,10 +215,12 @@ const YEAR_SIZE = 4.5;
 const TimeAxis = ({
   axis,
   colours,
+  locale,
   undated,
 }: {
   axis: SunAxis;
   colours: PaperColours;
+  locale: Locale;
   /** Said over the stems without a year. */
   undated: string;
 }) => {
@@ -239,7 +247,7 @@ const TimeAxis = ({
             x={tick.x}
             y={yearY}
           >
-            {tick.year}
+            {formatYear(tick.year, locale)}
           </text>
         </g>
       ))}
@@ -308,6 +316,7 @@ export const SunArt = ({
   bridges,
   ties,
   marked,
+  locale,
   undated,
 }: {
   sun: SunLayout;
@@ -315,11 +324,17 @@ export const SunArt = ({
   bridges: boolean;
   ties: boolean;
   marked: Marked;
+  locale: Locale;
   undated: string;
 }) => (
   <g>
     {sun.axis ? (
-      <TimeAxis axis={sun.axis} colours={colours} undated={undated} />
+      <TimeAxis
+        axis={sun.axis}
+        colours={colours}
+        locale={locale}
+        undated={undated}
+      />
     ) : null}
     {sun.fans.map((fan) => (
       <SunFanArt colours={colours} fan={fan} marked={marked} />

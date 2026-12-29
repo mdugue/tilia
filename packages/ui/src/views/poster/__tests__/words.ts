@@ -1,3 +1,5 @@
+import { formatYearRange } from "@urahn/core";
+
 import type { PosterWords } from "../layout";
 import { GUESSED_METRICS, measureWith } from "../metrics";
 
@@ -18,5 +20,6 @@ export const WORDS: PosterWords = {
   nameStyle: "full",
   unnamed: "?",
   width: measureWith(GUESSED_METRICS),
+  yearRange: (from, to) => formatYearRange(from, to, "de"),
   years: () => "1800–1870",
 };

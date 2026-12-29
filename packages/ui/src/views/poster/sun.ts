@@ -23,10 +23,12 @@ import { bySize, countKeys, groupsOf, legendEntries, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
 import { inTimeOrder, periodsOf } from "./periods";
-import type { Periods, PosterPeriod } from "./periods";
+import type { Periods, PeriodWords, PosterPeriod } from "./periods";
 import {
   ancestorsOf,
   CORE,
+  discFont,
+  discPartners,
   familyOf,
   isWholeRing,
   fieldsBelow,
@@ -36,7 +38,14 @@ import {
   ringSegment,
   twoLines,
 } from "./rings";
-import type { Descent, Family, Field, NameWords, RingSegment } from "./rings";
+import type {
+  Descent,
+  DiscPartner,
+  Family,
+  Field,
+  NameWords,
+  RingSegment,
+} from "./rings";
 
 /**
  * Everyone as sun fans: every stem (a person without parents in the tree
@@ -65,14 +74,14 @@ export const SUN_COLOURINGS: readonly SunColouring[] = [
 export interface SunFan {
   founderId: string;
   /** Who married the founder: their place is the founder's disc. */
-  partnerIds: readonly string[];
+  partners: readonly DiscPartner[];
   /** Colour of the founder's disc. */
   group: number;
   x: number;
   y: number;
   segments: RingSegment[];
-  /** The founder's name in lines, and the partner's first name. */
-  founder: { lines: string[]; partner: string | null; fontSize: number };
+  /** The founder's name in lines; the partners stand under it. */
+  founder: { lines: string[]; fontSize: number };
   ancestor: boolean;
   /** Generations around the founder. */
   depth: number;
@@ -129,11 +138,9 @@ export interface SunLayout {
 }
 
 /** Words the layout cannot know itself. */
-export interface SunWords extends NameWords {
+export interface SunWords extends NameWords, PeriodWords {
   /** How wide a text is in the poster's font, in font heights. */
   width: Measure;
-  /** "18. Jh." for 18. */
-  century: (century: number) => string;
   /** "Stamm Johann Lindner" for the stem a founder begins. */
   stem: (name: string) => string;
   /** Legend for everyone whose key is not known (no place, no line). */
@@ -265,9 +272,11 @@ const stemOf = (
       profile[bin % BINS] = Math.max(profile[bin % BINS] ?? 0, outer);
     }
   }
-  // A partner whose own turn came first has a fan already.
-  const partners = (marriedIn.get(founderId) ?? []).filter(
-    (partner) => !seen.has(partner)
+  // In the order of the weddings. A partner whose own turn came first has a
+  // fan already.
+  const married = new Set(marriedIn.get(founderId));
+  const partners = (family.partners.get(founderId) ?? []).filter(
+    (partner) => married.has(partner) && !seen.has(partner)
   );
   for (const partner of partners) {
     seen.add(partner);
@@ -864,9 +873,7 @@ export const layoutSun = (
   const names = namesOf(snapshot, words);
   const stems = stemsOf(snapshot, family);
   const born =
-    colouring === "born"
-      ? periodsOf(before ?? snapshot, period, words.century)
-      : null;
+    colouring === "born" ? periodsOf(before ?? snapshot, period, words) : null;
   const key = keyOf(snapshot, family, colouring, born);
   const counts = countStems(stems, key);
   const groups = groupsOf(
@@ -950,6 +957,8 @@ export const layoutSun = (
     arranged
   );
 
+  const firstNameOf = (id: string): string =>
+    names.full(id).split(" ")[0] ?? "";
   const nameSizes: number[] = [];
   let shown = 0;
   const fans: SunFan[] = placed.map((fan) => {
@@ -962,15 +971,12 @@ export const layoutSun = (
       return segment;
     });
     const lines = twoLines(names.full(fan.stem.founderId));
-    const [partner] = fan.stem.partners;
-    const partnerName = partner
-      ? (names.full(partner).split(" ")[0] ?? null)
-      : null;
-    const widest = Math.max(
+    const partners = discPartners(fan.stem.partners, firstNameOf);
+    const widths = [
       ...lines.map((line) => words.width(line, true)),
-      partnerName ? words.width(`∞ ${partnerName}`) : 0
-    );
-    const fontSize = Math.min((2 * CORE * 0.85) / widest, MOST_FOUNDER_FONT);
+      ...partners.map(({ text }) => words.width(text)),
+    ];
+    const fontSize = Math.min(discFont(widths, CORE, 0.85), MOST_FOUNDER_FONT);
     nameSizes.push(fontSize);
     shown += fan.stem.persons;
     return {
@@ -984,10 +990,10 @@ export const layoutSun = (
           }
         : {}),
       depth: fan.stem.depth,
-      founder: { fontSize, lines, partner: partnerName },
+      founder: { fontSize, lines },
       founderId: fan.stem.founderId,
       group: fan.group,
-      partnerIds: fan.stem.partners,
+      partners,
       segments,
       x: fan.x,
       y: fan.y,
