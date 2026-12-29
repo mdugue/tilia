@@ -1,24 +1,27 @@
 import type { CanvasRect } from "@ui-sdk/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
+import { isIn } from "../../../components/canvas/ahead";
 import {
   createCanvasController,
   prefersReducedMotion,
 } from "../../../components/canvas/canvas";
-import type {
-  CanvasView,
-  ScreenPoint,
-} from "../../../components/canvas/canvas";
+import type { CanvasView } from "../../../components/canvas/canvas";
 import { Canvas } from "../../../components/canvas/canvas-parts";
+import { nearestTo } from "../../../components/canvas/placement";
 import { previewHeld } from "../../../components/person-card";
+import { cssVars } from "../../../lib/css-token";
+import { hasRootBox } from "../../../state/router";
 import { Crowd, useCrowdPointer } from "../../everyone/crowd";
-import { chosenZoom, seenIn } from "../../everyone/near";
+import type { Dot } from "../../everyone/layout";
+import { CHOSEN_ZOOM, seenIn } from "../../everyone/near";
 import type { Seen } from "../../everyone/near";
 import { OPENING } from "../../family/person-size";
 import { useTints } from "../../family/tints";
 import { BentDefs } from "../../fan/bent-card";
 import { useCarried } from "../carry";
+import { coversIn, pageOf } from "../covers";
 import { LEAVING, useStaged } from "../glide";
 import { treeSurfaceActions, useTreeHref } from "../root";
 import { detailOf, NOTHING_NEAR, nearIn } from "./detail";
@@ -28,7 +31,7 @@ import { goneFrom, isRebuilt } from "./motion";
 import { PersonPartView } from "./person-part";
 import { letGo, setPointed, usePointed } from "./pointed";
 import { PartShell } from "./shell";
-import { isPerson, personKey } from "./types";
+import { isPerson, personKey, rectOf } from "./types";
 import type { PersonPart, TreePicture } from "./types";
 import { usePictureMotion } from "./use-motion";
 
@@ -41,10 +44,6 @@ interface Guest {
 const NOBODY: readonly Guest[] = [];
 /** So many persons are seen to change from a box to a dot or a bent card. */
 const GUESTS = 150;
-
-const hairStyle = (hair: number): CSSProperties =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
-  ({ "--hair": `${hair}px` }) as CSSProperties;
 
 /** What the pointed part says beyond its person: its number, what it is. */
 const PointedNote = ({
@@ -73,39 +72,6 @@ const Around = ({
 }) =>
   children ? <div className={leaving ? LEAVING : ""}>{children}</div> : null;
 
-/** What lies over a tree: the card, and the tools at its edge. */
-const COVERS =
-  "[data-slot='life-card'], [data-slot='life-card-pill'], [data-slot='toolbar']";
-
-const coversOf = (world: Element | null): readonly Element[] => {
-  const page = world?.closest("[data-slot='page-body']");
-  return page ? [...page.querySelectorAll(COVERS)] : [];
-};
-
-const isWithin = ({ x, y }: ScreenPoint, view: CanvasView): boolean =>
-  x >= view.left && x <= view.right && y >= view.top && y <= view.bottom;
-
-/** A dot has no size of its own; a box and a bent card have theirs. */
-interface Held extends ScreenPoint {
-  personId: string;
-  height?: number;
-  scale?: number;
-  width?: number;
-}
-
-const roomOf = ({
-  height = 0,
-  scale = 1,
-  width = 0,
-  x,
-  y,
-}: Held): CanvasRect => ({
-  bottom: y + (height * scale) / 2,
-  left: x - (width * scale) / 2,
-  right: x + (width * scale) / 2,
-  top: y - (height * scale) / 2,
-});
-
 /**
  * What stays in its place while the buttons zoom: the person the tree is
  * built around as long as they are in view, else whoever is nearest to the
@@ -115,23 +81,17 @@ const heldIn = (
   { crowd, parts, rootId }: TreePicture,
   view: CanvasView
 ): CanvasRect | null => {
-  const persons: readonly Held[] = crowd?.dots ?? parts.filter(isPerson);
+  const persons: readonly (Dot | PersonPart)[] =
+    crowd?.dots ?? parts.filter(isPerson);
   const root = persons.find(({ personId }) => personId === rootId);
-  if (root && isWithin(root, view)) {
-    return roomOf(root);
-  }
-  const x = (view.left + view.right) / 2;
-  const y = (view.top + view.bottom) / 2;
-  let nearest: Held | null = null;
-  let least = Number.POSITIVE_INFINITY;
-  for (const person of persons) {
-    const away = Math.hypot(person.x - x, person.y - y);
-    if (away < least) {
-      nearest = person;
-      least = away;
-    }
-  }
-  return nearest && roomOf(nearest);
+  const held =
+    root && isIn(root, view)
+      ? root
+      : nearestTo(persons, {
+          x: (view.left + view.right) / 2,
+          y: (view.top + view.bottom) / 2,
+        });
+  return held && rectOf(held);
 };
 
 const isBent = ({ parts }: TreePicture): boolean =>
@@ -189,7 +149,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
   const tintOf = useTints();
   const look = (now: CanvasView): void => {
     if (crowd) {
-      setSeen((before) => seenIn(now, crowd, before));
+      setSeen((before) => seenIn(now, before));
     } else {
       setNear((before) => nearIn(now, parts, before));
     }
@@ -206,7 +166,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
       if (rootId && view.home) {
         controller.show(
           view.home,
-          picture.crowd ? chosenZoom(picture.crowd) : OPENING.around
+          picture.crowd ? CHOSEN_ZOOM : OPENING.around
         );
       } else {
         controller.fit();
@@ -235,7 +195,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
     <Canvas
       bounds={view.bounds}
       controller={controller}
-      covers={() => coversOf(worldRef.current)}
+      covers={() => coversIn(pageOf(worldRef.current))}
       description={view.description}
       fitMaxZoom={view.fitMaxZoom}
       home={view.home}
@@ -277,7 +237,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
         data-kind={kind}
         onPointerDown={letGo}
         ref={worldRef}
-        style={hairStyle(near.hair)}
+        style={cssVars({ "--hair": `${near.hair}px` })}
       >
         <Lines leaving={leaving} picture={picture} />
         {kind === "fan" || guests.some(({ part }) => part.bent) ? (
@@ -295,7 +255,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
         ) : null}
         <svg
           aria-hidden="true"
-          className="urahn-outlines pointer-events-none absolute top-0 left-0 size-px overflow-visible"
+          className="pointer-events-none absolute top-0 left-0 size-px overflow-visible"
           ref={layerRef}
         />
         {parts.map((part) =>
@@ -303,7 +263,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
             <PersonPartView
               detail={detailOf(part, near)}
               href={hrefOf(part.personId)}
-              isPlace={kind === "graph" || kind === "pedigree"}
+              isPlace={hasRootBox(kind)}
               key={part.key}
               leaving={leaving.has(part.key)}
               onFollow={onFollow}

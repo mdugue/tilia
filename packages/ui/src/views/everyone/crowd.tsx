@@ -1,10 +1,12 @@
 import { memo, useMemo, useState } from "react";
-import type { CSSProperties, PointerEvent, RefObject } from "react";
+import type { PointerEvent, RefObject } from "react";
 
 import { isIn } from "../../components/canvas/ahead";
 import type { ScreenPoint } from "../../components/canvas/canvas";
 import { CanvasItem } from "../../components/canvas/canvas-parts";
+import { nearestTo } from "../../components/canvas/placement";
 import { usePersonLink } from "../../components/person-link";
+import { cssVars } from "../../lib/css-token";
 import { useSnapshot } from "../../state/app";
 import { useHits, usePale } from "../family/lit";
 import { PersonBox, tintStyle } from "../family/person-box";
@@ -12,14 +14,13 @@ import type { BoxDetail } from "../family/person-size";
 import { byTint, useTints } from "../family/tints";
 import type { Tint, TintOf } from "../family/tints";
 import { straightLine } from "../tree-map/lives";
-import { CarriedDot } from "../tree/carried-dot";
-import { useArriving } from "../tree/carry";
+import { CarriedDots, dotPath } from "../tree/carried-dot";
 import { LEAVING } from "../tree/glide";
 import { personKey } from "../tree/picture/types";
 import { showInTree, useTreeHref } from "../tree/root";
-import { dotNear } from "./layout";
+import { CELL } from "./layout";
 import type { Dot, Everyone } from "./layout";
-import { boxScale } from "./near";
+import { BOX_SCALE } from "./near";
 import type { Seen } from "./near";
 
 /** Room around the picture for a press, as a share of its height. */
@@ -29,10 +30,6 @@ const NEAR = 16;
 /** Persons who can be reached with the arrow keys, beside the straight line. */
 const LINKS = 150;
 const NOBODY: ReadonlySet<string> = new Set();
-
-/** Dots as one path: a line of no length with round ends. */
-const dotPath = (dots: readonly Dot[]): string =>
-  dots.map(({ x, y }) => `M${x.toFixed(1)} ${y.toFixed(1)}h0`).join("");
 
 /** The lines that join the persons of a straight line. */
 const threadsOf = (
@@ -147,12 +144,7 @@ const DotLinkView = ({
 const DotLink = memo(DotLinkView);
 
 /** How much room each person has, for the size of the dots and boxes. */
-const roomStyle = (crowd: Everyone): CSSProperties =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
-  ({
-    "--box": boxScale(crowd),
-    "--next": crowd.person.width,
-  }) as CSSProperties;
+const ROOM = cssVars({ "--box": BOX_SCALE, "--next": CELL });
 
 /** What the hand does over a crowd, whose persons are no elements each. */
 export interface CrowdPointer {
@@ -171,13 +163,13 @@ export const useCrowdPointer = (
   worldRef: RefObject<HTMLElement | null>
 ): CrowdPointer => {
   const [pointed, setPointed] = useState<string | null>(null);
-  const nearestTo = (at: ScreenPoint): Dot | null => {
+  const dotAt = (at: ScreenPoint): Dot | null => {
     const unit = worldRef.current?.getBoundingClientRect();
     if (!(crowd && unit) || unit.width === 0) {
       return null;
     }
     const scale = unit.width;
-    return dotNear(
+    return nearestTo(
       crowd.dots,
       { x: (at.x - unit.left) / scale, y: (at.y - unit.top) / scale },
       NEAR / scale
@@ -198,13 +190,13 @@ export const useCrowdPointer = (
     },
     handlePoint: (event) => {
       if (event.buttons === 0 || event.type === "pointerdown") {
-        const dot = nearestTo({ x: event.clientX, y: event.clientY });
+        const dot = dotAt({ x: event.clientX, y: event.clientY });
         setPointed(dot?.personId ?? null);
       }
     },
     pointed,
     press: (at) => {
-      const dot = nearestTo(at);
+      const dot = dotAt(at);
       if (dot) {
         showInTree(dot.personId);
       }
@@ -234,7 +226,6 @@ export const Crowd = ({
   const hits = useHits();
   const tintOf = useTints();
   const hrefOf = useTreeHref();
-  const arriving = useArriving();
   const { dots, height, width } = crowd;
   const { pointed } = pointer;
   const goes = leaving.size > 0;
@@ -290,7 +281,7 @@ export const Crowd = ({
           !boxes.has(personId) && (linked.has(personId) || personId === pointed)
       );
   return (
-    <div className="urahn-everyone" style={roomStyle(crowd)}>
+    <div className="urahn-everyone" style={ROOM}>
       <svg
         aria-hidden="true"
         onPointerDown={pointer.handlePoint}
@@ -324,19 +315,7 @@ export const Crowd = ({
             <path d={d} data-stroke="lit" key={tint} style={{ stroke: tint }} />
           ))}
         </g>
-        {dots
-          .filter(
-            ({ personId }) => arriving.has(personId) && !boxes.has(personId)
-          )
-          .map(({ personId, x, y }) => (
-            <CarriedDot
-              key={personId}
-              personId={personId}
-              tint={tintOf(personId)}
-              x={x}
-              y={y}
-            />
-          ))}
+        <CarriedDots dots={dots} except={boxes} tintOf={tintOf} />
       </svg>
       {near.map((dot) => (
         <PersonNear

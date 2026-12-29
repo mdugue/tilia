@@ -5,20 +5,15 @@ import { memo, useMemo } from "react";
 
 import { isIn } from "../../components/canvas/ahead";
 import { PersonAvatar } from "../../components/person-avatar";
-import { personCard } from "../../components/person-card";
 import { usePersonLink } from "../../components/person-link";
 import { useTranslation } from "../../i18n";
 import { useHits, usePale } from "../family/lit";
 import { byTint } from "../family/tints";
 import type { Tint, TintOf } from "../family/tints";
-import { CarriedDot } from "../tree/carried-dot";
-import { PLACED, useArriving } from "../tree/carry";
+import { CarriedDots, dotPath } from "../tree/carried-dot";
 import { useTreeHref } from "../tree/root";
 import { AROUND_CROWD, DOT, EDGE } from "./layout";
 import type { CrowdLayout, Dot } from "./layout";
-
-const pathOf = (dots: readonly Dot[]): string =>
-  dots.map(({ x, y }) => `M${x} ${y}h0`).join("");
 
 /** All dots of a crowd in a few strokes, drawn once for every zoom. */
 const DotsView = ({
@@ -29,29 +24,16 @@ const DotsView = ({
   tintOf: TintOf;
 }) => {
   const hits = useHits();
-  const arriving = useArriving();
   const isLit = ({ personId }: Dot) => !hits || hits.has(personId);
   return (
     <>
-      <path d={pathOf(dots.filter((dot) => !isLit(dot)))} data-pale="" />
+      <path d={dotPath(dots.filter((dot) => !isLit(dot)))} data-pale="" />
       {byTint(dots.filter(isLit), ({ personId }) => tintOf(personId)).map(
         ({ items, tint }) => (
-          <path d={pathOf(items)} key={tint} style={{ stroke: tint }} />
+          <path d={dotPath(items)} key={tint} style={{ stroke: tint }} />
         )
       )}
-      {dots
-        .filter(
-          ({ personId }) => dots.length <= PLACED || arriving.has(personId)
-        )
-        .map(({ personId, x, y }) => (
-          <CarriedDot
-            key={personId}
-            personId={personId}
-            tint={tintOf(personId)}
-            x={x}
-            y={y}
-          />
-        ))}
+      <CarriedDots dots={dots} tintOf={tintOf} />
     </>
   );
 };
@@ -69,16 +51,14 @@ const CrowdFaceView = ({
   tint: Tint;
 }) => {
   const pale = usePale(personId);
-  const { link, name } = usePersonLink(personId, href, false);
+  const { card, link, name } = usePersonLink(personId, href, false);
   return (
     <HoverCardTrigger
       {...link}
+      {...card}
       {...pale}
       aria-label={name}
       className="urahn-crowd-face"
-      controller={personCard}
-      href={href}
-      payload={personId}
       style={{
         background: tint,
         transform: `translate(calc(${x}px * var(--zoom)), calc(${y}px * var(--zoom)))`,

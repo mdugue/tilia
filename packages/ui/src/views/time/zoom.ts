@@ -7,7 +7,7 @@ import {
   wheelZoomFactor,
 } from "../../components/canvas/gestures";
 import { bindTrackpadPinch } from "../../components/canvas/trackpad-pinch";
-import { ZOOM_STEP } from "../../components/canvas/zoom-step";
+import { ZOOM_STEP, zoomByKey } from "../../components/canvas/zoom-step";
 import { glide } from "../../lib/glide";
 import { carryWithin } from "../tree/carry";
 import type { Point } from "../tree/glide";
@@ -336,20 +336,6 @@ const bindDrag = (view: HTMLElement): (() => void) => {
   };
 };
 
-/** The keys of every picture that zooms; the arrows scroll. */
-const zoomKeys =
-  ({ fit, zoomIn, zoomOut }: TimeZoom) =>
-  (event: KeyboardEvent): void => {
-    if (event.ctrlKey || event.metaKey || event.altKey) {
-      return;
-    }
-    const run = { "+": zoomIn, "-": zoomOut, "0": fit, "=": zoomIn }[event.key];
-    if (run) {
-      event.preventDefault();
-      run();
-    }
-  };
-
 /**
  * The years follow the rows. Under a finger only once it rests: a phone
  * breaks off its own scrolling when a page moves it in between.
@@ -387,7 +373,10 @@ export const useTimeZoom = (
       return undefined;
     }
     controller.attach(view, drawing);
-    const keydown = zoomKeys(controller);
+    // The arrows scroll.
+    const keydown = (event: KeyboardEvent): void => {
+      zoomByKey(controller, event);
+    };
     view.addEventListener("keydown", keydown);
     view.addEventListener("wheel", controller.wheel, { passive: false });
     const unbind = [

@@ -301,7 +301,6 @@ export const computePedigreeLayout = (
       width: right - left + MARGIN * HALF,
     },
     boxes: boxes.toSorted((a, b) => a.sosa - b.sosa),
-    generations,
     links,
     unions,
   };

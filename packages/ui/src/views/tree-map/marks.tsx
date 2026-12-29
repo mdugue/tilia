@@ -11,8 +11,8 @@ import type { Playhead } from "../../lib/playhead";
 import { tintStyle } from "../family/person-box";
 import { byTint, useTints } from "../family/tints";
 import type { Tint, TintOf } from "../family/tints";
-import { CarriedDot } from "../tree/carried-dot";
-import { PLACED, useArriving } from "../tree/carry";
+import { CarriedDots, dotPath } from "../tree/carried-dot";
+import type { Spot } from "../tree/carried-dot";
 import { clustersOf, whereAt } from "./lives";
 import type { Cluster, Gathering, Life } from "./lives";
 
@@ -64,27 +64,21 @@ const seedAt = (index: number, room: number): { x: number; y: number } => {
   return { x: Math.cos(angle) * away, y: Math.sin(angle) * away };
 };
 
-/** Persons as dots around a middle, each with the same room. */
-const seeds = (from: number, count: number, room: number): string => {
-  const path: string[] = [];
-  for (let index = from; index < from + count; index += 1) {
-    const { x, y } = seedAt(index, room);
-    path.push(`M${x.toFixed(1)} ${y.toFixed(1)}h0`);
-  }
-  return path.join("");
-};
-
-/** The dots of each colour, one colour around the other. */
+/** The dots of each colour around a middle, one colour around the other. */
 const ringsOf = (
   personIds: readonly string[],
   tintOf: TintOf,
   room: number
-): { d: string; tint: Tint }[] => {
-  const rings: { d: string; tint: Tint }[] = [];
-  let from = 0;
+): { dots: Spot[]; tint: Tint }[] => {
+  const rings: { dots: Spot[]; tint: Tint }[] = [];
+  let index = 0;
   for (const { items, tint } of byTint(personIds, tintOf)) {
-    rings.push({ d: seeds(from, items.length, room), tint });
-    from += items.length;
+    const dots: Spot[] = [];
+    for (const personId of items) {
+      dots.push({ personId, ...seedAt(index, room) });
+      index += 1;
+    }
+    rings.push({ dots, tint });
   }
   return rings;
 };
@@ -107,17 +101,7 @@ const Crowd = ({
     () => ringsOf(personIds, tintOf, room),
     [personIds, tintOf, room]
   );
-  const arriving = useArriving();
-  const placed = useMemo(
-    () =>
-      byTint(personIds, tintOf)
-        .flatMap(({ items }) => items)
-        .map((personId, index) => ({ ...seedAt(index, room), personId }))
-        .filter(
-          ({ personId }) => personIds.length <= PLACED || arriving.has(personId)
-        ),
-    [arriving, personIds, tintOf, room]
-  );
+  const dots = useMemo(() => rings.flatMap((ring) => ring.dots), [rings]);
   return (
     <svg
       aria-hidden="true"
@@ -126,18 +110,14 @@ const Crowd = ({
       style={{ height: size, width: size }}
       viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`}
     >
-      {rings.map(({ d, tint }) => (
-        <path d={d} key={tint} style={{ stroke: tint }} />
-      ))}
-      {placed.map(({ personId, x, y }) => (
-        <CarriedDot
-          key={personId}
-          personId={personId}
-          tint={tintOf(personId)}
-          x={x}
-          y={y}
+      {rings.map((ring) => (
+        <path
+          d={dotPath(ring.dots)}
+          key={ring.tint}
+          style={{ stroke: ring.tint }}
         />
       ))}
+      <CarriedDots dots={dots} tintOf={tintOf} />
     </svg>
   );
 };

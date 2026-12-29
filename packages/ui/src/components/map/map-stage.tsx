@@ -26,6 +26,7 @@ import {
   useZoomActions,
   ZoomControls,
 } from "../canvas/canvas-parts";
+import { zoomByKey } from "../canvas/zoom-step";
 import { openContextMenu } from "../context-menu";
 import type { MenuAction } from "../context-menu";
 import { toGeo, worldSize } from "./camera";
@@ -170,23 +171,6 @@ const readInks = (probe: HTMLElement): Inks => {
   };
 };
 
-/** The keys that move the view; the arrows go from person to person. */
-const useViewKeys = (view: MapView) => (event: KeyboardEvent) => {
-  if (event.ctrlKey || event.metaKey || event.altKey) {
-    return;
-  }
-  const run = {
-    "+": view.zoomIn,
-    "-": view.zoomOut,
-    "0": view.fit,
-    "=": view.zoomIn,
-  }[event.key];
-  if (run) {
-    event.preventDefault();
-    run();
-  }
-};
-
 interface MapStageProps {
   view: MapView;
   /** Accessible name of the map. */
@@ -289,7 +273,10 @@ export const MapStage = ({
   const scheme = useScheme();
   const reason = useNoTiles(failed);
   const tiles = reason === null;
-  const onKeyDown = useViewKeys(view);
+  // The arrows go from person to person.
+  const onKeyDown = (event: KeyboardEvent) => {
+    zoomByKey(view, event);
+  };
   const zoom = useZoomActions(view, homeLabel);
   const seen = useSeen(box);
 

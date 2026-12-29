@@ -18,11 +18,12 @@ import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import {
+  isByFamilies,
   isEditableLens,
-  isTreeForm,
   lensOf,
   navigate,
   needsPerson,
+  paneOf,
   pictureOf,
   useRoute,
 } from "../../state/router";
@@ -66,14 +67,6 @@ const TimePage = lazy(async () => {
   const module = await loadTime();
   return { default: module.TimePage };
 });
-
-/** Which page a picture is: all of the trees share one, so they can glide. */
-const paneOf = (picture: Picture, byFamilies: boolean): string => {
-  if (picture === "list") {
-    return byFamilies ? "families" : "list";
-  }
-  return isTreeForm(picture) ? "tree" : picture;
-};
 
 interface LensProps {
   /** The buttons every picture has. */
@@ -251,10 +244,9 @@ const Lens = ({ rootId }: { rootId: string | null }) => {
       )}
     </>
   );
-  const byFamilies = route.view === "family" && route.group === "families";
   // A chart stays mounted when its person changes, so it can move to the new
   // one; the list by persons and by families are two.
-  const pane = asks ? "choose" : paneOf(picture, byFamilies);
+  const pane = asks ? "choose" : (paneOf(route) ?? picture);
   const isLater = useIsLater(pane);
   // The header and the toolbar belong to all lenses: they stay as they are
   // while what is below them changes (`BarSlots`).
@@ -274,7 +266,7 @@ const Lens = ({ rootId }: { rootId: string | null }) => {
             ) : (
               // A phone has room for the count or for the chosen person.
               <span className={rootId ? "max-md:sr-only" : undefined}>
-                {byFamilies ? <BarPlace slot="count" /> : count}
+                {isByFamilies(route) ? <BarPlace slot="count" /> : count}
               </span>
             )
           }

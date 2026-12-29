@@ -2,11 +2,12 @@ import type { CanvasRect } from "@ui-sdk/core";
 import type { TreeSnapshot } from "@urahn/core";
 import { useMemo } from "react";
 
+import { rectAround } from "../../../components/canvas/placement";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useIsMobile } from "../../../lib/use-media-query";
 import { useSnapshot } from "../../../state/app";
-import { closestZoom, OPENING } from "../../family/person-size";
+import { BOX_VIEW, closestZoom } from "../../family/person-size";
 import { familyOf } from "../../person/circle";
 import type { CircleSize } from "../../person/circle";
 import { isPerson, rectOf } from "../../tree/picture/types";
@@ -27,7 +28,6 @@ import { useGraphLook } from "./state";
 import { UnionNode } from "./union-node";
 import type { LaidOutGraph } from "./use-graph-layout";
 
-const MIN_ZOOM = 0.05;
 const NO_THREADS: CircleThread[] = [];
 
 /** The words a tree of boxes needs beyond its model. */
@@ -113,30 +113,19 @@ export const partsOf = (
 export const linesOf = (
   model: GraphModel,
   graph: Pick<LaidOutGraph, "layout">
-): TreeLine[] => {
-  const ends = new Map(model.edges.map((edge) => [edge.id, edge]));
-  return routedEdges(model, graph.layout).flatMap(
-    ({ id, pending, points, relation }) => {
-      const edge = ends.get(id);
-      return edge
-        ? [
-            {
-              beside: edge.kind === "partner" && isBeside(points),
-              from: edge.source,
-              id,
-              pending,
-              points,
-              relation,
-              to: edge.target,
-            },
-          ]
-        : [];
-    }
-  );
-};
+): TreeLine[] =>
+  routedEdges(model, graph.layout).map(({ edge, points, relation }) => ({
+    beside: edge.kind === "partner" && isBeside(points),
+    from: edge.source,
+    id: edge.id,
+    pending: edge.kind === "slot",
+    points,
+    relation,
+    to: edge.target,
+  }));
 
 /** The person and who stands beside, above and below them. */
-const nearestTo = (
+const kinAround = (
   snapshot: TreeSnapshot,
   rootId: string,
   parts: readonly Part[]
@@ -147,18 +136,12 @@ const nearestTo = (
       .filter(({ kin: role }) => role !== "sibling")
       .map(({ id }) => id),
   ]);
-  const boxes = parts
-    .filter(isPerson)
-    .filter(({ personId }) => kin.has(personId))
-    .map(rectOf);
-  return boxes.length > 0
-    ? {
-        bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
-        left: Math.min(...boxes.map(({ left }) => left)),
-        right: Math.max(...boxes.map(({ right }) => right)),
-        top: Math.min(...boxes.map(({ top }) => top)),
-      }
-    : undefined;
+  return rectAround(
+    parts
+      .filter(isPerson)
+      .filter(({ personId }) => kin.has(personId))
+      .map((part) => rectOf(part))
+  );
 };
 
 /** The tree of a person's relatives as a picture, once it is laid out. */
@@ -217,18 +200,16 @@ export const useRelatives = (
         focus ? trailBetween(model, key, focus.id) : new Set<string>(),
       under: isTied ? <CircleThreads part="line" {...ties} /> : null,
       view: {
+        ...BOX_VIEW,
         bounds: { bottom: layout.height, left: 0, right: layout.width, top: 0 },
         description: t("canvas.keyboardHint"),
-        fitMaxZoom: 1,
         home: root && rectOf(root),
         homeLabel: t("canvas.home"),
-        near: focus && nearestTo(snapshot, focus.personId, parts),
+        near: focus && kinAround(snapshot, focus.personId, parts),
         label: t("canvas.label", {
           name: focus ? labels.person(focus.personId) : "",
         }),
         maxZoom: closestZoom(),
-        minZoom: MIN_ZOOM,
-        opening: OPENING,
       },
     };
   }, [graph, includeCircle, labels, mobile, snapshot, t]);

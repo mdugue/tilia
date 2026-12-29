@@ -21,6 +21,12 @@ export const OPENING = {
   /** Boxes 64 pixels wide: a name is there from 48 on, but small to begin with. */
   whole: 64 / PERSON_BOX.width,
 } as const;
+/** What every tree of boxes tells the canvas alike. */
+export const BOX_VIEW = {
+  fitMaxZoom: 1,
+  minZoom: 0.05,
+  opening: OPENING,
+} as const;
 /** No box gets larger than this, except to read a smaller one. */
 const LARGEST = 1.5;
 

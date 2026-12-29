@@ -1,4 +1,3 @@
-import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import { memo } from "react";
 import type { CSSProperties, MouseEvent } from "react";
 
@@ -9,18 +8,13 @@ import {
   TREE_ROOT_SLOT,
 } from "../../../components/morph";
 import type { MorphAt } from "../../../components/morph";
-import {
-  endPreview,
-  notePreview,
-  personCard,
-} from "../../../components/person-card";
-import { openPersonMenu } from "../../../components/person-menu";
+import { notePreview } from "../../../components/person-card";
+import { usePersonLink } from "../../../components/person-link";
 import { usePale } from "../../family/lit";
 import { PersonBox, tintStyle } from "../../family/person-box";
 import type { Tint } from "../../family/tints";
 import { BentCard } from "../../fan/bent-card";
 import { CircleDots } from "../../graph/view/circle";
-import { markRootPlace } from "../root";
 import type { Detail } from "./detail";
 import { setPointed, usePointedElsewhere } from "./pointed";
 import { PartShell } from "./shell";
@@ -76,6 +70,7 @@ const PersonPartCard = ({
 }: PersonPartProps) => {
   const { bent, isRoot, key, personId } = part;
   const pale = usePale(personId);
+  const { link, trigger } = usePersonLink(personId, href, isRoot);
   const elsewhere = usePointedElsewhere(key, personId);
   const at: MorphAt | undefined =
     isRoot && isPlace && !isGuest
@@ -89,29 +84,25 @@ const PersonPartCard = ({
   const style: CSSProperties = tintStyle(tint);
   const item = (
     <CanvasItem
-      aria-current={isRoot ? "true" : undefined}
+      {...link}
       aria-label={part.label}
       className={bent ? "urahn-bent" : "urahn-card size-full"}
       {...pale}
       data-detail={detail}
       data-elsewhere={elsewhere ? "" : undefined}
-      data-person-id={personId}
-      draggable={false}
       lead={isRoot}
       onBlur={() => {
         setPointed("focused", key, false);
       }}
       onClick={(event: MouseEvent) => {
-        endPreview(event);
+        link.onClick(event);
         const here = !(
           event.metaKey ||
           event.ctrlKey ||
           event.shiftKey ||
           event.altKey
         );
-        if (isRoot) {
-          markRootPlace(personId);
-        } else if (here) {
+        if (here && !isRoot) {
           onFollow(personId);
         }
       }}
@@ -120,7 +111,7 @@ const PersonPartCard = ({
           // Where a long press brings up the menu, it is the hold.
           setPointed("held", key, true);
         }
-        openPersonMenu(personId, event);
+        link.onContextMenu(event);
       }}
       onFocus={() => {
         setPointed("focused", key, true);
@@ -133,13 +124,7 @@ const PersonPartCard = ({
       onPointerLeave={() => {
         setPointed("hovered", key, false);
       }}
-      render={
-        <HoverCardTrigger
-          controller={personCard}
-          href={href}
-          payload={personId}
-        />
-      }
+      render={trigger}
       style={style}
       value={key}
     >
@@ -180,10 +165,7 @@ const PersonPartCard = ({
         <CircleDots size={part.circle} />
       ) : null}
       {part.handles && !isGuest ? (
-        <div
-          className="pointer-events-none absolute inset-0 [&>*]:pointer-events-auto"
-          data-handles=""
-        >
+        <div className="pointer-events-none absolute inset-0 [&>*]:pointer-events-auto">
           {part.handles}
         </div>
       ) : null}

@@ -399,14 +399,24 @@ export const canvas = definePrimitive({
         }));
       return freeFrame(frame, rects, content, fitPadding());
     };
+    // Reads what lies over the picture: once for one move of the hand.
+    let measured: { bounds: CanvasRect; frame: object; zoom: number } | null =
+      null;
     /** The zoom at which a picture shows whole: it never gets smaller. */
     const wholeZoom = (): number => {
-      const { bounds } = context.store.get();
-      const frame = freeFor(bounds);
-      return Math.min(
+      const { bounds, frame, moving } = context.store.get();
+      if (moving && measured?.bounds === bounds && measured.frame === frame) {
+        return measured.zoom;
+      }
+      const zoom = Math.min(
         context.options().fitMaxZoom ?? 1,
-        Math.max(zoomToFit(bounds, frame, fitPadding()), Number.EPSILON)
+        Math.max(
+          zoomToFit(bounds, freeFor(bounds), fitPadding()),
+          Number.EPSILON
+        )
       );
+      measured = { bounds, frame, zoom };
+      return zoom;
     };
 
     /** Puts the view where the content allows it. */

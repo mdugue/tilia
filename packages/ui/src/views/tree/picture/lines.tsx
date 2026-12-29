@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import type { CSSProperties } from "react";
 
 import { useTranslation } from "../../../i18n";
+import { cssVars } from "../../../lib/css-token";
 import { useLabels } from "../../../lib/labels";
 import { routePath } from "../../graph/layout/path";
 import { DASH_PATTERNS } from "../../graph/layout/scene";
@@ -36,10 +37,7 @@ const RelationTitle = ({ edge }: { edge: ChildEdge }) => {
 };
 
 const scaleStyle = (scale: number | undefined): CSSProperties | undefined =>
-  scale === undefined
-    ? undefined
-    : // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
-      ({ "--scale": scale } as CSSProperties);
+  scale === undefined ? undefined : cssVars({ "--scale": scale });
 
 /** One line; `usePictureMotion` finds the group by its id and moves its paths. */
 const LineView = ({

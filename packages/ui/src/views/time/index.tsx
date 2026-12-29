@@ -2,7 +2,6 @@ import type { CanvasRect } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
 import { CalendarRangeIcon, ChevronUpIcon } from "lucide-react";
 import {
-  useCallback,
   useEffectEvent,
   useLayoutEffect,
   useMemo,
@@ -26,6 +25,7 @@ import {
   EmptyTitle,
 } from "../../components/empty";
 import { useLocale, useTranslation } from "../../i18n";
+import { cssVars } from "../../lib/css-token";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { useFamilyClock } from "../family/clock";
@@ -212,9 +212,26 @@ const livesStyle = (
   width: number,
   height: number,
   zoom: number
-): CSSProperties =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
-  ({ "--zoom": zoom, height, width }) as CSSProperties;
+): CSSProperties => ({ ...cssVars({ "--zoom": zoom }), height, width });
+
+/**
+ * The names a row is found by, worked out once: they are asked for with every
+ * step of the zoom, thousands of them.
+ */
+const namesByRow = (nameOf: (personId: string) => string) => {
+  const known = new WeakMap<TimeRow, string>();
+  return (row: TimeRow): string => {
+    if (row.kind === "head") {
+      return "";
+    }
+    const lives = row.kind === "crowd" ? row.lives : [row];
+    const names =
+      known.get(row) ??
+      lives.map(({ personId }) => nameOf(personId)).join(" · ");
+    known.set(row, names);
+    return names;
+  };
+};
 
 const NONE: ReadonlySet<number | null> = new Set();
 
@@ -327,16 +344,7 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
     [rows, crowds, zoom]
   );
   const { heights, tops } = layout;
-  const findText = useCallback(
-    (row: TimeRow) => {
-      if (row.kind === "head") {
-        return "";
-      }
-      const shown = row.kind === "crowd" ? row.lives : [row];
-      return shown.map(({ personId }) => labels.person(personId)).join(" · ");
-    },
-    [labels]
-  );
+  const findText = useMemo(() => namesByRow(labels.person), [labels]);
   const virtualizer = useListVirtualizer({
     estimateSize: (index) => heights[index] ?? HEAD,
     findText,

@@ -1,6 +1,8 @@
 import { beginArrival } from "../../lib/arrival";
 import { motionTokens } from "../../lib/css-token";
-import { mix } from "./glide";
+import { coversIn } from "./covers";
+import { isStyled, mix } from "./glide";
+import type { Styled } from "./glide";
 
 /*
  * A person on the way between two views that draw them differently: their
@@ -17,7 +19,7 @@ import { mix } from "./glide";
 /** As a bar and a dot are filled with their colour, a face and a box are not. */
 type Kind = "bar" | "card" | "dot" | "face" | "line";
 
-interface Box {
+export interface Box {
   height: number;
   left: number;
   top: number;
@@ -71,7 +73,7 @@ const lookOf = (element: Element): Look | null =>
       }
     : null;
 
-const boxOf = (element: Element): Box => {
+export const boxOf = (element: Element): Box => {
   const { height, left, top, width } = element.getBoundingClientRect();
   return { height, left, top, width };
 };
@@ -498,14 +500,7 @@ const midway = ({ from, to }: Ghost, progress: number): Shape => {
   return { ...to, box: mixBox(from.box, to.box, progress), face };
 };
 
-type Styled = HTMLElement | SVGElement;
-
-const isStyled = (element: Element | null): element is Styled =>
-  element instanceof HTMLElement || element instanceof SVGElement;
-
-/** What lies over the persons of a view, and stays where both views have it. */
-const COVERS =
-  '[data-slot="life-card"], [data-slot="life-card-pill"], [data-slot="toolbar"]';
+/** So near, in pixels, what covers two views is at the same place. */
 const SAME = 2;
 
 interface Cover {
@@ -513,8 +508,9 @@ interface Cover {
   copy: HTMLElement;
 }
 
-const coversIn = (pane: Element | null): Cover[] =>
-  [...(pane?.querySelectorAll(COVERS) ?? [])].flatMap((element) => {
+/** What covers a view stays where both views have it. */
+const copiesOfCovers = (pane: Element | null): Cover[] =>
+  coversIn(pane).flatMap((element) => {
     const copy = copyOf(lookOf(element));
     if (!copy) {
       return [];
@@ -538,6 +534,8 @@ const isAmong = ({ box }: Cover, others: readonly Cover[]): boolean =>
 
 /** Those who are on their way from one view to the next. */
 export interface Crossing {
+  /** Whether this person is among them. */
+  has: (personId: string) => boolean;
   /** How everybody in the air looks at this moment, by person; nobody once it is over. */
   shapes: () => Map<string, Shape>;
   /** The next view stands: everybody flies to their place in it. */
@@ -570,14 +568,14 @@ export const lift = (
   const ghosts = new Map(
     [...persons].map(([personId, shape]) => [personId, liftOff(shape)])
   );
-  const covers = coversIn(pane);
+  let covers = copiesOfCovers(pane);
   layer.append(
     ...[...ghosts.values()].map(({ element }) => element),
     ...covers.map(({ copy }) => copy)
   );
   document.body.append(layer);
   // Seen twice, a name would grow bold for a moment.
-  const left = [...persons.values()].map(({ part }) => part).filter(isStyled);
+  let left = [...persons.values()].map(({ part }) => part).filter(isStyled);
   for (const element of left) {
     element.dataset.flies = "";
   }
@@ -596,7 +594,11 @@ export const lift = (
     for (const target of targets) {
       delete target.dataset.flies;
     }
+    // The views they flew between can be let go of.
     targets = [];
+    left = [];
+    covers = [];
+    ghosts.clear();
     arrived();
   };
   const land: Crossing["land"] = (places, next) => {
@@ -623,7 +625,7 @@ export const lift = (
       });
     };
     // Read before anything is moved.
-    const nextCovers = coversIn(next);
+    const nextCovers = copiesOfCovers(next);
     clipTo(layer, next);
     for (const cover of covers) {
       if (isAmong(cover, nextCovers)) {
@@ -660,6 +662,7 @@ export const lift = (
   };
   return {
     end,
+    has: (personId) => ghosts.has(personId),
     land,
     shapes: () => {
       if (over) {

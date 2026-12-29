@@ -106,26 +106,34 @@ describe("graph scene", () => {
       nodes: LAYOUT.nodes.filter((node) => node.id !== "p:mum"),
     };
     expect(placedNodes(MODEL, partial)).toHaveLength(3);
-    expect(routedEdges(MODEL, partial).map((edge) => edge.id)).toEqual([
+    expect(routedEdges(MODEL, partial).map(({ edge }) => edge.id)).toEqual([
       "dad",
       "kid",
     ]);
   });
 
-  test("turns routes into paths and marks non-biological child links", () => {
+  test("keeps the routes and marks non-biological child links", () => {
     const edges = new Map(
-      routedEdges(MODEL, LAYOUT).map((edge) => [edge.id, edge])
+      routedEdges(MODEL, LAYOUT).map((routed) => [routed.edge.id, routed])
     );
-    expect(edges.get("dad")?.d.startsWith("M 118 84 L")).toBe(true);
+    expect(edges.get("dad")?.points[0]).toEqual({ x: 118, y: 84 });
     expect(edges.get("dad")?.relation).toBeNull();
-    expect(edges.get("kid")?.d).toBe("M 226 160 L 226 236");
+    expect(edges.get("kid")?.points).toEqual([
+      { x: 226, y: 160 },
+      { x: 226, y: 236 },
+    ]);
     expect(edges.get("kid")?.relation?.relation).toBe("adopted");
     expect(DASH_PATTERNS.adopted).toBeDefined();
     expect(DASH_PATTERNS.biological).toBeUndefined();
   });
 
   test("falls back to a straight line when an edge has no route", () => {
-    const mum = routedEdges(MODEL, LAYOUT).find((edge) => edge.id === "mum");
-    expect(mum?.d).toBe("M 334 84 L 226 116");
+    const mum = routedEdges(MODEL, LAYOUT).find(
+      ({ edge }) => edge.id === "mum"
+    );
+    expect(mum?.points).toEqual([
+      { x: 334, y: 84 },
+      { x: 226, y: 116 },
+    ]);
   });
 });

@@ -76,7 +76,6 @@ export interface Bounds {
 
 export interface FanLayout {
   segments: FanSegment[];
-  outerRadius: number;
   bounds: Bounds;
 }
 
@@ -116,8 +115,6 @@ export interface PedigreeLink {
 }
 
 export interface PedigreeLayout {
-  /** How many generations were asked for, whether or not all are known. */
-  generations: number;
   boxes: PedigreeBox[];
   unions: PedigreeUnion[];
   links: PedigreeLink[];

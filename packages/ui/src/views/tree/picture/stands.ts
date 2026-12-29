@@ -1,5 +1,6 @@
+import { CELL } from "../../everyone/layout";
 import type { Everyone } from "../../everyone/layout";
-import { boxScale, seenDetail } from "../../everyone/near";
+import { BOX_SCALE, seenDetail } from "../../everyone/near";
 import { PERSON_BOX } from "../../family/person-size";
 import type { ArcShape } from "../../fan/scene/shape";
 import type { Point } from "../glide";
@@ -60,15 +61,13 @@ export const standsInCrowd = (
   crowd: Everyone,
   zoom: number
 ): Map<string, Stand> => {
-  const { dots, person } = crowd;
-  const isBox = seenDetail(crowd, zoom) !== "field";
-  const scale = boxScale(crowd);
-  const size = dotSize(zoom * person.width) / zoom;
+  const isBox = seenDetail(zoom) !== "field";
+  const size = dotSize(zoom * CELL) / zoom;
   return new Map(
-    dots.map(({ personId, x, y }) => [
+    crowd.dots.map(({ personId, x, y }) => [
       personKey(personId),
       isBox
-        ? { ...PERSON_BOX, scale, seen: AS_IS, x, y }
+        ? { ...PERSON_BOX, scale: BOX_SCALE, seen: AS_IS, x, y }
         : boxAround({ x, y }, size),
     ])
   );

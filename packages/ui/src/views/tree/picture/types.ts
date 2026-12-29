@@ -137,8 +137,14 @@ export const personKey = (personId: string): string => `p:${personId}`;
 export const isPerson = (part: Part): part is PersonPart =>
   part.kind === "person";
 
-/** The box of a part in canvas units. */
-export const rectOf = ({ height, scale, width, x, y }: Placed): CanvasRect => ({
+/** The box of a part in canvas units; that of a dot has no size. */
+export const rectOf = ({
+  height = 0,
+  scale = 1,
+  width = 0,
+  x,
+  y,
+}: Partial<Placed> & Point): CanvasRect => ({
   bottom: y + (height * scale) / 2,
   left: x - (width * scale) / 2,
   right: x + (width * scale) / 2,

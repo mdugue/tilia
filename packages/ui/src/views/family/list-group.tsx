@@ -6,13 +6,13 @@ import {
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
-import { navigate, useRoute } from "../../state/router";
+import { isByFamilies, navigate, useRoute } from "../../state/router";
 
 /** What a row of the list is: a person, or a family with its partners. */
 const GroupSwitch = () => {
   const { t } = useTranslation("shell");
   const route = useRoute();
-  const families = route.view === "family" && route.group === "families";
+  const families = isByFamilies(route);
   return (
     <SegmentedControl
       aria-label={t("lens.group")}

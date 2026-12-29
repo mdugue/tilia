@@ -4,9 +4,11 @@ import type { RefObject } from "react";
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { PERSON_ATTRIBUTE } from "../../components/person-card";
 import { motionTokens } from "../../lib/css-token";
-import { currentRoute, isTreeForm, pictureOf } from "../../state/router";
-import { lift, shapeOf } from "./flight";
-import type { Crossing, Shape } from "./flight";
+import { MOBILE_QUERY } from "../../lib/use-media-query";
+import { currentRoute, paneOf } from "../../state/router";
+import { pageOf } from "./covers";
+import { boxOf, lift, shapeOf } from "./flight";
+import type { Box, Crossing, Shape } from "./flight";
 
 /*
  * From one view of the family to another (list, tree, map, time) the
@@ -28,7 +30,6 @@ const PATIENCE_MS = 1200;
 const MOST = 160;
 /** A phone has less room and less strength. */
 const MOST_ON_PHONE = 90;
-const PHONE_WIDTH = 768;
 
 /**
  * Marks the place of a person who is no link there: a row of the list, a dot
@@ -69,9 +70,9 @@ const personsIn = (root: Element): Map<string, Element> => {
 };
 
 /** Whether the middle of it is in the window. */
-const inSight = ({ box }: Shape): boolean => {
-  const x = box.left + box.width / 2;
-  const y = box.top + box.height / 2;
+const inSight = ({ height, left: start, top, width }: Box): boolean => {
+  const x = start + width / 2;
+  const y = top + height / 2;
   return x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight;
 };
 
@@ -114,39 +115,48 @@ const beyondIn = (
   return beyond;
 };
 
-const paneOf = (root: Element): Element | null =>
-  root.closest('[data-slot="page-body"]');
-
-/** Everybody under `root`, and how they look where they stand. */
-const shapesIn = (
+/** Those of `crossing` who are under `root`, and how they look there. */
+const placesIn = (
   root: Element,
-  order: readonly string[]
+  order: readonly string[],
+  crossing: Crossing
 ): Map<string, Shape> => {
   const persons = personsIn(root);
-  const shapes = beyondIn(persons, order);
+  const places = beyondIn(persons, order);
   for (const [personId, element] of persons) {
-    shapes.set(personId, shapeOf(element));
+    // Reading how somebody looks takes its time: not for who does not fly.
+    if (crossing.has(personId)) {
+      places.set(personId, shapeOf(element));
+    }
   }
-  return shapes;
+  return places;
 };
 
 /** Lifts off whoever is in sight; who is in the air already goes on from there. */
 const liftFrom = (root: Element, order: readonly string[]) => {
-  const shapes = shapesIn(root, order);
+  const drawn = personsIn(root);
+  const beyond = beyondIn(drawn, order);
   const midway = flying?.shapes();
   // Those of a list come from out of sight as well.
   const rows = new Set(order.length > PLACED ? [] : order);
   const persons = new Map<string, Shape>();
-  const most = window.innerWidth < PHONE_WIDTH ? MOST_ON_PHONE : MOST;
-  for (const [personId, shape] of shapes) {
-    const now = midway?.get(personId) ?? shape;
-    if (persons.size < most && (rows.has(personId) || inSight(now))) {
-      persons.set(personId, now);
+  const most = matchMedia(MOBILE_QUERY).matches ? MOST_ON_PHONE : MOST;
+  const add = (personId: string, box: Box, shape: () => Shape): void => {
+    const now = midway?.get(personId);
+    const goes = rows.has(personId) || inSight(now?.box ?? box);
+    if (goes && persons.size < most) {
+      persons.set(personId, now ?? shape());
     }
+  };
+  for (const [personId, shape] of beyond) {
+    add(personId, shape.box, () => shape);
+  }
+  for (const [personId, element] of drawn) {
+    add(personId, boxOf(element), () => shapeOf(element));
   }
   // Read first, and only then moved: each reading lays the page out.
   flying?.end();
-  const crossing = lift(persons, paneOf(root));
+  const crossing = lift(persons, pageOf(root));
   flying = crossing;
   return { crossing, persons: new Set(persons.keys()) };
 };
@@ -204,20 +214,10 @@ const leave = (root: Element, to: string, order: readonly string[]): void => {
 };
 
 /**
- * The view the address names; `null` away from the family. All trees are one:
- * between them `tree/picture/use-motion.ts` moves everybody. The list by
- * persons and by families are two.
+ * The view the address names; `null` away from the family. Between trees
+ * `tree/picture/use-motion.ts` moves everybody.
  */
-const variantNow = (): string | null => {
-  const route = currentRoute();
-  const picture = pictureOf(route);
-  if (picture === "list") {
-    return route.view === "family" && route.group === "families"
-      ? "families"
-      : "list";
-  }
-  return picture && isTreeForm(picture) ? "tree" : picture;
-};
+const variantNow = (): string | null => paneOf(currentRoute());
 
 /**
  * Who was lifted off for this variant. Not used up by asking: an effect may
@@ -285,7 +285,7 @@ const NO_ORDER: readonly string[] = [];
 export const carryWithin = (root: Element): (() => void) => {
   const { crossing } = liftFrom(root, NO_ORDER);
   return () => {
-    crossing.land(shapesIn(root, NO_ORDER), paneOf(root));
+    crossing.land(placesIn(root, NO_ORDER, crossing), pageOf(root));
   };
 };
 
@@ -341,8 +341,8 @@ export const useCarried = (
         stop = whenDrawn(root, () => {
           clearTimeout(patience);
           crossing.land(
-            shapesIn(root, order?.current ?? NO_ORDER),
-            paneOf(root)
+            placesIn(root, order?.current ?? NO_ORDER, crossing),
+            pageOf(root)
           );
         });
       }

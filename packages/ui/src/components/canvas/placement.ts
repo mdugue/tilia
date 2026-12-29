@@ -33,6 +33,37 @@ export interface ZoomLimit {
 
 const HALF = 2;
 
+/** The box around all of them; none around nothing. */
+export const rectAround = (
+  rects: readonly CanvasRect[]
+): CanvasRect | undefined =>
+  rects.length === 0
+    ? undefined
+    : {
+        bottom: Math.max(...rects.map(({ bottom }) => bottom)),
+        left: Math.min(...rects.map(({ left }) => left)),
+        right: Math.max(...rects.map(({ right }) => right)),
+        top: Math.min(...rects.map(({ top }) => top)),
+      };
+
+/** What stands nearest to a point, no further away than `reach`. */
+export const nearestTo = <Item extends { x: number; y: number }>(
+  items: readonly Item[],
+  at: { x: number; y: number },
+  reach = Number.POSITIVE_INFINITY
+): Item | null => {
+  let best: Item | null = null;
+  let least = reach;
+  for (const item of items) {
+    const away = Math.hypot(item.x - at.x, item.y - at.y);
+    if (away < least) {
+      best = item;
+      least = away;
+    }
+  }
+  return best;
+};
+
 export const sameRect = (a: CanvasRect, b: CanvasRect): boolean =>
   a.left === b.left &&
   a.top === b.top &&

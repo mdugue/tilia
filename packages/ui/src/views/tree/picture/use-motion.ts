@@ -11,7 +11,7 @@ import { arcPath } from "../../fan/scene/shape";
 import { routePath } from "../../graph/layout/path";
 import { takeAnchor } from "../../graph/view/state";
 import { appearing, byData, mix, mixRoute, MOTION_LIMIT } from "../glide";
-import type { Move, Point } from "../glide";
+import type { Move, Point, Styled } from "../glide";
 import {
   isRebuilt,
   mixStand,
@@ -34,8 +34,6 @@ import type { Part, TreePicture } from "./types";
 /** The round corners of a box, `rounded-xl`. */
 const RADIUS = 12;
 const SVG = "http://www.w3.org/2000/svg";
-
-type Styled = HTMLElement | SVGElement;
 
 /** A clip that shows all of a box and its mark, and one that shows its face. */
 const WHOLE_CLIP = [-2, -2, -2, -2, RADIUS + 2] as const;
@@ -157,6 +155,8 @@ const setRoute = (group: Element, points: readonly Point[]): void => {
   }
 };
 
+const NOBODY_NEAR: ReadonlyMap<string, Styled> = new Map();
+
 interface Running {
   /** Where everybody is right now, to start the next motion from. */
   now: Map<string, Stand>;
@@ -277,7 +277,7 @@ const run = (
 
   const show = (progress: number, time: number): void => {
     // Asked for anew: with the new view more or fewer of a crowd are near.
-    const near = byData<Styled>(world, "near");
+    const near = toDots ? byData<Styled>(world, "near") : NOBODY_NEAR;
     for (const [key, move] of motion.parts) {
       running.now.set(key, mixStand(move, progress));
       place(key, move, progress);

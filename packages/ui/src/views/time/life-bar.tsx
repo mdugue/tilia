@@ -1,7 +1,6 @@
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 
 import { PersonAvatar } from "../../components/person-avatar";
-import { personCard } from "../../components/person-card";
 import { usePersonLink } from "../../components/person-link";
 import { usePale } from "../family/lit";
 import { tintStyle } from "../family/person-box";
@@ -46,7 +45,7 @@ export const LifeBar = ({
   tint: Tint;
 }) => {
   const pale = usePale(personId);
-  const { dates, link, name } = usePersonLink(personId, href, isRoot);
+  const { card, dates, link, name } = usePersonLink(personId, href, isRoot);
   const x = EDGE + (years.from - from) * scale;
   const width = Math.max(LEAST, (years.to - years.from) * scale);
   const shown = whole >= WIDE && dates ? dates : null;
@@ -59,14 +58,12 @@ export const LifeBar = ({
   return (
     <HoverCardTrigger
       {...link}
+      {...card}
       {...pale}
       {...{ [CARRIES]: personId }}
       className="urahn-life"
-      controller={personCard}
       data-inside={isInside ? "" : undefined}
       data-name-before={isBefore ? "" : undefined}
-      href={href}
-      payload={personId}
       style={{
         ...tintStyle(tint),
         width: isInside ? width : undefined,

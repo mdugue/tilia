@@ -50,8 +50,6 @@ export interface CircleLayout {
    * when nobody stands on it, so its shape shows what could be.
    */
   radii: Partial<Record<Orbit, OrbitSize>>;
-  /** Half the width and height of the drawing; the person is at 0, 0. */
-  extent: number;
   /** How far the cards reach from the person, sideways and up and down. */
   reach: { x: number; y: number };
   /** The same sideways, for the cards alone and not the rings. */
@@ -248,5 +246,5 @@ export const circleLayout = (
   // The outermost orbit, with the cards on it, is where the drawing ends.
   const reach = { x: rx + CARD_HALF, y: rx / ASPECT + CARD_HALF_HEIGHT };
   const widest = Math.max(0, ...placed.map(({ x }) => Math.abs(x))) + CARD_HALF;
-  return { extent: reach.x, members: placed, radii, reach, widest };
+  return { members: placed, radii, reach, widest };
 };

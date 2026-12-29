@@ -1,3 +1,4 @@
+import { nearestTo } from "../../components/canvas/placement";
 import type { Life } from "../family/rows";
 import { keyOf, stacked } from "./rows";
 import type { TimeRow } from "./rows";
@@ -143,23 +144,6 @@ const reachOf = (
   return crowd ? { end: crowd.last * zoom, start: crowd.first * zoom } : null;
 };
 
-const nearestDot = (
-  { dots }: CrowdLayout,
-  x: number,
-  y: number
-): string | null => {
-  let best: string | null = null;
-  let least = Number.POSITIVE_INFINITY;
-  for (const dot of dots) {
-    const way = Math.hypot(dot.x - x, dot.y - y);
-    if (way < least) {
-      least = way;
-      best = dot.personId;
-    }
-  }
-  return best;
-};
-
 const rowAt = ({ rows, tops }: TimeLayout, y: number): number => {
   const after = tops.findIndex((top) => top > y);
   return after === -1 ? rows.length - 1 : Math.max(0, after - 1);
@@ -181,7 +165,8 @@ export const heldAt = (
   const crowd = crowds.get(keyOf(row));
   let personId: string | null = null;
   if (crowd) {
-    personId = nearestDot(crowd, x / zoom, (down - AROUND_CROWD / 2) / zoom);
+    const at = { x: x / zoom, y: (down - AROUND_CROWD / 2) / zoom };
+    personId = nearestTo(crowd.dots, at)?.personId ?? null;
   } else if (row.kind === "life") {
     ({ personId } = row);
   }

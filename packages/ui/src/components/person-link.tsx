@@ -19,7 +19,10 @@ export const usePersonLink = (
   const labels = useLabels();
   const name = labels.person(personId);
   const dates = labels.lifespan(personId);
+  /** What brings up their preview. */
+  const card = { controller: personCard, href, payload: personId };
   return {
+    card,
     dates,
     link: {
       "aria-current": isRoot ? ("true" as const) : undefined,
@@ -38,12 +41,6 @@ export const usePersonLink = (
     },
     name,
     /** The link itself, for an item of a canvas or a map to be drawn as. */
-    trigger: (
-      <HoverCardTrigger
-        controller={personCard}
-        href={href}
-        payload={personId}
-      />
-    ),
+    trigger: <HoverCardTrigger {...card} />,
   };
 };

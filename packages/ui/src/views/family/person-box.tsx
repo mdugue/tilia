@@ -5,6 +5,7 @@ import { Morph } from "../../components/morph";
 import type { MorphAt } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
 import { DatesLine } from "../../components/person-text";
+import { cssVars } from "../../lib/css-token";
 import { useLabels } from "../../lib/labels";
 import type { BoxDetail } from "./person-size";
 import type { Tint } from "./tints";
@@ -17,8 +18,7 @@ import type { Tint } from "./tints";
  */
 
 export const tintStyle = (tint: Tint): CSSProperties =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
-  ({ "--tint": tint }) as CSSProperties;
+  cssVars({ "--tint": tint });
 
 /** What stands in the box; the box itself is the link around it. */
 export const PersonBox = ({

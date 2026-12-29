@@ -17,6 +17,7 @@ import { setTreeRoot, useApp, useSnapshot } from "../../state/app";
 import {
   currentRoute,
   formatRoute,
+  hasRootBox,
   isEditableLens,
   isEditRoute,
   isTreeEdit,
@@ -124,12 +125,8 @@ export const useTreeHref = (): ((personId: string) => string) => {
  * profile opens from: their box among the relatives and the ancestors, and in
  * every other picture their head in the card beside it.
  */
-const treePlace = (route: Route): string => {
-  const picture = pictureOf(route);
-  return picture === "graph" || picture === "pedigree"
-    ? TREE_ROOT_SLOT
-    : TREE_PANEL_SLOT;
-};
+const treePlace = (route: Route): string =>
+  hasRootBox(pictureOf(route)) ? TREE_ROOT_SLOT : TREE_PANEL_SLOT;
 
 /** Before the link of the chosen person is followed: out of their place. */
 export const markRootPlace = (personId: string): void => {

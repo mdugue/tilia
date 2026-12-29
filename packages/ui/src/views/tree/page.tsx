@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { hasRootBox } from "../../state/router";
 import { CircleSource } from "../circle";
 import { EveryoneSource } from "../everyone";
 import { InBar } from "../family/bar-slot";
@@ -108,7 +109,7 @@ export const TreePage = ({
         {floating}
         <Source kind={kind} onPicture={onPicture} rootId={rootId} />
         <TreeLifeCard
-          hasUnions={kind === "graph" || kind === "pedigree"}
+          hasUnions={hasRootBox(kind) || kind === "all"}
           rootId={rootId}
         />
       </div>

@@ -1,5 +1,6 @@
 import {
   displayName,
+  firstGivenName,
   formatDate,
   fromCanonical,
   placeLabel,
@@ -19,20 +20,11 @@ import { useSnapshot } from "../state/app";
 import { lifespanOf } from "./event-year";
 import { shortPlaceLabel } from "./place-path";
 
-const WORDS = /\s+/u;
-
 /** The one name somebody is called by; empty where nothing is known. */
-export const calledName = (
-  snapshot: TreeSnapshot,
-  personId: string
-): string => {
-  const name = primaryName(snapshot, personId);
-  return (
-    name?.callName ??
-    name?.given?.trim().split(WORDS)[0] ??
-    displayName(snapshot, personId)
-  );
-};
+export const calledName = (snapshot: TreeSnapshot, personId: string): string =>
+  primaryName(snapshot, personId)?.callName ||
+  firstGivenName(snapshot, personId) ||
+  displayName(snapshot, personId);
 
 export const formatDateValue = (
   value: string | null | undefined,

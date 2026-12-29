@@ -3,8 +3,8 @@ import { useEffect } from "react";
 
 import { useLocale } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
-import { useSnapshot } from "../../state/app";
 import { useTreeAhead } from "../tree/root";
+import { useFamilySnapshot } from "./rows";
 
 /* The lenses load on demand (`index.tsx`). */
 export const loadTree = async () => await import("../tree/page");
@@ -34,7 +34,7 @@ const prepare = async (
  * in the air for it.
  */
 export const useLensesAhead = (rootId: string | null): void => {
-  const snapshot = useSnapshot();
+  const snapshot = useFamilySnapshot();
   const locale = useLocale();
   const isPhone = useIsMobile();
   useTreeAhead(rootId);

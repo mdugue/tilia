@@ -16,6 +16,11 @@ const known = {
   wide: new WeakMap<TreeSnapshot, Everyone>(),
 };
 type Frame = keyof typeof known;
+/** What is being laid out: whoever asks meanwhile waits for the same. */
+const running = {
+  phone: new WeakMap<TreeSnapshot, Promise<Everyone>>(),
+  wide: new WeakMap<TreeSnapshot, Promise<Everyone>>(),
+};
 const SHAPES: Record<Frame, number> = { phone: PHONE_SHAPE, wide: WIDE_SHAPE };
 
 const inWorker = async (task: EveryoneTask): Promise<Everyone> => {
@@ -39,17 +44,30 @@ const inWorker = async (task: EveryoneTask): Promise<Everyone> => {
   }
 };
 
-const layOut = async (
+const arrange = async (
   snapshot: TreeSnapshot,
-  shape: number
+  frame: Frame
 ): Promise<Everyone> => {
   const groups = groupsOfTree(snapshot);
+  const shape = SHAPES[frame];
+  let everyone: Everyone;
   try {
-    return await inWorker({ groups, shape });
+    everyone = await inWorker({ groups, shape });
   } catch {
     // No worker to be had: the page waits for it instead.
-    return layoutGroups(groups, shape);
+    everyone = layoutGroups(groups, shape);
   }
+  known[frame].set(snapshot, everyone);
+  return everyone;
+};
+
+const layOut = async (
+  snapshot: TreeSnapshot,
+  frame: Frame
+): Promise<Everyone> => {
+  const run = running[frame].get(snapshot) ?? arrange(snapshot, frame);
+  running[frame].set(snapshot, run);
+  return await run;
 };
 
 const atOnce = (snapshot: TreeSnapshot, frame: Frame): Everyone | null => {
@@ -67,7 +85,7 @@ export const prepareCrowd = async (
   frame: Frame
 ): Promise<void> => {
   if (!known[frame].has(snapshot)) {
-    known[frame].set(snapshot, await layOut(snapshot, SHAPES[frame]));
+    await layOut(snapshot, frame);
   }
 };
 
@@ -81,8 +99,7 @@ export const useEveryone = (wanted: boolean): Everyone | null => {
   useEffect(() => {
     let over = false;
     const start = async () => {
-      const everyone = await layOut(snapshot, SHAPES[frame]);
-      known[frame].set(snapshot, everyone);
+      const everyone = await layOut(snapshot, frame);
       if (!over) {
         setLate(everyone);
       }

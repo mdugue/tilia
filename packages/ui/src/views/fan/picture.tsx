@@ -1,7 +1,8 @@
 import type { CanvasRect } from "@ui-sdk/core";
 import type { ReactNode } from "react";
 
-import { closestZoom, OPENING } from "../family/person-size";
+import { rectAround } from "../../components/canvas/placement";
+import { BOX_VIEW, closestZoom } from "../family/person-size";
 import { isBeside } from "../graph/layout/route";
 import { partnerEdgeId } from "../graph/model/build";
 import type { ChildEdge, GraphUnion } from "../graph/model/types";
@@ -37,7 +38,6 @@ import type { ChartLabels, FanScene, SlotLabel } from "./scene/types";
 
 /** The root and the parents' slots: where a chart too large to read starts. */
 const HOME_SLOTS = 3;
-const MIN_ZOOM = 0.05;
 /** A fan has smaller letters than a box: it can be looked at more closely. */
 const CLOSE_FAN = 2;
 /** The smallest slots grow until their letters are this high. */
@@ -203,10 +203,8 @@ export const pedigreeDrawing = (
   const keyOf = (sosa: number): string => keys.get(sosa) ?? "";
   const marks = familyMarks(families);
   const markAt = (child: number): string => marks.get(child) ?? "";
-  const unionKey = (child: number): string | undefined => {
-    const family = families.get(child);
-    return family && family.union.id + markAt(child);
-  };
+  const unionKey = (child: number, { union }: ChartFamily): string =>
+    union.id + markAt(child);
 
   const unionPart = (at: PedigreeUnion): Part[] => {
     const { childSosa, height, scale, width, x, y } = at;
@@ -214,7 +212,7 @@ export const pedigreeDrawing = (
     if (!family) {
       return [];
     }
-    const key = family.union.id + markAt(childSosa);
+    const key = unionKey(childSosa, family);
     const partners = [childSosa * 2, childSosa * 2 + 1].filter(
       (parent) => slots[parent]
     );
@@ -252,21 +250,21 @@ export const pedigreeDrawing = (
     const id = pending
       ? `e:${from}`
       : partnerEdgeId(family.union.familyId, personId) + markAt(child);
-    const to = family.union.id + markAt(child);
+    const to = unionKey(child, family);
     const beside = !pending && isBeside(points);
     return [{ beside, from, id, pending, points, scale, to }];
   };
 
   /** From the union of both parents down to their child. */
   const childLine = ({ points, scale, sosa }: PedigreeLink): TreeLine => {
-    const union = unionKey(sosa);
+    const family = families.get(sosa);
     // Nobody is known yet: the line comes from the two empty places.
-    const from = union ?? keyOf(sosa * 2);
-    const relation = families.get(sosa)?.line;
+    const from = family ? unionKey(sosa, family) : keyOf(sosa * 2);
+    const relation = family?.line;
     return {
       from,
       id: relation ? relation.id + markAt(sosa) : `e:${from}`,
-      pending: union === undefined,
+      pending: family === undefined,
       points,
       relation: relation?.relation === "biological" ? null : relation,
       scale,
@@ -374,15 +372,9 @@ const reachOf = (
   for (let sosa = ROOT_SOSA; sosa <= last; sosa += 1) {
     near.add(keys.get(sosa) ?? "");
   }
-  const boxes = parts.filter(({ key }) => near.has(key)).map(rectOf);
-  return boxes.length === 0
-    ? undefined
-    : {
-        bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
-        left: Math.min(...boxes.map(({ left }) => left)),
-        right: Math.max(...boxes.map(({ right }) => right)),
-        top: Math.min(...boxes.map(({ top }) => top)),
-      };
+  return rectAround(
+    parts.filter(({ key }) => near.has(key)).map((part) => rectOf(part))
+  );
 };
 
 /** Where a chart too large to be read whole starts (a phone, many of them). */
@@ -453,10 +445,10 @@ export const chartPicture = (
     },
     under,
     view: {
+      ...BOX_VIEW,
+      ...startOf(drawing),
       bounds,
       description,
-      fitMaxZoom: 1,
-      ...startOf(drawing),
       homeLabel,
       itemMove: mode === "fan" ? itemMove : undefined,
       label: title,
@@ -464,8 +456,6 @@ export const chartPicture = (
         mode === "fan"
           ? Math.max(CLOSE_FAN, COMFORTABLE / (LETTERS * smallest))
           : closestZoom(smallest),
-      minZoom: MIN_ZOOM,
-      opening: OPENING,
     },
   };
 };

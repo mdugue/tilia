@@ -808,6 +808,28 @@ export const pictureOf = (route: Route): Picture | null =>
     ? "all"
     : lensOf(route);
 
+/** Whether the rows of the list are families, not persons. */
+export const isByFamilies = (route: Route): boolean =>
+  route.view === "family" && route.group === "families";
+
+export type Pane = Exclude<Picture, TreeForm> | "families" | "tree";
+
+/**
+ * Which page a picture is. All trees share one, so that everybody can glide
+ * between them; the list by persons and by families are two.
+ */
+export const paneOf = (route: Route): Pane | null => {
+  const picture = pictureOf(route);
+  if (picture === "list" && isByFamilies(route)) {
+    return "families";
+  }
+  return isTreeForm(picture) ? "tree" : picture;
+};
+
+/** Whether the chosen person has a box there that their profile opens from. */
+export const hasRootBox = (picture: Picture | null): boolean =>
+  picture === "graph" || picture === "pedigree";
+
 /**
  * What a picture goes on showing when another person is put in its middle:
  * everybody or those around them, and the year it stands at.

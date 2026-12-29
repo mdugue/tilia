@@ -1,12 +1,12 @@
 import type { Sex } from "@urahn/core";
 import { memo, useId, useMemo } from "react";
-import type { CSSProperties } from "react";
 
 import { CanvasItem } from "../../components/canvas/canvas-parts";
 import { missingParent } from "../../components/editors/family-plan";
 import { FaceArt } from "../../components/face-art";
 import { faceOf } from "../../components/person-avatar";
 import { SEX_TONE } from "../../components/person-text";
+import { cssVars } from "../../lib/css-token";
 import { useSnapshot } from "../../state/app";
 import { openSlot } from "../tree/edit";
 import type { Detail } from "../tree/picture/detail";
@@ -283,10 +283,6 @@ const windowOn = ({ height, scale, width, x, y }: Placed): string => {
   return [x - wide / HALF, y - high / HALF, wide, high].map(num).join(" ");
 };
 
-const scaleStyle = (scale: number): CSSProperties =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
-  ({ "--scale": scale }) as CSSProperties;
-
 /** What stands in the link around a person of the fan. */
 const BentCardView = ({
   at,
@@ -313,7 +309,7 @@ const BentCardView = ({
     <svg
       aria-hidden="true"
       className="block size-full overflow-visible"
-      style={scaleStyle(shape.scale)}
+      style={cssVars({ "--scale": shape.scale })}
       viewBox={windowOn(at)}
     >
       <path className="urahn-slot" d={d} />
@@ -375,7 +371,7 @@ export const BentPlace = ({
     <svg
       aria-hidden="true"
       className="block size-full overflow-visible"
-      style={scaleStyle(slot.shape.scale)}
+      style={cssVars({ "--scale": slot.shape.scale })}
       viewBox={windowOn(at)}
     >
       <path className="urahn-slot-empty" d={slot.d} />

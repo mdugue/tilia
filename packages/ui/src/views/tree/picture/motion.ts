@@ -1,3 +1,6 @@
+import type { CanvasRect } from "@ui-sdk/core";
+
+import { rectAround } from "../../../components/canvas/placement";
 import { boxDetailAt, PERSON_BOX } from "../../family/person-size";
 import type { ArcShape } from "../../fan/scene/shape";
 import type { Move, Point } from "../glide";
@@ -6,7 +9,7 @@ import { AS_IS } from "./outline";
 import type { Seen } from "./outline";
 import { standsInCrowd } from "./stands";
 import type { Stand } from "./stands";
-import { isPerson, rectOf } from "./types";
+import { isPerson, personKey, rectOf } from "./types";
 import type { Part, TreeLine, TreePicture } from "./types";
 
 /*
@@ -329,6 +332,14 @@ export const mixStand = (
   y: mix(from.y, to.y, progress),
 });
 
+/** Everything there is in a picture, by its key or id. */
+const keysOf = ({ crowd, lines, parts }: TreePicture): string[] => [
+  ...(crowd
+    ? crowd.dots.map(({ personId }) => personKey(personId))
+    : parts.map(({ key }) => key)),
+  ...lines.map(({ id }) => id),
+];
+
 /** The keys and ids `next` no longer has; `null` when there are none. */
 export const goneFrom = (
   shown: TreePicture,
@@ -337,14 +348,8 @@ export const goneFrom = (
   if (shown.crowd && next.crowd) {
     return null;
   }
-  const kept = new Set([
-    ...standsOf(next, 1).keys(),
-    ...next.lines.map(({ id }) => id),
-  ]);
-  const gone = [
-    ...standsOf(shown, 1).keys(),
-    ...shown.lines.map(({ id }) => id),
-  ].filter((key) => !kept.has(key));
+  const kept = new Set(keysOf(next));
+  const gone = keysOf(shown).filter((key) => !kept.has(key));
   return gone.length > 0 ? new Set(gone) : null;
 };
 
@@ -356,18 +361,12 @@ export const reachOf = (
   parts: readonly Part[],
   entering: ReadonlySet<string>,
   anchor: Part
-) => {
-  const reach = { ...rectOf(anchor) };
-  for (const part of parts) {
-    const pushed =
-      part.kind === "other" && part.rides?.some((key) => entering.has(key));
-    if (entering.has(part.key) || pushed) {
-      const box = rectOf(part);
-      reach.left = Math.min(reach.left, box.left);
-      reach.top = Math.min(reach.top, box.top);
-      reach.right = Math.max(reach.right, box.right);
-      reach.bottom = Math.max(reach.bottom, box.bottom);
-    }
-  }
-  return reach;
+): CanvasRect => {
+  const around = parts.filter(
+    (part) =>
+      entering.has(part.key) ||
+      (part.kind === "other" && part.rides?.some((key) => entering.has(key)))
+  );
+  const own = rectOf(anchor);
+  return rectAround([own, ...around.map((part) => rectOf(part))]) ?? own;
 };

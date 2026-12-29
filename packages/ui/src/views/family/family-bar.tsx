@@ -11,7 +11,7 @@ import { IconButton } from "../../components/icon-button";
 import { useTranslation } from "../../i18n";
 import { focusSearch } from "../../keys/targets";
 import { useIsMobile } from "../../lib/use-media-query";
-import { lensOf, useRoute } from "../../state/router";
+import { isByFamilies, lensOf, useRoute } from "../../state/router";
 import { useTreeEditing } from "../tree/root";
 import { BarPlace } from "./bar-slot";
 import { useFamilyClock } from "./clock";
@@ -156,7 +156,7 @@ export const FamilyBar = () => {
   const mobile = useIsMobile();
   const route = useRoute();
   const lens = lensOf(route);
-  const byFamilies = route.view === "family" && route.group === "families";
+  const byFamilies = isByFamilies(route);
   const isFiltered = useRowsNarrowed((state) => state.narrowed);
   const { canReset, context, reset, year } = useFamilyFilter();
   const { query } = useFamilyQuery();

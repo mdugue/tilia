@@ -14,6 +14,7 @@ import { usePicture } from "../tree/picture/use-picture";
 import type { PictureSource } from "../tree/picture/use-picture";
 import { useTreeEditing } from "../tree/root";
 import { graphModelOf } from "./model/remember";
+import { ComputingNote } from "./view/computing-note";
 import { useRelatives } from "./view/relatives";
 import { graphOptions, useGraphLook } from "./view/state";
 import { useGraphLayout } from "./view/use-graph-layout";
@@ -31,11 +32,7 @@ const StatusNote = ({
     return null;
   }
   if (status === "computing") {
-    return (
-      <output className="urahn-late border-border bg-elevated text-muted-foreground absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border px-3 py-1 text-xs shadow-sm">
-        {t("status.computing")}
-      </output>
-    );
+    return <ComputingNote />;
   }
   return (
     <div

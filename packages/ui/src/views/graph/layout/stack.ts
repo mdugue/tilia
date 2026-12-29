@@ -1,3 +1,6 @@
+import { pushTo, standsSecond } from "@urahn/core";
+import type { Sex } from "@urahn/core";
+
 import { EMPTY } from "../model/types";
 import type { GraphModel, GraphUnion } from "../model/types";
 import { SIZES } from "./types";
@@ -35,19 +38,9 @@ interface Ties {
   /** Who a union joins: persons, then the places of missing partners. */
   members: ReadonlyMap<string, readonly string[]>;
   unionsOf: ReadonlyMap<string, readonly GraphUnion[]>;
-  men: ReadonlySet<string>;
-  women: ReadonlySet<string>;
+  sexes: ReadonlyMap<string, Sex>;
   focus: string | undefined;
 }
-
-const pushTo = <T>(map: Map<string, T[]>, key: string, value: T): void => {
-  const known = map.get(key);
-  if (known) {
-    known.push(value);
-  } else {
-    map.set(key, [value]);
-  }
-};
 
 const tiesOf = (model: GraphModel): Ties => {
   const unions = new Map(model.unions.map((union) => [union.id, union]));
@@ -60,14 +53,9 @@ const tiesOf = (model: GraphModel): Ties => {
       pushTo(unionsOf, source, union);
     }
   }
-  const allOf = (which: "F" | "M"): ReadonlySet<string> =>
-    new Set(
-      model.persons.filter(({ sex }) => sex === which).map(({ id }) => id)
-    );
   return {
     focus: model.persons.find(({ isFocus }) => isFocus)?.id,
     members,
-    men: allOf("M"),
     model,
     ranks: new Map(
       [...model.persons, ...(model.slots ?? EMPTY)].map(({ id, rank }) => [
@@ -75,8 +63,8 @@ const tiesOf = (model: GraphModel): Ties => {
         rank,
       ])
     ),
+    sexes: new Map(model.persons.map(({ id, sex }) => [id, sex])),
     unionsOf,
-    women: allOf("F"),
   };
 };
 
@@ -85,15 +73,8 @@ const tiesOf = (model: GraphModel): Ties => {
  * never changes sides; the place of a missing partner is where they would
  * stand. Else they stay in the order they were entered in.
  */
-const inOrder = (
-  { men, women }: Ties,
-  a: string,
-  b: string
-): [string, string] => {
-  const isSwapped =
-    (men.has(b) && !men.has(a)) || (women.has(a) && !women.has(b));
-  return isSwapped ? [b, a] : [a, b];
-};
+const inOrder = ({ sexes }: Ties, a: string, b: string): [string, string] =>
+  standsSecond(sexes.get(a), sexes.get(b)) ? [b, a] : [a, b];
 
 interface Joined {
   /** The other partner. */

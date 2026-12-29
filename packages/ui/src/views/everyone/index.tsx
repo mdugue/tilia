@@ -6,13 +6,14 @@ import { useSnapshot } from "../../state/app";
 import { closestZoom } from "../family/person-size";
 import { placedNodes } from "../graph/layout/scene";
 import { trailBetween } from "../graph/model/trail";
+import { ComputingNote } from "../graph/view/computing-note";
 import { linesOf, partsOf } from "../graph/view/relatives";
 import { isPerson, personKey, rectOf } from "../tree/picture/types";
 import type { TreePicture } from "../tree/picture/types";
 import { usePicture } from "../tree/picture/use-picture";
 import type { PictureSource } from "../tree/picture/use-picture";
 import type { Everyone } from "./layout";
-import { boxScale } from "./near";
+import { BOX_SCALE } from "./near";
 import { useEveryone } from "./use-everyone";
 import { useWhole } from "./use-whole";
 import type { Whole } from "./use-whole";
@@ -89,7 +90,6 @@ const usePictureOfCrowd = (
     }
     const { dots, height, width } = crowd;
     const lead = dots.find(({ personId }) => personId === rootId);
-    const scale = boxScale(crowd);
     return {
       crowd,
       editing: false,
@@ -106,7 +106,7 @@ const usePictureOfCrowd = (
           right: width,
           top: -height * HEADROOM,
         },
-        fitMaxZoom: 1 / scale,
+        fitMaxZoom: 1 / BOX_SCALE,
         home: lead
           ? {
               bottom: lead.y + AROUND,
@@ -115,7 +115,7 @@ const usePictureOfCrowd = (
               top: lead.y - AROUND,
             }
           : undefined,
-        maxZoom: closestZoom(scale),
+        maxZoom: closestZoom(BOX_SCALE),
       },
     };
   }, [crowd, rootId, words]);
@@ -131,7 +131,6 @@ export const EveryoneSource = ({
   onPicture,
   rootId,
 }: PictureSource<string | null>) => {
-  const { t } = useTranslation("graph");
   const snapshot = useSnapshot();
   const isPhone = useIsMobile();
   const { failed, whole } = useWhole(snapshot, isPhone);
@@ -139,9 +138,5 @@ export const EveryoneSource = ({
   const ofCrowd = usePictureOfCrowd(useEveryone(failed), rootId);
   const picture = failed ? ofCrowd : ofWhole;
   usePicture(picture, onPicture);
-  return picture ? null : (
-    <output className="urahn-late border-border bg-elevated text-muted-foreground absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border px-3 py-1 text-xs shadow-sm">
-      {t("status.computing")}
-    </output>
-  );
+  return picture ? null : <ComputingNote />;
 };

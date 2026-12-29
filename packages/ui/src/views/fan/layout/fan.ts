@@ -403,7 +403,6 @@ export const computeFanLayout = (
   const outerRadius = rings.at(-1)?.outerRadius ?? centerRadius;
   return {
     bounds: fanBounds(outerRadius, centerRadius),
-    outerRadius,
     segments: [
       rootSegment(slots, centerRadius),
       ...rings.flatMap((ring) => ringSegments(ring, slots, implex)),

@@ -33,9 +33,11 @@ const enterOpacity = (
 /** A part marked `data-grow` grows from this much of its size as it appears. */
 const GROW_FROM = 0.55;
 
-type Styled = HTMLElement | SVGElement;
+export type Styled = HTMLElement | SVGElement;
 
-const isStyled = (element: Element | null | undefined): element is Styled =>
+export const isStyled = (
+  element: Element | null | undefined
+): element is Styled =>
   element instanceof HTMLElement || element instanceof SVGElement;
 
 /** What is new in a picture and appears as the rest arrives. */
@@ -123,10 +125,7 @@ export interface Move<Value> {
 export const mix = (from: number, to: number, progress: number): number =>
   from + (to - from) * progress;
 
-export const mixPoint = (
-  { from, to }: Move<Point>,
-  progress: number
-): Point => ({
+const mixPoint = ({ from, to }: Move<Point>, progress: number): Point => ({
   x: mix(from.x, to.x, progress),
   y: mix(from.y, to.y, progress),
 });

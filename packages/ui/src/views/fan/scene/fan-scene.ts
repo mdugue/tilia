@@ -1,5 +1,5 @@
 import { closeUp, FAN_GAP, fromAfar } from "../layout/fan";
-import { polar, toDegrees } from "../layout/geometry";
+import { boundsOf, polar, QUARTER, toDegrees } from "../layout/geometry";
 import { estimateTextWidth, fitText } from "../layout/text";
 import type {
   Bounds,
@@ -253,7 +253,7 @@ const fromAfarOf = (segment: FanSegment, label: SlotLabel): SlotContent => ({
 });
 
 /** The box around a slot: its corners, and where its edge is furthest out. */
-const boundsOf = ({
+const boundsOfShape = ({
   endAngle,
   innerRadius,
   outerRadius,
@@ -263,24 +263,14 @@ const boundsOf = ({
     polar(innerRadius, angle),
     polar(outerRadius, angle),
   ]);
-  const quarter = Math.PI / HALF;
   for (
-    let turn = Math.ceil(startAngle / quarter);
-    turn * quarter <= endAngle;
+    let turn = Math.ceil(startAngle / QUARTER);
+    turn * QUARTER <= endAngle;
     turn += 1
   ) {
-    corners.push(polar(outerRadius, turn * quarter));
+    corners.push(polar(outerRadius, turn * QUARTER));
   }
-  const xs = corners.map(({ x }) => x);
-  const ys = corners.map(({ y }) => y);
-  const minX = Math.min(...xs);
-  const minY = Math.min(...ys);
-  return {
-    height: Math.max(...ys) - minY,
-    minX,
-    minY,
-    width: Math.max(...xs) - minX,
-  };
+  return boundsOf(corners, 0);
 };
 
 const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
@@ -288,7 +278,7 @@ const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
     segment.personId === null ? undefined : labels.slots.get(segment.sosa);
   const shape = shapeOf(segment);
   return {
-    box: boundsOf(shape),
+    box: boundsOfShape(shape),
     childId: segment.personId === null ? segment.childId : null,
     label: label?.aria ?? labels.addParent(segment.childId),
     personId: segment.personId,

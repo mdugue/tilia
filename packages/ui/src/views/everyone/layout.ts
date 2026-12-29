@@ -1,3 +1,4 @@
+import { standsSecond } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { routePath } from "../graph/layout/path";
@@ -16,38 +17,28 @@ import type { Place } from "../poster/everyone/standing";
  * out like the relatives (`use-whole.ts`).
  */
 
-/** The room things take, in canvas units. */
-interface Room {
-  /** The width of one person; a dot or a face is smaller. */
-  cell: number;
-  /** The height of one, with the name below a face. */
-  high: number;
-  /** Where the dot stands in it: on the line that joins partners. */
-  middle: number;
-  /** From a person to the partner beside them. */
-  next: number;
-  rowGap: number;
-  /** Brothers and sisters without a family, one under the other. */
-  pile: number;
-  /** Between two families that are not joined. */
-  netGap: number;
-  /** How round a line bends. */
-  bend: number;
-  /** Between persons who are joined to nobody. */
-  loneGap: number;
-}
+/*
+ * The room things take, in canvas units.
+ */
 
-const ROOM: Room = {
-  bend: 2,
-  cell: 12,
-  high: 12,
-  loneGap: 8,
-  middle: 8.5,
-  netGap: 48,
-  next: 16,
-  pile: 8,
-  rowGap: 20,
-};
+/** The width of one person; a dot or a face is smaller. */
+export const CELL = 12;
+/** The height of one, with the name below a face. */
+const HIGH = 12;
+/** Where the dot stands in it: on the line that joins partners. */
+const MIDDLE = 8.5;
+/** From a person to the partner beside them. */
+const NEXT = 16;
+const ROW_GAP = 20;
+/** Brothers and sisters without a family, one under the other. */
+const PILE = 8;
+/** Between two families that are not joined. */
+const NET_GAP = 48;
+/** How round a line bends. */
+const BEND = 2;
+/** Between persons who are joined to nobody. */
+const LONE_GAP = 8;
+
 /** About how much wider than high the frame is: a window, and a phone. */
 export const WIDE_SHAPE = 1.7;
 export const PHONE_SHAPE = 0.6;
@@ -73,8 +64,6 @@ export interface Everyone {
   threads: Thread[];
   width: number;
   height: number;
-  /** The room of one person. */
-  person: { width: number };
 }
 
 /** The families, and who stands at the right of their partner. */
@@ -97,7 +86,6 @@ const rowOf = (
 const placed = (
   net: Net,
   groups: Groups,
-  room: Room,
   left: number,
   top: number
 ): Pick<Everyone, "dots" | "threads"> => {
@@ -105,18 +93,18 @@ const placed = (
   const rows = net.boxes.map(({ head, id, x, y }) =>
     rowOf(
       groups.boxes.get(id)?.partners ?? [],
-      Math.round((head - room.cell / 2) / room.next)
+      Math.round((head - CELL / 2) / NEXT)
     ).map((partner, index): Dot => ({
       personId: partner ?? id,
-      x: left + x + room.cell / 2 + index * room.next,
-      y: top + y + room.middle,
+      x: left + x + CELL / 2 + index * NEXT,
+      y: top + y + MIDDLE,
     }))
   );
   const threads = net.lines.map(({ from, of, points, rail, to }): Thread => {
     const path = points.map(([x, y]) => [x, y] as [number, number]);
     const isCouple = "boxes" in from && from.boxes.length === 2;
     /** From their names up to the line that joins partners. */
-    const foot = room.high - room.middle;
+    const foot = HIGH - MIDDLE;
     const [first] = path;
     const last = path.at(-1);
     if (first && last) {
@@ -124,12 +112,12 @@ const placed = (
         last[0] += heads.get(to) ?? 0;
       } else if (path.length === 2 && first[1] === last[1]) {
         // Between two partners who each have a family of their own.
-        first[0] -= room.cell / 2;
-        last[0] += room.cell / 2;
+        first[0] -= CELL / 2;
+        last[0] += CELL / 2;
       } else {
         // From above, or to a partner further off from below.
         const isBelow = (path.at(-2)?.[1] ?? 0) > last[1];
-        last[1] += isBelow ? -foot : room.middle;
+        last[1] += isBelow ? -foot : MIDDLE;
       }
       if (first[1] !== last[1] && !isCouple) {
         // Out of the line that joins the partners, not from under their names.
@@ -139,7 +127,7 @@ const placed = (
     return {
       d: routePath(
         path.map(([x, y]) => ({ x: left + x, y: top + y })),
-        room.bend
+        BEND
       ),
       of,
       to,
@@ -166,11 +154,7 @@ interface Shelf {
 }
 
 /** The nets side by side in rows no wider than `most`, in the order given. */
-const inShelves = (
-  nets: readonly Net[],
-  most: number,
-  { loneGap, netGap }: Room
-): Shelf => {
+const inShelves = (nets: readonly Net[], most: number): Shelf => {
   const shelf: Shelf = { height: 0, spots: [], width: 0 };
   let left = 0;
   let top = 0;
@@ -183,7 +167,7 @@ const inShelves = (
     shelf.spots.push({ left, net, top });
     shelf.width = Math.max(shelf.width, left + net.width);
     shelf.height = Math.max(shelf.height, top + net.height);
-    const gap = net.boxes.length > 1 ? netGap : loneGap;
+    const gap = net.boxes.length > 1 ? NET_GAP : LONE_GAP;
     left += net.width + gap;
     foot = Math.max(foot, top + net.height + gap);
   }
@@ -198,24 +182,23 @@ const sizeOf = ({ width, height }: Shelf, shape: number): number =>
 const packed = (
   nets: readonly Net[],
   groups: Groups,
-  room: Room,
   shape: number
-): Omit<Everyone, "person"> => {
+): Everyone => {
   const ordered = nets
     .filter(({ boxes }) => boxes.length > 0)
     .toSorted((a, b) => b.width * b.height - a.width * a.height);
   let most = 0;
   let best: Shelf | null = null;
   for (const net of ordered.slice(0, TRIES)) {
-    most += net.width + room.netGap;
-    const shelf = inShelves(ordered, most, room);
+    most += net.width + NET_GAP;
+    const shelf = inShelves(ordered, most);
     if (!best || sizeOf(shelf, shape) > sizeOf(best, shape)) {
       best = shelf;
     }
   }
-  const { height, spots, width } = best ?? inShelves(ordered, most, room);
+  const { height, spots, width } = best ?? inShelves(ordered, most);
   const parts = spots.map(({ left, net, top }) =>
-    placed(net, groups, room, left, top)
+    placed(net, groups, left, top)
   );
   return {
     dots: parts.flatMap(({ dots }) => dots),
@@ -230,9 +213,7 @@ export const groupsOfTree = (snapshot: TreeSnapshot): Crowd => {
   const sexOf = (id: string | undefined) => snapshot.persons.get(id ?? "")?.sex;
   const right = [...groups.boxes.values()].filter(
     ({ id, partners: [partner] }) =>
-      partner !== undefined &&
-      ((sexOf(id) === "F" && sexOf(partner) !== "F") ||
-        (sexOf(partner) === "M" && sexOf(id) !== "M"))
+      partner !== undefined && standsSecond(sexOf(id), sexOf(partner))
   );
   return { ...groups, right: new Set(right.map(({ id }) => id)) };
 };
@@ -245,7 +226,6 @@ export const layoutGroups = (
 ): Everyone => {
   const partnersIn = (boxId: string): number =>
     groups.boxes.get(boxId)?.partners.length ?? 0;
-  const room = ROOM;
   /** How many partners stand at the left of whose box it is. */
   const before = (boxId: string, place: Place): number => {
     const count = partnersIn(boxId);
@@ -258,32 +238,11 @@ export const layoutGroups = (
     return isRight ? count : 0;
   };
   const nets = netsOf(groups, {
-    coupleGap: room.next - room.cell,
-    headOf: (boxId, place) => room.cell / 2 + before(boxId, place) * room.next,
-    heightOf: () => room.high,
-    rowGap: room.rowGap,
-    widthOf: (boxId) => room.cell + partnersIn(boxId) * room.next,
+    coupleGap: NEXT - CELL,
+    headOf: (boxId, place) => CELL / 2 + before(boxId, place) * NEXT,
+    heightOf: () => HIGH,
+    rowGap: ROW_GAP,
+    widthOf: (boxId) => CELL + partnersIn(boxId) * NEXT,
   });
-  return {
-    ...packed(nets(room.pile), groups, room, shape),
-    person: { width: room.cell },
-  };
-};
-
-/** The dot nearest to a point, no further away than `reach`. */
-export const dotNear = (
-  dots: readonly Dot[],
-  at: { x: number; y: number },
-  reach: number
-): Dot | null => {
-  let best: Dot | null = null;
-  let least = reach;
-  for (const dot of dots) {
-    const away = Math.hypot(dot.x - at.x, dot.y - at.y);
-    if (away <= least) {
-      best = dot;
-      least = away;
-    }
-  }
-  return best;
+  return packed(nets(PILE), groups, shape);
 };
