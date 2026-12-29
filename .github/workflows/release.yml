@@ -152,7 +152,11 @@ jobs:
     needs: [version, draft]
     # Either a release is under way, or someone asked for a build to try.
     if: ${{ !cancelled() && (needs.draft.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.tag == '')) }}
-    runs-on: ${{ matrix.os }}
+    # GitHub is short of Macs with Apple silicon, less so of those with Intel
+    # (docs/RELEASING.md, "When no Mac is free"). One job cannot ask for
+    # either, so attempts take turns: the first on Intel, the second on Apple
+    # silicon. Both build the same file for both kinds of Mac.
+    runs-on: ${{ matrix.name == 'Windows' && 'windows-latest' || (contains(fromJSON('["2","4","6","8"]'), github.run_attempt) && 'macos-latest' || 'macos-26-intel') }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -162,14 +166,12 @@ jobs:
           # Besides the disk image the build leaves the packed app bundle,
           # which is what an installed app replaces itself with.
           - name: macOS
-            os: macos-latest
             arguments: --target universal-apple-darwin --bundles app,dmg
             rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
             # Urahn_macOS_universal.dmg, Urahn_macOS_universal.app.tar.gz
             asset: Urahn_macOS_[arch][ext]
           # On Windows the update is the installer itself.
           - name: Windows
-            os: windows-latest
             arguments: --bundles nsis
             rust-targets: ""
             # Urahn_Windows_x64-setup.exe

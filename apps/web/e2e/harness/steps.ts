@@ -226,10 +226,17 @@ const scratchFolder = async (): Promise<string> => {
   return folder;
 };
 
+/**
+ * Making a file is work of the app, not a click: the PDF of a folded plan,
+ * front and back, took longer than the 7 s of an action on a busy runner
+ * (three runs on 2026-12-22).
+ */
+const DOWNLOAD_TIMEOUT_MS = 20_000;
+
 /** Clicks something that saves a file and returns where the file landed. */
 export const saveFile = async (opener: Locator): Promise<string> => {
   const [download] = await Promise.all([
-    opener.page().waitForEvent("download"),
+    opener.page().waitForEvent("download", { timeout: DOWNLOAD_TIMEOUT_MS }),
     opener.click(),
   ]);
   // Kept under its own name: an import goes by the file's ending.
@@ -377,8 +384,9 @@ export const expectPinchZooms = async (
 ): Promise<void> => {
   // Hovering waits until the page has arrived and the picture stands still.
   await picture.hover();
+  // It can still be measured without a size while it is laid out anew.
+  await expect.poll(async () => await widthOf(picture)).toBeGreaterThan(0);
   const whole = await widthOf(picture);
-  expect(whole).toBeGreaterThan(0);
   await page.keyboard.down("Control");
   await page.mouse.wheel(0, -120);
   await page.keyboard.up("Control");
