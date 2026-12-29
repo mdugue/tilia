@@ -18,7 +18,7 @@ import type {
 import { sharedNoteRecords } from "./details.ts";
 import { familyRecord } from "./families.ts";
 import { headerRecord, submitterOf } from "./header.ts";
-import { withoutUnreached } from "./left-out.ts";
+import { withoutLeftOut, withoutUnreached } from "./left-out.ts";
 import { personRecord } from "./persons.ts";
 import { exportedPlaces, placeRecord } from "./places.ts";
 import { mediaRecord, repositoryRecord, sourceRecord } from "./records.ts";
@@ -106,7 +106,8 @@ export const exportGedcom = (
     snapshot.meta.get(EXTRA_RECORDS_META_KEY)
   );
   const { ctx, table } = createExportContext(snapshot, options, extraRecords);
-  const submitter = submitterOf(ctx, extraRecords, () =>
+  const foreign = withoutLeftOut(ctx, extraRecords);
+  const submitter = submitterOf(ctx, foreign, () =>
     nextXref(table, "submitter")
   );
   // Evaluated first: they say which places an exported event happened at.
@@ -137,7 +138,7 @@ export const exportGedcom = (
     ...rows,
     ...sharedNotes,
     ...(submitter.stub ? [submitter.stub] : []),
-    ...extraRecords,
+    ...foreign,
   ];
   const body = options.excludeLiving
     ? withoutUnreached(ctx, all, {

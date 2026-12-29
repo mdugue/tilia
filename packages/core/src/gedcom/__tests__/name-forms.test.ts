@@ -227,6 +227,15 @@ ${suffix ? `2 NSFX ${suffix}\n` : ""}0 TRLR
       });
     }
   );
+
+  test("a surname prefix before the slash is not a given name", async () => {
+    const { snapshot } = await importText(
+      `${HEADER_5}0 @I1@ INDI\n1 NAME Karl von /Thal/\n2 SPFX von\n0 TRLR\n`
+    );
+    expect(exportGedcom(snapshot, { version: "5.5.1" }).text).toContain(
+      "1 NAME Karl /von Thal/\n"
+    );
+  });
 });
 
 describe("a NAME without a name", () => {

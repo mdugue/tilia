@@ -1,3 +1,5 @@
+import { DEMO_PROJECT_NAME } from "@urahn/core";
+
 import { PHONE } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import {
@@ -12,6 +14,7 @@ import {
   openEditPage,
   openRoute,
   pickFiles,
+  pickPerson,
   pictureFile,
 } from "./harness/steps";
 import { t } from "./harness/text";
@@ -84,6 +87,40 @@ e2e(
     await expect(style).toBeHidden();
     await button(page, t("common:canvas.leaveFullView")).click();
     await expect(pageTitle(page, t("poster:title"))).toBeVisible();
+  }
+);
+
+e2e(
+  "a person found on a poster stays in the middle of the full view",
+  { drawing: "page" },
+  async (app) => {
+    const { page } = app;
+    await openRoute(app, "/poster?kind=stems&part=everyone", t("poster:title"));
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title: DEMO_PROJECT_NAME }),
+    });
+    const person = poster.getByText("Tobias", { exact: true });
+    await expect(person).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+f");
+    await pickPerson(page, t("poster:find.action"), "Hahn, Tobias");
+    await expect(
+      page.getByRole("status").filter({ hasText: "Tobias Hahn" })
+    ).toBeVisible();
+
+    await button(page, t("common:canvas.fullView")).click();
+    await expect(pageTitle(page, t("poster:title"))).toBeHidden();
+    /** How far the person is from the middle of the window, in pixels. */
+    const offCentre = async () => {
+      const box = await person.boundingBox();
+      const size = page.viewportSize();
+      return box && size
+        ? Math.hypot(
+            box.x + box.width / 2 - size.width / 2,
+            box.y + box.height / 2 - size.height / 2
+          )
+        : Number.POSITIVE_INFINITY;
+    };
+    await expect.poll(offCentre).toBeLessThan(150);
   }
 );
 

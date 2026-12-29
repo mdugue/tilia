@@ -1,3 +1,4 @@
+import { pushTo } from "../../collections";
 import type { TreeSnapshot } from "../../snapshot/types";
 import { EXTENSION_TABLES } from "../kept.ts";
 import type { GedcomNode } from "../syntax/index.ts";
@@ -44,20 +45,44 @@ const keptPointers = (snapshot: TreeSnapshot): string[] =>
     [...rowsOf(snapshot)].flatMap((row) => pointersOf(row.extensions ?? []))
   );
 
+/**
+ * The records of other programs without those that name somebody left out.
+ * What names such a record goes with it, and pointers to it with them.
+ */
+export const withoutLeftOut = (
+  ctx: ExportContext,
+  foreign: readonly GedcomNode[]
+): GedcomNode[] => {
+  const { excludedXrefs } = ctx;
+  const kept = foreign.filter(
+    (record) =>
+      !pointersOf([record]).some((pointer) => excludedXrefs.has(pointer))
+  );
+  if (kept.length === foreign.length) {
+    return kept;
+  }
+  const remaining = new Set(kept);
+  for (const record of foreign) {
+    if (record.xref !== undefined && !remaining.has(record)) {
+      excludedXrefs.add(record.xref);
+    }
+  }
+  return withoutLeftOut(ctx, kept);
+};
+
 /** Records a file without the living starts from, beside the people in it. */
 export interface OtherRecords {
   header: GedcomNode;
   sharedNotes: readonly GedcomNode[];
-  /** Records of other programs, which nothing here can read. */
+  /** All records of other programs, also those that name somebody left out. */
   foreign: readonly GedcomNode[];
 }
 
 /**
  * The records of a file without the living, without what only those left out
  * use: their pictures, the sources they are cited from with the archives
- * these lie in, their shared notes, and what another program keeps about
- * them (a record that names one of them goes as a whole). A picture or a
- * source nothing uses is nobody's and stays.
+ * these lie in and their shared notes. A picture or a source nothing uses is
+ * nobody's and stays.
  */
 export const withoutUnreached = (
   ctx: ExportContext,
@@ -82,17 +107,11 @@ export const withoutUnreached = (
       shared.has(pointer)
     ),
   ]);
-  const aboutLeftOut = new Set(
-    foreign.filter((record) =>
-      pointersOf([record]).some((pointer) => ctx.excludedXrefs.has(pointer))
-    )
-  );
-  const candidates = records.filter((record) => !aboutLeftOut.has(record));
-  const waiting = new Map<string, GedcomNode>();
+  const waiting = new Map<string, GedcomNode[]>();
   const reached: GedcomNode[] = [header];
-  for (const record of candidates) {
+  for (const record of records) {
     if (record.xref !== undefined && inUse.has(record.xref)) {
-      waiting.set(record.xref, record);
+      pushTo(waiting, record.xref, record);
     } else {
       reached.push(record);
     }
@@ -100,13 +119,10 @@ export const withoutUnreached = (
   // Grows while it is walked: what a reached record points at is reached too.
   for (const record of reached) {
     for (const pointer of pointersOf([record])) {
-      const target = waiting.get(pointer);
-      if (target) {
-        waiting.delete(pointer);
-        reached.push(target);
-      }
+      reached.push(...(waiting.get(pointer) ?? []));
+      waiting.delete(pointer);
     }
   }
-  const unreached = new Set(waiting.values());
-  return candidates.filter((record) => !unreached.has(record));
+  const unreached = new Set([...waiting.values()].flat());
+  return records.filter((record) => !unreached.has(record));
 };

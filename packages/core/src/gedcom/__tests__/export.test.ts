@@ -662,6 +662,7 @@ describe("export: excludeLiving", () => {
 1 SEX M
 2 SOUR @S1@
 1 _FOTO @O1@
+1 _GROUP @G1@
 0 @I2@ INDI
 1 NAME Lena /Lebend/
 2 OBJE @O2@
@@ -671,6 +672,7 @@ describe("export: excludeLiving", () => {
 1 SEX F
 2 SOUR @S2@
 1 OBJE @O3@
+1 _LIST @L7@
 0 @S1@ SOUR
 1 TITL Sterbebuch
 1 REPO @R1@
@@ -697,6 +699,16 @@ describe("export: excludeLiving", () => {
 0 @T2@ _TASK
 1 _WHAT Grab suchen
 1 _PERS @I1@
+0 @T3@ _TASK
+1 _WHAT Gruppe um Lena
+1 _GROUP @G1@
+0 @G1@ _GROUP
+1 _PERS @I1@
+1 _PERS @I2@
+0 @L7@ _LIST
+1 _NAME Geschenke für Lena
+0 @L7@ _LIST
+1 _NAME Lena, Adressen
 0 TRLR
 `;
 

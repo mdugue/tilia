@@ -496,6 +496,42 @@ e2e("only a link offers a new tab in the context menu", async (app) => {
   await expect(newTab).toBeHidden();
 });
 
+/** Where something stands on the screen. */
+const boxOf = async (what: Locator) => {
+  const box = await what.boundingBox();
+  if (!box) {
+    throw new Error("Nothing to press: it is not on the screen.");
+  }
+  return box;
+};
+
+e2e("a press let go outside the tree does not drag it", async (app) => {
+  const { page } = app;
+  const name = "Friedrich Wilhelm Brandt";
+  await openRoute(
+    app,
+    `/family/graph/${app.demo.personId(name)}`,
+    t("shell:nav.family")
+  );
+  const canvas = byRole(page, "group", t("graph:canvas.label", { name }));
+  const person = linkStarting(canvas, name);
+  await expect(person).toBeVisible();
+  const before = await boxOf(person);
+  const frame = await boxOf(canvas);
+  const at = {
+    x: before.x + before.width / 2,
+    y: before.y + before.height / 2,
+  };
+
+  // Over the edge in one go, as a quick hand does it.
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(frame.x + frame.width / 2, frame.y - 20);
+  await page.mouse.up();
+  await page.mouse.move(at.x + 80, at.y + 60, { steps: 4 });
+  await expect.poll(async () => await boxOf(person)).toStrictEqual(before);
+});
+
 e2e(
   "a row of the persons on a phone is a link",
   { viewport: PHONE },

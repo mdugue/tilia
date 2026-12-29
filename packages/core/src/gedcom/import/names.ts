@@ -90,18 +90,21 @@ const orderOf = (
 
 /**
  * The given names of a NAME value whose file names no `GIVN`: a title and a
- * suffix it names as pieces ("Dr. /Müller/" with `NPFX Dr.`) are not theirs.
+ * suffix it names as pieces ("Dr. /Müller/" with `NPFX Dr.`) are not theirs,
+ * nor is a "von" before the slash that it names as `SPFX`.
  */
 const givenOf = (
   given: string | null,
-  { prefix, suffix }: NamePieces
+  { prefix, suffix, surnamePrefix }: NamePieces
 ): string | null => {
   let words = ` ${given ?? ""} `;
   if (prefix && words.startsWith(` ${prefix} `)) {
     words = words.slice(prefix.length + 1);
   }
-  if (suffix && words.endsWith(` ${suffix} `)) {
-    words = words.slice(0, -(suffix.length + 1));
+  for (const end of [surnamePrefix, suffix]) {
+    if (end && words.endsWith(` ${end} `)) {
+      words = words.slice(0, -(end.length + 1));
+    }
   }
   return words.trim() || null;
 };

@@ -2,16 +2,23 @@ import { describe, expect, test } from "bun:test";
 
 import { createDemoTree } from "../../demo";
 import { exportGedcom, importGedcom } from "../../gedcom";
+import { identityOf } from "../../ids";
 import {
   citations,
   familyChildren,
   familyPartners,
   persons,
 } from "../../schema";
-import { citationsFor, displayName, eventsOfPerson } from "../../snapshot";
+import {
+  citationsFor,
+  displayName,
+  eventsOfPerson,
+  parentsOf,
+} from "../../snapshot";
 import type { LifeEvent, TreeSnapshot } from "../../snapshot";
 import { ChildTies } from "../../store/child-ties";
 import {
+  addChild,
   addCitation,
   addEvent,
   addFamily,
@@ -393,6 +400,34 @@ describe("a copy that comes back (D-115)", () => {
         .map(({ value }) => value ?? "")
         .toSorted((a, b) => a.localeCompare(b))
     ).toEqual(["Bauer", "Müller"]);
+  });
+
+  test("a partner merged into their duplicate there leaves the place to them", async () => {
+    const here = await openStore();
+    const { emil, karl, twin } = await here.write((tx) => {
+      const person = (given: string) =>
+        addPerson(tx, { name: { given, surname: "Kern" }, sex: "M" });
+      const ids = {
+        emil: person("Emil"),
+        karl: person("Karl"),
+        twin: person("Karl"),
+      };
+      addChild(tx, addFamily(tx, { partner1Id: ids.twin }), ids.emil);
+      return ids;
+    });
+    const { back, copy } = await copyOf(here);
+    const theirs = await copy.snapshot();
+    const idThere = (identity: string): string =>
+      [...theirs.persons.values()].find((row) => identityOf(row) === identity)
+        ?.id ?? "";
+    await copy.write((tx) => {
+      mergePersons(tx, theirs, idThere(karl), idThere(twin), new ChildTies());
+    });
+    const { after } = await merge(here, await back());
+    expect(after.persons.has(twin)).toBe(false);
+    expect(parentsOf(after, emil).map(({ parentId }) => parentId)).toEqual([
+      karl,
+    ]);
   });
 
   test("a cause changed there is taken, a transcription changed here stays", async () => {

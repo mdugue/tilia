@@ -71,6 +71,10 @@ test("a name with geb. gives the birth name first and the married name", () => {
   ]) {
     expect(namesFromText(text)).toEqual([born, married]);
   }
+  // Only the bracket "geb." stands in ends the name.
+  expect(namesFromText("Maria geb. Müller (Linz)")).toEqual([
+    { ...born, surname: "Müller (Linz)" },
+  ]);
   expect(namesFromText("Anna Wolf")).toEqual([
     { given: "Anna", surname: "Wolf" },
   ]);

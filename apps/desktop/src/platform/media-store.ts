@@ -36,6 +36,31 @@ export const createMediaStore = (
     return refs;
   };
 
+  /** The files being written at the moment. */
+  const writing = new Map<string, Promise<void>>();
+
+  /**
+   * The file gets its name once all of it is written: half of one, also
+   * one the app did not live to finish, is never taken for it.
+   */
+  const write = async (
+    directory: string,
+    file: string,
+    bytes: Uint8Array
+  ): Promise<void> => {
+    const unfinished = `${file}.part`;
+    try {
+      await fs.mkdir(directory, { recursive: true });
+      await fs.writeFile(unfinished, bytes);
+      await fs.rename(unfinished, file);
+    } catch (error) {
+      await fs.remove(unfinished).catch(() => null);
+      throw error;
+    } finally {
+      writing.delete(file);
+    }
+  };
+
   return {
     delete: async (ref) => {
       const { file } = locate(ref);
@@ -60,21 +85,12 @@ export const createMediaStore = (
       }
       return refs;
     },
-    /**
-     * The file gets its name once all of it is written: half of one, also
-     * one the app did not live to finish, is never taken for it.
-     */
+    /** Two at once with the same content (a shared photo) are one write. */
     put: async (ref, bytes) => {
       const { directory, file } = locate(ref);
-      const unfinished = `${file}.part`;
-      await fs.mkdir(directory, { recursive: true });
-      try {
-        await fs.writeFile(unfinished, bytes);
-        await fs.rename(unfinished, file);
-      } catch (error) {
-        await fs.remove(unfinished).catch(() => null);
-        throw error;
-      }
+      const running = writing.get(file) ?? write(directory, file, bytes);
+      writing.set(file, running);
+      await running;
     },
   };
 };

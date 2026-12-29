@@ -328,7 +328,8 @@ e2e("two persons are merged from the page of one of them", async (app) => {
     "Sabine Wolf"
   );
   await mergeFromPage(page);
-  await pickPerson(page, t("duplicates:with.person"), "Lindner, Hermann Otto");
+  // Someone of another line: nobody becomes one with an ancestor of theirs.
+  await pickPerson(page, t("duplicates:with.person"), "Sommer, Michael");
   const comparison = dialog(page, t("sanity:merge.title"));
   await expect(button(comparison, t("sanity:merge.different"))).toHaveCount(0);
   await button(comparison, t("sanity:merge.action")).click();

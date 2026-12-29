@@ -243,6 +243,23 @@ test("ages are completed years, not the difference of two years", async () => {
   expect(figures.oldestLiving?.years).toBe(92);
 });
 
+test("an open date gives no age to the figures", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  await store.write((tx) => {
+    const known = addPerson(tx, { name: { given: "Known" } });
+    born(tx, known, "1912");
+    died(tx, known, "1980");
+    const after = addPerson(tx, { name: { given: "After" } });
+    born(tx, after, "1822");
+    died(tx, after, "AFT 1900");
+    const before = addPerson(tx, { name: { given: "Before" } });
+    born(tx, before, "BEF 1700");
+    died(tx, before, "1790");
+  });
+  const figures = treeFigures(await store.snapshot(), null, "de");
+  expect(figures.longestLife?.years).toBe(68);
+});
+
 test("the living are counted with the oldest and the youngest", async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
   const ids = await store.write((tx) => {

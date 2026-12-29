@@ -1,4 +1,4 @@
-import { ageBetween, yearOf } from "../dates";
+import { ageBetween, isOpenAfter, isOpenBefore, yearOf } from "../dates";
 import type { HistoricalDate } from "../dates";
 import { fromCanonical } from "../dates/canonical";
 import { livingStatusOf } from "../snapshot/living";
@@ -15,9 +15,13 @@ const dateOfEvent = (event: LifeEvent | undefined): HistoricalDate | null =>
 export const yearOfEvent = (event: LifeEvent | undefined): number | null =>
   yearOf(dateOfEvent(event));
 
+const isOpen = (date: HistoricalDate): boolean =>
+  isOpenBefore(date) || isOpenAfter(date);
+
 /**
  * Completed years from a birth to a death or a day, as the person's page
- * counts them; null where one is not known or the birth comes later.
+ * counts them; null where one is not known, the birth comes later, or a date
+ * is open ("after 1900" says no age a figure could count).
  */
 export const ageOn = (
   birth: LifeEvent | undefined,
@@ -25,7 +29,10 @@ export const ageOn = (
 ): number | null => {
   const from = dateOfEvent(birth);
   const to = end && "kind" in end ? end : dateOfEvent(end);
-  return from && to ? (ageBetween(from, to)?.years ?? null) : null;
+  if (!(from && to) || isOpen(from) || isOpen(to)) {
+    return null;
+  }
+  return ageBetween(from, to)?.years ?? null;
 };
 
 /** Alive on `today`: known to be, or presumed from the dates around them. */

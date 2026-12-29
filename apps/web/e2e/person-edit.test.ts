@@ -19,6 +19,7 @@ import {
 } from "./harness/query";
 import {
   choose,
+  clearPicker,
   expectChanges,
   expectNoChanges,
   fromEventMenu,
@@ -344,6 +345,27 @@ e2e(
   }
 );
 
+e2e("a birth without its date and place keeps its citation", async (app) => {
+  const page = await openEdit(app);
+  const birth = eventRow(page, BIRTH);
+  await textbox(birth, t("domain:date.label")).fill("");
+  await clearPicker(combobox(birth, t("persons:eventEditor.place")));
+  await saveRecord(page, WALTER);
+  await app.reopen();
+  await expect(told(page, BIRTH)).toContainText(
+    t("persons:timeline.sourceCount", { count: 1 })
+  );
+  await expect(told(page, BIRTH)).not.toContainText("1878");
+
+  // Only removing it takes it away.
+  await openEdit(app);
+  await removeEvent(page, BIRTH);
+  await saveRecord(page, WALTER);
+  await app.reopen();
+  await expect(told(page, DEATH)).toBeVisible();
+  await expect(told(page, BIRTH)).toHaveCount(0);
+});
+
 e2e("a removed death can be brought back before saving", async (app) => {
   const page = await openEdit(app);
   await removeEvent(page, DEATH);
@@ -612,6 +634,32 @@ e2e("the keys take back typing in a note, not the note", async (app) => {
   await page.keyboard.press("ControlOrMeta+z");
   await expect(body).toHaveValue(stored);
   await expectNoChanges(page);
+});
+
+e2e("a note taken back and done again is stored", async (app) => {
+  const page = await openEdit(app);
+  const text = "Taufpaten noch prüfen.";
+  const notes = region(page, t("registers:panels.notes"));
+  const added = textbox(notes, t("persons:panels.notes.new"));
+  const stored = notes.getByRole("textbox").filter({ hasText: text });
+  await added.fill(text);
+  await added.press("Tab");
+  await expect(added).toHaveValue("");
+  await expect(stored).toHaveCount(1);
+
+  // The first step back takes the note, the second one its words.
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(added).toHaveValue(text);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(added).toHaveValue("");
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(added).toHaveValue(text);
+  await added.press("Tab");
+  await expect(added).toHaveValue("");
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await expect(notes.getByText(text)).toBeVisible();
 });
 
 e2e("the relation to a parent is changed", async (app) => {

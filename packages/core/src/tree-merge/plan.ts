@@ -892,8 +892,9 @@ class Planner {
 
   /**
    * Partners here whom the file no longer names in a family whose version
-   * there is taken (D-115). Someone the user keeps, or said is someone else
-   * than the one in the file, stays.
+   * there is taken (D-115), and in any family those who go for good, whose
+   * place the one they became in the file takes. Someone the user keeps, or
+   * said is someone else than the one in the file, stays.
    */
   partnersGone(): Set<string> {
     /** Whom the file names in each of these families, by id and identity. */
@@ -921,15 +922,22 @@ class Planner {
         (person && identitiesOf(person).some((value) => known.has(value)))
       );
     };
+    const found = new Set(this.same.values());
+    const deleted = new Set(
+      this.base?.deletedInFile.persons.filter((id) => !found.has(id))
+    );
     return new Set(
-      [...named].flatMap(([familyId, known]) =>
-        (this.here.partnersByFamily.get(familyId) ?? [])
+      [...this.here.partnersByFamily].flatMap(([familyId, partners]) => {
+        const known = named.get(familyId);
+        return partners
           .filter(
             ({ personId }) =>
-              !(this.keep.has(personId) || isNamed(personId, known))
+              !this.keep.has(personId) &&
+              (deleted.has(personId) ||
+                (known !== undefined && !isNamed(personId, known)))
           )
-          .map(({ id }) => id)
-      )
+          .map(({ id }) => id);
+      })
     );
   }
 
@@ -1166,41 +1174,6 @@ class Planner {
       .flatMap((participant) =>
         participant.personId ? [participant.personId] : []
       );
-  }
-
-  /**
-   * The same name gains the file's forms it does not have yet: a name here
-   * through a patch (with the phonetic keys its new Latin form gives), a
-   * name this merge adds in its row.
-   */
-  takeInForms(sameId: string, theirs: readonly NameForm[] | null | undefined) {
-    const pending = this.addedNames.get(sameId);
-    const here = this.here.names.get(sameId);
-    const ours =
-      pending?.forms ??
-      this.namePatches.get(sameId)?.forms ??
-      here?.forms ??
-      [];
-    const known = new Set(ours.map((form) => JSON.stringify(form)));
-    const added = (theirs ?? []).filter(
-      (form) => !known.has(JSON.stringify(form))
-    );
-    if (added.length === 0) {
-      return;
-    }
-    const forms = [...ours, ...added];
-    if (pending) {
-      Object.assign(pending, {
-        forms,
-        ...phoneticColumns({ ...pending, forms }),
-      });
-    } else if (here) {
-      this.namePatches.set(sameId, {
-        ...this.namePatches.get(sameId),
-        forms,
-        ...phoneticColumns({ ...here, forms }),
-      });
-    }
   }
 
   /** The paired person who is the only principal of an event of the file. */

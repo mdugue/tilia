@@ -41,6 +41,9 @@ export const nameFromText = (text: string): NameInput => {
  */
 const BORN = /[\s,(]+(?:geb\.?|geborene|gebor\.|n[ée]e|nascida)\s+/iu;
 
+/** The end of the bracket "geb." stands in, not of one opened after it. */
+const BORN_CLOSED = /^(?<surname>[^()]*)\)(?<after>.*)$/u;
+
 /** The text with its "geb." taken out, so the names on both sides are read. */
 export const withoutBornMarker = (text: string): string =>
   text.replace(BORN, " ");
@@ -51,10 +54,11 @@ export const withoutBornMarker = (text: string): string =>
  * by marriage. Without such a word it is the one name of `nameFromText`.
  */
 export const namesFromText = (text: string): NameInput[] => {
-  const [used = "", born, ...rest] = text.split(BORN);
+  const [used = "", born = "", ...rest] = text.split(BORN);
   // "Maria (geb. Müller) Schröder": what follows the bracket belongs to
   // the name in front of it.
-  const [birthSurname = "", after = ""] = (born ?? "").split(")");
+  const { surname: birthSurname = born, after = "" } =
+    BORN_CLOSED.exec(born)?.groups ?? {};
   if (birthSurname.trim() === "" || rest.length > 0) {
     return [nameFromText(text)];
   }

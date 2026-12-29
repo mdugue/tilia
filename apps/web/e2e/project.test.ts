@@ -206,6 +206,22 @@ e2e("the appearance is changed and kept", async (app) => {
   ).toBeChecked();
 });
 
+e2e("the settings follow a new name given in the project menu", async (app) => {
+  const page = await openSettings(app);
+  const name = textbox(page, t("settings:project.name"));
+  await expect(name).toHaveValue(DEMO_NAME);
+  await button(page, t("shell:project.menu")).click();
+  await menuItem(page, t("shell:project.rename")).click();
+  const rename = dialog(page, t("shell:project.renameTitle"));
+  await textbox(rename, t("settings:project.name")).fill("Lindner und Brandt");
+  await button(rename, t("shell:project.renameAction")).click();
+  await expect(rename).toHaveCount(0);
+  await expect(button(page, t("shell:project.menu"))).toHaveText(
+    "Lindner und Brandt"
+  );
+  await expect(name).toHaveValue("Lindner und Brandt");
+});
+
 e2e("the project menu switches back to the last project", async (app) => {
   const page = await openOverview(app);
   await createProject(page, "Familie Vogel");

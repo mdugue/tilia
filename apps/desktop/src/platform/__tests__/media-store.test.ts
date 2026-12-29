@@ -48,6 +48,19 @@ describe("media store", () => {
     );
   });
 
+  test("the same file asked for twice at once is stored", async () => {
+    const { fs, store } = await setup();
+    const ref = { extension: "jpg", sha256: SHA_A };
+    const bytes = new Uint8Array([1, 2, 3]);
+    // Two persons of a demo family share a portrait.
+    await Promise.all([store.put(ref, bytes), store.put(ref, bytes)]);
+    expect([...fs.files.keys()]).toEqual([`${PROJECT}/media/a1/${SHA_A}.jpg`]);
+
+    await store.delete(ref);
+    await store.put(ref, bytes);
+    expect(await store.get(ref)).toEqual(bytes);
+  });
+
   test("a write that fails leaves no file behind", async () => {
     const { fs, store } = await setup();
     const ref = { extension: "jpg", sha256: SHA_A };
