@@ -31,7 +31,7 @@ export default {
     follow: "Neuigkeiten, Anleitungen und Videos",
     licenses: "Lizenzen der verwendeten Software",
     licensesFailed: "Die Lizenztexte konnten nicht geladen werden.",
-    maps: "Kartendaten: © OpenStreetMap-Mitwirkende. Kartenbilder: OpenFreeMap. Ortssuche: Nominatim.",
+    maps: "Kartendaten: © OpenStreetMap-Mitwirkende. Kartenbilder: OpenFreeMap. Ortssuche: Nominatim. Ortsverzeichnis: GeoNames, gekürzt (CC BY 4.0).",
     support:
       "Gefällt dir Urahn? Dann kannst du uns auf Ko-fi einen Kaffee spendieren.",
     supportLink: "Kaffee spendieren",

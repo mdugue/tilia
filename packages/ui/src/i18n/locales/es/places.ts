@@ -1,4 +1,31 @@
 export default {
+  complete: {
+    title: "Completar lugares",
+    ready_one: "Se puede completar {{count, number}} lugar",
+    ready_other: "Se pueden completar {{count, number}} lugares",
+    text: "Urahn solo rellena lo que está vacío: las coordenadas, el tipo y dónde está situado el lugar. La búsqueda se hace en este dispositivo.",
+    action_one: "Completar {{count, number}} lugar",
+    action_other: "Completar {{count, number}} lugares",
+    done_one: "{{count, number}} lugar completado",
+    done_other: "{{count, number}} lugares completados",
+    groups: {
+      certain: "Encontrados sin dudas",
+      choice: "Para revisar",
+      unknown: "No están en el directorio de lugares",
+    },
+    unknownHint:
+      "En la página de cada lugar puedes buscarlo o escribir los datos tú mismo.",
+    busy: "Buscando lugares…",
+    failed: {
+      title: "Falta el directorio de lugares",
+      text: "La primera vez, Urahn lo descarga de internet. ¿Tienes conexión?",
+      retry: "Intentar de nuevo",
+    },
+    empty: "Aquí ya no falta nada",
+    choose: "¿Qué lugar es «{{name}}»?",
+    take: "Completar «{{name}}»",
+    credit: "Datos de lugares de GeoNames",
+  },
   list: {
     all: "Todos",
     count: "{{shown, number}} de {{total, number}}",

@@ -7,6 +7,10 @@ import { isRecord } from "../../lib/stored";
 export interface GeocodeLevel {
   name: string;
   type: PlaceType;
+  /** What it is called in the other languages of the app, if known. */
+  also?: readonly string[];
+  /** Where it is, if known. */
+  position?: { lat: number; lng: number };
 }
 
 export interface GeocodeName {
@@ -80,6 +84,7 @@ const MAY_SHARE_NAME: ReadonlySet<PlaceType> = new Set([
 /** The language of the names on the spot, where a country has one. */
 const LANGUAGE_OF: Readonly<Record<string, string>> = {
   at: "de",
+  au: "en",
   br: "pt",
   cz: "cs",
   de: "de",
@@ -108,6 +113,10 @@ const LANGUAGE_OF: Readonly<Record<string, string>> = {
   ua: "uk",
   us: "en",
 };
+
+/** The language a place's own name is in; null where a country has several. */
+export const languageOfCountry = (code: string): string | null =>
+  LANGUAGE_OF[code.toLowerCase()] ?? null;
 
 const OLD_NAME = /^old_name(?::(?<language>[a-z]{2,3}))?$/u;
 
@@ -163,7 +172,7 @@ const namesOf = (
     }
   };
   const local = textOf(details.name);
-  const spoken = LANGUAGE_OF[country] ?? null;
+  const spoken = languageOfCountry(country);
   const said = spoken === null ? "" : textOf(details[`name:${spoken}`]);
   add(local, said === "" || said === local ? spoken : null);
   add(name, language);

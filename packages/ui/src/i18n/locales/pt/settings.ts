@@ -31,7 +31,7 @@ export default {
     follow: "Novidades, guias e vídeos",
     licenses: "Licenças do software utilizado",
     licensesFailed: "Não foi possível carregar os textos das licenças.",
-    maps: "Dados do mapa: © colaboradores do OpenStreetMap. Imagens do mapa: OpenFreeMap. Busca de lugares: Nominatim.",
+    maps: "Dados do mapa: © colaboradores do OpenStreetMap. Imagens do mapa: OpenFreeMap. Busca de lugares: Nominatim. Diretório de lugares: GeoNames, resumido (CC BY 4.0).",
     support: "Gostou do Urahn? Você pode nos pagar um café no Ko-fi.",
     supportLink: "Pagar um café",
     section: "Sobre o Urahn",

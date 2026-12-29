@@ -84,6 +84,9 @@ const recordPage = (
   snapshot: TreeSnapshot,
   translate: Translate
 ): string[] => {
+  if (route.view === "places" && route.part) {
+    return [translate("places:complete.title")];
+  }
   const name = route.id
     ? RECORD_NAMES[route.view](snapshot, route.id, translate)
     : null;

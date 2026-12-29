@@ -1,4 +1,4 @@
-import { addPlace, placeChain, placeLabel } from "@urahn/core";
+import { addPlace, placeChain, placeLabel, plainName } from "@urahn/core";
 import type { Place, PlaceType, TreeSnapshot, Tx } from "@urahn/core";
 
 /**
@@ -101,16 +101,26 @@ export const newPlaceOf = (
 
 /**
  * Makes `levels` (innermost first) inside the place `within`; returns the
- * innermost, or `within` when there is nothing to make.
+ * innermost, or `within` when there is nothing to make. What is in `made`
+ * already is used again, for several places filled in one step.
  */
 export const addLevels = (
   tx: Tx,
-  levels: readonly { name: string; type: PlaceType }[],
-  within: string | null
+  levels: readonly {
+    name: string;
+    type: PlaceType;
+    position?: { lat: number; lng: number };
+  }[],
+  within: string | null,
+  made = new Map<string, string>()
 ): string | null => {
   let parentId = within;
-  for (const { name, type } of levels.toReversed()) {
-    parentId = addPlace(tx, { name, parentId, type });
+  for (const { name, position, type } of levels.toReversed()) {
+    const key = [parentId, type, plainName(name)].join("|");
+    const id: string =
+      made.get(key) ?? addPlace(tx, { name, parentId, type, ...position });
+    made.set(key, id);
+    parentId = id;
   }
   return parentId;
 };

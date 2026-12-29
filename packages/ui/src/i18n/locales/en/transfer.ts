@@ -250,6 +250,11 @@ export default {
     },
   },
   report: {
+    places_one:
+      "Urahn can add coordinates and type to {{count, number}} place.",
+    places_other:
+      "Urahn can add coordinates and type to {{count, number}} places.",
+    placesLink: "View places",
     keptHere: "The project is now in this browser.",
     counts: {
       citations: "Citations",
