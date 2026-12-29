@@ -257,9 +257,13 @@ e2e("a married couple was together before the wedding", async (app) => {
   // The profile of either says it beside the wedding.
   await linkStarting(page, GOTTLIEB).first().click();
   await expect(pageTitle(page, GOTTLIEB)).toBeVisible();
-  await expect(
-    page.getByText(t("persons:family.togetherFrom", { year: 1779 }))
-  ).toBeVisible();
+  const partner = region(
+    page,
+    t("graph:circle.kin.partner", { context: "female" })
+  );
+  await expect(partner).toContainText(
+    `${t("persons:family.togetherFrom", { year: 1779 })} · ∞`
+  );
 });
 
 e2e("a civil union begins and ends in its own words", async (app) => {

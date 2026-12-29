@@ -9,7 +9,7 @@ import {
 } from "@urahn/core";
 import type { FamilyChild, LifeEvent, TreeSnapshot } from "@urahn/core";
 import { ChevronRightIcon } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { Fragment, useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { FamilyLinkDialog } from "../../../components/editors/family-link-dialog";
@@ -183,7 +183,9 @@ export const KinRow = ({
         </div>
       )}
       {below ? (
-        <div className="text-muted-foreground ps-8 pb-1 text-xs">{below}</div>
+        <div className="text-muted-foreground ps-8 pb-1 text-xs empty:hidden">
+          {below}
+        </div>
       ) : null}
     </>
   );
@@ -244,8 +246,6 @@ const KIN_ROW_END =
 interface KinGroupProps extends Termed {
   /** How these persons are related: "Eltern", "Kinder". */
   title: string;
-  /** A quiet line under the title, e.g. when the wedding was. */
-  facts?: ReactNode;
   /** The count of the group's citations (`useClaimEvidence`). */
   evidence?: ReactNode;
   /** The one button that ends the group's row while editing. */
@@ -261,7 +261,6 @@ interface KinGroupProps extends Termed {
 export const KinGroup = ({
   title,
   term,
-  facts,
   evidence,
   action,
   panel,
@@ -282,11 +281,6 @@ export const KinGroup = ({
           </h3>
           <TermHint term={term} />
         </div>
-        {facts ? (
-          <p className="text-muted-foreground m-0 -mt-1 pb-1 text-xs text-pretty">
-            {facts}
-          </p>
-        ) : null}
       </div>
       <div className={ends ? ROW_PERSONS_SHORT : ROW_PERSONS}>
         {children}
@@ -598,7 +592,8 @@ const StepParentRow = ({
     <KinRow
       below={
         <>
-          <Via ids={tie.viaParentIds} />
+          {/* Whom they grew up with names the parent between them too. */}
+          {link && !editing ? null : <Via ids={tie.viaParentIds} />}
           <RaisedWith
             childId={personId}
             draft={draft}
@@ -644,12 +639,11 @@ const StepRelatives = ({
   siblings: readonly string[];
 }) => {
   const { t } = useTranslation("persons");
-  const editing = useEditing();
   return (
     <div className={BLOCK}>
       {parents.length > 0 ? (
         <KinGroup term="stiefeltern" title={t("family.stepParents")}>
-          <KinList stacked={editing}>
+          <KinList stacked>
             {parents.map((tie) => (
               <StepParentRow
                 draft={draft}
@@ -680,43 +674,69 @@ const StepRelatives = ({
 };
 
 /**
- * Under a union's title: since when the two are a couple, and the wedding.
- * A start that is not exact, or without a date, is named as the event it is
- * instead of pressed into "since".
+ * Under a partner's name, what is known of the couple in one line: since
+ * when they are together, the wedding, and how it ended. The row's title
+ * says who the partner is, not what the union is (D-186), so a marriage
+ * without a wedding on record and a civil union are named here. A start
+ * that is not exact, or without a date, is named as the event it is instead
+ * of pressed into "since".
  */
-const UnionTimes = ({ union }: { union: Union }) => {
+const UnionLine = ({ union }: { union: Union }) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
   const snapshot = useSnapshot();
-  const { familyId, marriage } = union;
+  const { familyId, marriage, type } = union;
   const together = partnershipOf(snapshot, familyId);
-  const lasts =
-    !unionEndOf(snapshot, familyId) &&
-    (snapshot.partnersByFamily.get(familyId) ?? []).every((partner) =>
-      isTreatedAsLiving(snapshot, partner.personId)
-    );
-  let since = "";
-  if (together && isExactEvent(together)) {
-    since = t(lasts ? "family.togetherSince" : "family.togetherFrom", {
-      year: yearOfEvent(together),
-    });
-  } else if (together) {
-    since =
-      `${labels.event(together)} ${labels.date(together.dateValue)}`.trim();
+  const ending = unionEndOf(snapshot, familyId);
+  const wed = marriage?.type === "marriage";
+  const dated = (event: LifeEvent): string =>
+    `${labels.event(event)} ${labels.date(event.dateValue)}`.trim();
+  const parts: { key: string; content: ReactNode }[] = [];
+  if (type === "civil_union" || (type === "marriage" && !wed)) {
+    parts.push({ content: t(`domain:familyTitle.${type}`), key: "kind" });
   }
-  return (
-    <>
-      {since ? <span className="block">{since}</span> : null}
-      {marriage ? (
+  if (together) {
+    const lasts =
+      !ending &&
+      (snapshot.partnersByFamily.get(familyId) ?? []).every((partner) =>
+        isTreatedAsLiving(snapshot, partner.personId)
+      );
+    const since = lasts ? "family.togetherSince" : "family.togetherFrom";
+    parts.push({
+      content: isExactEvent(together)
+        ? t(since, { year: yearOfEvent(together) })
+        : dated(together),
+      key: "together",
+    });
+  }
+  if (marriage) {
+    parts.push({
+      content: (
         <PlaceLine
           parts={[
-            `∞ ${labels.date(marriage.dateValue)}`.trim(),
+            wed
+              ? `∞ ${labels.date(marriage.dateValue)}`.trim()
+              : dated(marriage),
             { levels: 1, placeId: marriage.placeId },
           ]}
           slot={`union:${familyId}`}
         />
-      ) : null}
-    </>
+      ),
+      key: "wedding",
+    });
+  }
+  if (ending) {
+    parts.push({ content: dated(ending), key: "ending" });
+  }
+  return parts.length === 0 ? null : (
+    <p className="m-0 -mt-1 text-pretty">
+      {parts.map((part, index) => (
+        <Fragment key={part.key}>
+          {index > 0 ? " · " : null}
+          {part.content}
+        </Fragment>
+      ))}
+    </p>
   );
 };
 
@@ -777,8 +797,7 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
     ? labels.person(union.partnerId, "short")
     : t("family.unknownPartner");
   const { marriage } = union;
-  const hasTimes = marriage ?? partnershipOf(snapshot, union.familyId);
-  const facts = hasTimes ? <UnionTimes union={union} /> : null;
+  const sex = snapshot.persons.get(union.partnerId ?? "")?.sex;
   // Children get a row of their own when there are any, or one can be added.
   const showChildren = kids.length > 0 || (editing && !left);
   const linkRow = (child: FamilyChild, below: ReactNode, detail?: string) => {
@@ -885,20 +904,27 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
         <KinGroup
           action={action}
           evidence={evidence.mark}
-          facts={facts}
           foot={showChildren ? null : foot}
           panel={evidence.panel}
-          title={t(`domain:familyTitle.${union.type}`)}
+          title={t("graph:circle.kin.partner", {
+            context: sex === "F" ? "female" : undefined,
+          })}
         >
-          <KinList>
+          <KinList stacked>
             {union.partnerId ? (
               <KinRow
+                below={<UnionLine union={union} />}
                 morphSlot={`partner:${union.familyId}`}
                 personId={union.partnerId}
                 removed={left}
               />
             ) : (
-              <li className="record-label text-muted-foreground">{partner}</li>
+              <li className="text-muted-foreground">
+                <span className="record-label">{partner}</span>
+                <div className="text-xs">
+                  <UnionLine union={union} />
+                </div>
+              </li>
             )}
           </KinList>
         </KinGroup>
@@ -909,7 +935,7 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
         ) : null}
         {stepRows.length > 0 || raised.length > 0 ? (
           <KinGroup title={t("family.stepChildren")}>
-            <KinList>
+            <KinList stacked>
               {raised.map((child) =>
                 linkRow(child, <p className="m-0 -mt-1">{raisedWords}</p>)
               )}
