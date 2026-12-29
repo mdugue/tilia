@@ -173,11 +173,12 @@ describe("family story", () => {
     // Maria died in 1740, but he may have died long before her.
     expect(story.end).toBeNull();
     expect(story.years).toBeNull();
-    expect(
-      story.rows.flatMap((row) =>
+    const deathsIn = (rows: typeof story.rows) =>
+      rows.flatMap((row) =>
         row.kind === "partner_death" ? [row.personId] : []
-      )
-    ).toEqual([ids.mother, widower]);
+      );
+    expect(deathsIn(story.rows)).toEqual([ids.mother]);
+    expect(deathsIn(story.undated)).toEqual([widower]);
 
     await store.write((tx) => {
       addEvent(tx, {
@@ -189,6 +190,18 @@ describe("family story", () => {
     const divorced = buildFamilyStory(await store.snapshot(), family);
     expect(divorced.end).toEqual({ reason: "divorce" });
     expect(divorced.years).toBe(10);
+  });
+
+  test("a divorce without a year is no marriage until death", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      addEvent(tx, { familyId: ids.family, type: "divorce" });
+    });
+    const story = buildFamilyStory(await store.snapshot(), ids.family);
+    expect(story.end).toBeNull();
+    expect(story.years).toBeNull();
+    expect(story.rows.some((row) => row.event.type === "divorce")).toBe(false);
+    expect(story.undated.map((row) => row.event.type)).toEqual(["divorce"]);
   });
 
   test("a death that did not happen ends nothing", async () => {

@@ -9,6 +9,7 @@ import { formatDay } from "../../lib/format-day";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
 import { asOneStep, useSteppedChange } from "../../state/draft-steps";
+import { useHandOver } from "../hand-over";
 import { GoneRow, useGone, useRowState } from "../record-field";
 import { createNoteSaver } from "./note-saver";
 import type { Target } from "./target";
@@ -58,6 +59,8 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
       await saver.save(body);
     }
   };
+
+  useHandOver(save);
 
   // The removed note stays in sight, struck through, until the page saves.
   const remove = async () => {
@@ -146,6 +149,7 @@ const AddNote = ({ target }: { target: Target }) => {
       }
     });
   };
+  useHandOver(submit);
   return (
     <Textarea
       aria-label={t("panels.notes.new")}

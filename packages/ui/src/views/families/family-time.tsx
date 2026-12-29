@@ -2,6 +2,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 import { addEvent, UNION_END_TYPES, unionTypesOf, yearOf } from "@urahn/core";
 import type { EventType, FamilyType } from "@urahn/core";
 import { PlusIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { EventPeopleLine } from "../../components/editors/event-people";
 import { MorphLink } from "../../components/morph";
@@ -116,6 +117,43 @@ const TimeRow = ({ row, year }: TimeRowProps) => {
   );
 };
 
+interface TimeListProps {
+  label: string;
+  rows: readonly StoryRow[];
+  edits: RowEdits<EventFields>;
+  undated?: { mark: string; hint: string };
+  /** What follows the rows, such as the removed ones. */
+  children?: ReactNode;
+}
+
+const TimeList = ({ label, rows, edits, undated, children }: TimeListProps) => {
+  const editing = useEditing();
+  const years = yearsOnce(
+    rows.map((row) =>
+      editing && row.kind === "event"
+        ? yearOf(edits.of(row.event.id, eventFieldsOf(row.event)).date)
+        : yearOfEvent(row.event)
+    )
+  );
+  return (
+    <TimelineList label={label} undated={undated}>
+      {rows.map((row, index) =>
+        editing && row.kind === "event" ? (
+          <UnionEventRow
+            edits={edits}
+            event={row.event}
+            key={row.key}
+            year={years[index] ?? null}
+          />
+        ) : (
+          <TimeRow key={row.key} row={row} year={years[index] ?? null} />
+        )
+      )}
+      {children}
+    </TimelineList>
+  );
+};
+
 interface AddEventProps {
   types: readonly EventType[];
   familyType: FamilyType;
@@ -174,16 +212,12 @@ export const FamilyTime = ({ familyId, story, edits }: FamilyTimeProps) => {
   const title = t("page.story.title");
   // While editing, start and end stand above in their own places.
   const framed = editing ? framedIds(story) : NONE;
-  const rows = story.rows.filter((row) => !framed.has(row.event.id));
-  const isEmpty = rows.length === 0 && gone.length === 0;
-  const foreign = rows.some((row) => row.kind !== "event");
-  const years = yearsOnce(
-    rows.map((row) =>
-      editing && row.kind === "event"
-        ? yearOf(edits.of(row.event.id, eventFieldsOf(row.event)).date)
-        : yearOfEvent(row.event)
-    )
-  );
+  const isShown = (row: StoryRow): boolean => !framed.has(row.event.id);
+  const dated = story.rows.filter(isShown);
+  const undated = story.undated.filter(isShown);
+  const hasDatedList = dated.length > 0 || gone.length > 0;
+  const isEmpty = !hasDatedList && undated.length === 0;
+  const foreign = [...dated, ...undated].some((row) => row.kind !== "event");
   return (
     <RecordSection title={title}>
       {isEmpty && !editing ? (
@@ -192,24 +226,8 @@ export const FamilyTime = ({ familyId, story, edits }: FamilyTimeProps) => {
         </p>
       ) : (
         <Timeline>
-          {isEmpty ? null : (
-            <TimelineList label={title}>
-              {rows.map((row, index) =>
-                editing && row.kind === "event" ? (
-                  <UnionEventRow
-                    edits={edits}
-                    event={row.event}
-                    key={row.key}
-                    year={years[index] ?? null}
-                  />
-                ) : (
-                  <TimeRow
-                    key={row.key}
-                    row={row}
-                    year={years[index] ?? null}
-                  />
-                )
-              )}
+          {hasDatedList ? (
+            <TimeList edits={edits} label={title} rows={dated}>
               {gone.map(({ row, restore }) => (
                 <TimelineGone key={row.id} restore={restore}>
                   {[labels.event(row), labels.date(row.dateValue, "short")]
@@ -217,8 +235,19 @@ export const FamilyTime = ({ familyId, story, edits }: FamilyTimeProps) => {
                     .join(", ")}
                 </TimelineGone>
               ))}
-            </TimelineList>
-          )}
+            </TimeList>
+          ) : null}
+          {undated.length > 0 ? (
+            <TimeList
+              edits={edits}
+              label={t("persons:timeline.undated")}
+              rows={undated}
+              undated={{
+                hint: t("persons:timeline.undated"),
+                mark: t("persons:timeline.undatedMark"),
+              }}
+            />
+          ) : null}
           {editing ? (
             <div className={`flex flex-col gap-3 ${TIMELINE_INDENT}`}>
               <AddEvent

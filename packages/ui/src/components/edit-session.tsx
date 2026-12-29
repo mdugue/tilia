@@ -25,6 +25,7 @@ import type { Leaving, Route } from "../state/router";
 import type { PageAction } from "./action-bar";
 import { useEditGuards } from "./edit-guards";
 import { confirmDiscard } from "./edit-page";
+import { askForText } from "./hand-over";
 
 /**
  * The part of an edit page that lives in fields: typed text, choices. It
@@ -51,20 +52,21 @@ export const mergeFields = (
 });
 
 /**
- * Lets a field that stores when it is left (a note) hand over what is
- * still in it, before the page counts its changes or saves them.
+ * Lets the fields that store when they are left (notes) hand over what is
+ * still in them, before the page counts its changes or saves them.
  */
 const settleFields = async (): Promise<void> => {
   if (document.activeElement instanceof HTMLElement) {
     document.activeElement.blur();
   }
+  await askForText();
   await delay(0);
 };
 
 /**
  * What storing waits for before it reads the page: a file that is still
- * being read in belongs to what is saved, and so does the text of the
- * field the user is in.
+ * being read in belongs to what is saved, and so does the text that still
+ * stands in a field.
  */
 export const settlePage = async (): Promise<void> => {
   await filesArrived();

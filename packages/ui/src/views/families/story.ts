@@ -50,7 +50,10 @@ export interface FamilyStory {
   diedYoung: number;
   /** Years between the first and the last child's birth. */
   childSpan: number | null;
+  /** What has a date, in order. */
   rows: StoryRow[];
+  /** What has none: when it was is not known, only that it was. */
+  undated: StoryRow[];
 }
 
 type UnionBond = "married" | "civil" | "together";
@@ -63,7 +66,10 @@ interface UnionEnd {
   end: NonNullable<FamilyStory["end"]>;
 }
 
-/** The earlier of the recorded end and a partner's death, after the start. */
+/**
+ * The earlier of the recorded end and a partner's death, after the start.
+ * `null` for a divorce without a year: it ended some time before the death.
+ */
 const endOfUnion = (
   snapshot: TreeSnapshot,
   ending: FamilyStory["ending"],
@@ -71,8 +77,11 @@ const endOfUnion = (
   start: number | null
 ): UnionEnd | null => {
   const candidates: UnionEnd[] = [];
-  const year = yearOfEvent(ending);
-  if (ending && year !== null) {
+  if (ending) {
+    const year = yearOfEvent(ending);
+    if (year === null) {
+      return null;
+    }
     candidates.push({ end: { reason: ending.type }, year });
   }
   const deaths = partnerIds.flatMap((personId) => {
@@ -196,12 +205,11 @@ export const buildFamilyStory = (
     }),
   ];
   const rows = unsorted
-    .map((row, index) => ({ index, row, sort: chronoKey(row.event) }))
-    .toSorted(
-      (a, b) =>
-        (a.sort ?? Number.MAX_SAFE_INTEGER) -
-          (b.sort ?? Number.MAX_SAFE_INTEGER) || a.index - b.index
-    )
+    .flatMap((row) => {
+      const sort = chronoKey(row.event);
+      return sort === null ? [] : [{ row, sort }];
+    })
+    .toSorted((a, b) => a.sort - b.sort)
     .map(({ row }) => ({
       ...row,
       yearsIn: difference(sinceYear, yearOfEvent(row.event)),
@@ -222,6 +230,9 @@ export const buildFamilyStory = (
     partnerIds,
     partnership: partnershipOf(snapshot, familyId),
     rows,
+    undated: unsorted.flatMap((row) =>
+      chronoKey(row.event) === null ? [{ ...row, yearsIn: null }] : []
+    ),
     wedding,
     years: difference(startYear, ended?.year ?? null),
   };

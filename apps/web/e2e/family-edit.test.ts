@@ -238,6 +238,22 @@ e2e("the end of a marriage is added in its place", async (app) => {
   ).toBeVisible();
 });
 
+// Nobody knows any more in which year: it still did not last until a death.
+e2e("a divorce without a year stands among what has no date", async (app) => {
+  const page = await openEdit(app);
+  await button(frame(page), t("families:detail.frame.addEnd")).click();
+  await expect(
+    byRole(frame(page), "listitem", t("domain:eventType.divorce"))
+  ).toBeVisible();
+  await saveRecord(page, FAMILY);
+
+  await app.reopen();
+  await expect(
+    byRole(page, "list", t("persons:timeline.undated"))
+  ).toContainText(t("domain:eventType.divorce"));
+  await expect(page.getByText(/^verheiratet, bis/u)).toHaveCount(0);
+});
+
 // Many couples live together for years before they marry: both have a place.
 e2e("a married couple was together before the wedding", async (app) => {
   const page = await openEdit(app);
