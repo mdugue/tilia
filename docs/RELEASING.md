@@ -34,6 +34,10 @@ To try a build without publishing, start the workflow by hand ("Run workflow"). 
 
 If the run of a release was lost after the tag was made (cancelled, or started anew as a whole, which makes release-please report nothing to release), start the workflow by hand with that tag: it builds the tag and publishes it. A run in which only one job failed is repaired with "Re-run failed jobs".
 
+### When no Mac is free
+
+GitHub cancels a job that no machine took within about 15 minutes, and it is short of Macs with Apple silicon: from 2026-12-22 to 2026-12-29 it cancelled 29 of 51 Mac jobs, among them the installers of 0.6.0 and 0.7.0. So the Mac installer first asks for a Mac with Intel (`macos-26-intel`), which builds the same universal app. If none comes, the workflow "Lost Macs" (`scripts/rerun-lost-macs.sh`) starts the lost job again, on Apple silicon the next time and then in turns, up to eight attempts or about two hours. It never repeats a job that ran and failed, nor a run someone cancelled. Until then the release is a draft. Once GitHub has Macs enough, `runs-on` in `release.yml` and `qa.yml` can go back to `macos-latest`.
+
 The notes of a release and of `latest.json` come from the story of the version, in English (`apps/site/scripts/release-notes.ts`, see "The story of a version"), with a link to the version on the site. A version without a story is told by its section of `CHANGELOG.md` the same way, grouped by kind, without links to commits and pull requests of this repository (the repository will be private).
 
 ## What's new, on the site

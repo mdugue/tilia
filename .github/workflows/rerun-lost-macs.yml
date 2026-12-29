@@ -1,0 +1,33 @@
+name: Lost Macs
+
+# GitHub is short of Macs: a job no machine took within about 15 minutes is
+# cancelled, and the run is red though nothing in it failed. This starts such
+# jobs again (scripts/rerun-lost-macs.sh, docs/RELEASING.md, "When no Mac is
+# free"). It waits for the result itself, because a run that was started again
+# with the token of a workflow need not report its end here.
+on:
+  workflow_run:
+    workflows: [Release, QA]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: lost-macs-${{ github.event.workflow_run.id }}
+
+jobs:
+  rerun:
+    name: Start lost Mac jobs again
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      # The default branch, never the code of a pull request.
+      - uses: actions/checkout@v7
+      - name: Look for jobs no machine took
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: bash scripts/rerun-lost-macs.sh "${RUN}"

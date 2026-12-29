@@ -129,15 +129,18 @@ jobs:
   # The shell has code that only exists on macOS and on Windows (system
   # accent colour); Linux cannot tell whether it compiles.
   desktop-rust-native:
-    name: Desktop shell (cargo check, ${{ matrix.os }})
+    name: Desktop shell (cargo check, ${{ matrix.system }})
     needs: desktop-rust-scope
     if: needs.desktop-rust-scope.outputs.native == 'true'
-    runs-on: ${{ matrix.os }}
+    # The Macs take turns as in release.yml.
+    runs-on: ${{ matrix.system == 'Windows' && 'windows-latest' || (contains(fromJSON('["2","4","6","8"]'), github.run_attempt) && 'macos-latest' || 'macos-26-intel') }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # On main no Mac: the pull request has had one, and a release would
+        # ask for a second one beside its installer when they are scarce.
+        system: ${{ fromJSON(github.event_name == 'pull_request' && '["macOS", "Windows"]' || '["Windows"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
