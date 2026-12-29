@@ -252,6 +252,11 @@ export default {
     },
   },
   report: {
+    places_one:
+      "Bei {{count, number}} Ort kann Urahn Koordinaten und Art ergänzen.",
+    places_other:
+      "Bei {{count, number}} Orten kann Urahn Koordinaten und Art ergänzen.",
+    placesLink: "Orte ansehen",
     keptHere: "Das Projekt liegt jetzt in diesem Browser.",
     counts: {
       citations: "Fundstellen",

@@ -44,6 +44,12 @@ describe("the project in an address", () => {
     );
   });
 
+  test("the places to complete are a page, not a record", () => {
+    const route = parseRoute("#/places/complete");
+    expect(route).toEqual({ part: "complete", view: "places" });
+    expect(formatRoute(route)).toBe("#/places/complete");
+  });
+
   test("the tree of everybody and the list of families are places too", () => {
     expect(parseRoute("#/family/graph/p1?all=1")).toMatchObject({ all: true });
     expect(parseRoute("#/family/list?group=families")).toEqual({

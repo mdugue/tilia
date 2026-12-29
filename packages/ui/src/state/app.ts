@@ -876,6 +876,26 @@ export const mutate = async <T>(build: (tx: Tx) => T): Promise<T> => {
 };
 
 /**
+ * `mutate` for hundreds of records at once: the search index is built anew
+ * after it, which is much faster than taking each record out of it and in
+ * again.
+ */
+export const mutateMany = async (build: (tx: Tx) => void): Promise<void> => {
+  if (isDrafting()) {
+    await mutate(build);
+    return;
+  }
+  const store = requireStore();
+  await store.write(build, { reindex: false });
+  try {
+    await store.rebuildSearchIndex();
+  } finally {
+    // It is stored already, so the app shows it.
+    await refresh();
+  }
+};
+
+/**
  * `mutate` for the designs kept in Gestalten and nothing else: one step in
  * the history like any other, but the tree is not read again.
  */

@@ -131,4 +131,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   223: "Ein Baum für alles: Er zeigt alle, die Verwandten oder die Vorfahren einer Person, auch als Fächer, und liest sich immer gleich: oben die Älteren, Paare beieinander. Ein Klick wählt jemanden aus, der nächste öffnet das Profil. Näher heran werden aus Punkten Personen mit Namen und Lebensdaten",
   224: "Die Mac-App ist bei Apple signiert und startet ohne den Umweg über die Systemeinstellungen",
   227: "Seit wann zwei zusammen sind, trägst du jetzt auch bei Ehepaaren ein, neben der Hochzeit. Bei der Geburt eines Kindes steht im Lebenslauf, mit wem. Und ob ein Stiefkind bei einem Paar aufgewachsen ist, stellst du mit einem Schalter ein, beim Kind genauso wie bei Eltern und Stiefeltern",
+  231: "Orte aus einer Datei bekommen Koordinaten, Art und den Ort, in dem sie liegen, in einem Schritt und erscheinen dann auf der Karte. Die Suche läuft auf deinem Gerät",
 };
