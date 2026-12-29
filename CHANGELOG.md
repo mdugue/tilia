@@ -6,6 +6,7 @@
 ### New
 
 * a calmer welcome, and empty pages show in paper what will be found there ([#216](https://github.com/mdugue/tilia/issues/216)) ([ada5171](https://github.com/mdugue/tilia/commit/ada51713aa0e6d8656723978f6d6cde782c7ff3a))
+* enter since when a couple is together, and with whom a step-child grew up ([#227](https://github.com/mdugue/tilia/issues/227)) ([279d6b4](https://github.com/mdugue/tilia/commit/279d6b472cf539ca09ca887789567727fe3c175f))
 * list, tree, map and time are views of one family with one search ([#222](https://github.com/mdugue/tilia/issues/222)) ([cae8693](https://github.com/mdugue/tilia/commit/cae869369b94c71797a72689c000483742b3360c))
 * one tree from everybody to a single life, with faces and names as you zoom in ([#223](https://github.com/mdugue/tilia/issues/223)) ([40bc4ea](https://github.com/mdugue/tilia/commit/40bc4ea9ea149272df6363d7f1ff99323db38708))
 * places come alive: a map in the tree, and lives you can play ([#221](https://github.com/mdugue/tilia/issues/221)) ([5380e93](https://github.com/mdugue/tilia/commit/5380e936adce63a0aff6fe5b8088c7871434f5de))
