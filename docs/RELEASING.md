@@ -105,13 +105,11 @@ An installed app looks for a newer version a few seconds after it started and wh
 - **`latest.json`** is written by tauri-action as each build finishes: the version, the changelog of that version as its notes, and per system the address of the package in that release and its signature. The universal Mac build is listed for both kinds of Mac. The last job publishes only when all three systems are in it.
 - **Trying it** takes two releases: install one, publish a higher one, start the first again. v0.1.0 has no updater and is replaced by hand.
 
-### If the identifier changes
+### The identifier
 
-`identifier` in `tauri.conf.json` is `fyi.manuel.urahn`. The updater never compares it, so an installed app would still update itself. The projects are not touched either; they are folders in `Documents/Urahn` or wherever they were put. What the system files under the identifier would start empty in the new version, unless the app takes it over at its first start:
+`identifier` in `tauri.conf.json` is `app.urahn`; up to 0.6.0 it was `fyi.manuel.urahn` (D-176). The updater never compares it, so an installed app updates itself across the change. The projects are not touched either; they are folders in `Documents/Urahn` or wherever they were put. What the system files under the identifier is fetched at the first start (`apps/desktop/src-tauri/src/takeover.rs`): `projects.json` with the projects outside `Documents/Urahn`, the position of the window, and the storage of the web view (language, look, filters, the last project, the choice to send no error reports). The old files stay where they are.
 
-- `projects.json` in the app's config folder: projects outside `Documents/Urahn` are missing from the list until they are opened again.
-- The storage of the web view (`packages/ui/src/state/storage-keys.ts`): language, look, filters, the last project, when each project was last backed up, and the choice to send no error reports, which would be back at its default.
-- Position and size of the window, and the access to folders granted by macOS.
+What cannot be fetched is the access to folders granted by macOS, so it asks once more. Do not change the identifier again: a store ties a published app to it.
 
 ## Microsoft Store
 
@@ -126,5 +124,5 @@ The Windows build also yields an MSIX package for the Microsoft Store (D-80): th
 ## Not there yet
 
 - Updates were not yet run on a real Mac or Windows machine. Open there: whether Gatekeeper or SmartScreen object to the replaced, unsigned app.
-- The step from an unsigned Mac app to a signed one was read in the updater's code, not tried: it checks only its own signature and puts the new bundle in the old one's place. macOS may ask once more for access to folders, because it ties a permission to the signature; from then on the signature stays the same from version to version.
+- The step from an unsigned Mac app to a signed one was read in the updater's code, not tried: it checks only its own signature and puts the new bundle in the old one's place. macOS asks once more for access to folders, because it ties a permission to the identifier and the signature; from then on the signature stays the same from version to version.
 - No release notes in the app, no choice to skip a version, no automatic installing in the background.
