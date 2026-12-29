@@ -75,6 +75,12 @@ export default {
     name: "Projektname",
     section: "Projekt",
   },
+  tint: {
+    hint: "Gilt für Baum, Karte, Zeit, Fächer und Ahnentafel.",
+    label: "Farben in den Ansichten der Familie",
+    sex: "Geschlecht",
+    surname: "Nachname",
+  },
   scroll: {
     auto: "Automatisch",
     hint: "Verschiebt deine Maus das Bild, statt zu zoomen? Dann wähle „Zoomen“.",

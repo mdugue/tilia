@@ -8,9 +8,11 @@ import { PersonAvatar } from "../../components/person-avatar";
 import { usePersonLink } from "../../components/person-link";
 import { useLocale, useTranslation } from "../../i18n";
 import type { Playhead } from "../../lib/playhead";
-import { byStem, stemColour } from "../family/stems";
-import { CarriedDot } from "../tree/carried-dot";
-import { PLACED, useArriving } from "../tree/carry";
+import { tintStyle } from "../family/person-box";
+import { byTint, useTints } from "../family/tints";
+import type { Tint, TintOf } from "../family/tints";
+import { OwnDots, dotPath, useOwnDots } from "../tree/carried-dot";
+import type { Spot } from "../tree/carried-dot";
 import { clustersOf, whereAt } from "./lives";
 import type { Cluster, Gathering, Life } from "./lives";
 
@@ -29,15 +31,17 @@ const Face = ({
   isRoot: boolean;
 }) => {
   const { link, trigger } = usePersonLink(personId, href, isRoot);
+  const tintOf = useTints();
   return (
     <MapItem
       {...link}
       className="urahn-map-face"
       lead={isRoot}
       render={trigger}
+      style={tintStyle(tintOf(personId))}
       value={personId}
     >
-      <PersonAvatar personId={personId} size="md" />
+      <PersonAvatar className="urahn-rim" personId={personId} />
     </MapItem>
   );
 };
@@ -60,61 +64,50 @@ const seedAt = (index: number, room: number): { x: number; y: number } => {
   return { x: Math.cos(angle) * away, y: Math.sin(angle) * away };
 };
 
-/** Persons as dots around a middle, each with the same room. */
-const seeds = (from: number, count: number, room: number): string => {
-  const path: string[] = [];
-  for (let index = from; index < from + count; index += 1) {
-    const { x, y } = seedAt(index, room);
-    path.push(`M${x.toFixed(1)} ${y.toFixed(1)}h0`);
-  }
-  return path.join("");
-};
-
-/** The dots of each colour, one colour around the other. */
+/** The dots of each colour around a middle, one colour around the other. */
 const ringsOf = (
   personIds: readonly string[],
-  stemOf: (personId: string) => number,
+  tintOf: TintOf,
   room: number
-): { d: string; stem: number }[] => {
-  const rings: { d: string; stem: number }[] = [];
-  let from = 0;
-  for (const { items, stem } of byStem(personIds, stemOf)) {
-    rings.push({ d: seeds(from, items.length, room), stem });
-    from += items.length;
+): { dots: Spot[]; tint: Tint }[] => {
+  const rings: { dots: Spot[]; tint: Tint }[] = [];
+  let index = 0;
+  for (const { items, tint } of byTint(personIds, tintOf)) {
+    const dots: Spot[] = [];
+    for (const personId of items) {
+      dots.push({ personId, ...seedAt(index, room) });
+      index += 1;
+    }
+    rings.push({ dots, tint });
   }
   return rings;
 };
 
 /**
  * A place with many persons: everyone a dot, as in the tree of everybody,
- * in the same colours; one name lies around the other like the rings of a
- * tree, the most frequent in the middle.
+ * in the same colours; one lies around the other like the rings of a tree.
  */
 const Crowd = ({
+  faces,
   personIds,
-  stemOf,
+  tintOf,
   room,
 }: {
+  /** Those who stand in front of it with their face. */
+  faces: readonly string[];
   personIds: readonly string[];
-  stemOf: (personId: string) => number;
+  tintOf: TintOf;
   room: number;
 }) => {
   const size = Math.ceil(room * Math.sqrt(personIds.length) + room) * 2;
   const rings = useMemo(
-    () => ringsOf(personIds, stemOf, room),
-    [personIds, stemOf, room]
+    () => ringsOf(personIds, tintOf, room),
+    [personIds, tintOf, room]
   );
-  const arriving = useArriving();
-  const placed = useMemo(
-    () =>
-      byStem(personIds, stemOf)
-        .flatMap(({ items }) => items)
-        .map((personId, index) => ({ ...seedAt(index, room), personId }))
-        .filter(
-          ({ personId }) => personIds.length <= PLACED || arriving.has(personId)
-        ),
-    [arriving, personIds, stemOf, room]
-  );
+  const dots = useMemo(() => rings.flatMap((ring) => ring.dots), [rings]);
+  const isOwn = useOwnDots(dots);
+  // Under a face there is no dot to fly to.
+  const isAlone = (dot: Spot) => isOwn(dot) && !faces.includes(dot.personId);
   return (
     <svg
       aria-hidden="true"
@@ -123,19 +116,20 @@ const Crowd = ({
       style={{ height: size, width: size }}
       viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`}
     >
-      {rings.map(({ d, stem }) => (
-        <path d={d} key={stem} style={{ stroke: stemColour(stem) }} />
+      {rings.map((ring) => (
+        <path
+          d={dotPath(ring.dots.filter((dot) => !isAlone(dot)))}
+          key={ring.tint}
+          style={{ stroke: ring.tint }}
+        />
       ))}
-      {placed.map(({ personId, x, y }) => (
-        <CarriedDot key={personId} personId={personId} x={x} y={y} />
-      ))}
+      <OwnDots dots={dots.filter(isAlone)} tintOf={tintOf} />
     </svg>
   );
 };
 
 interface MarkProps {
-  /** The colour of a person's surname. */
-  stemOf: (personId: string) => number;
+  tintOf: TintOf;
   rootId: string | null;
   hrefOf: (personId: string) => string;
   nameOf: (placeId: string) => string;
@@ -147,7 +141,7 @@ const PlaceMark = ({
   cluster,
   rootId,
   hrefOf,
-  stemOf,
+  tintOf,
   nameOf,
   onOpen,
   room,
@@ -198,9 +192,14 @@ const PlaceMark = ({
           value={`place:${main.placeId}`}
         >
           {crowded ? (
-            <Crowd stemOf={stemOf} personIds={personIds} room={room} />
+            <Crowd
+              faces={faces}
+              personIds={personIds}
+              room={room}
+              tintOf={tintOf}
+            />
           ) : null}
-          <span className="urahn-map-chip">
+          <span className="urahn-map-chip" data-scene="last">
             <span className="max-w-44 truncate">{name}</span>
             {personIds.length > 1 ? (
               <span className="urahn-map-count">
@@ -226,7 +225,7 @@ const SteadyMark = memo(
   ({ cluster: before, ...a }, { cluster: after, ...b }) =>
     a.rootId === b.rootId &&
     a.room === b.room &&
-    a.stemOf === b.stemOf &&
+    a.tintOf === b.tintOf &&
     a.hrefOf === b.hrefOf &&
     a.nameOf === b.nameOf &&
     a.onOpen === b.onOpen &&

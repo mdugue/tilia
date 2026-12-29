@@ -1,5 +1,5 @@
 import { PlusIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 
 import {
   Empty,
@@ -13,7 +13,7 @@ import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
 import { applyFilters } from "../../components/filters/model";
 import { useFilteredRows } from "../../components/filters/store";
 import { SearchHighlight } from "../../components/highlight";
-import { ActionLabel, Page } from "../../components/page";
+import { ActionLabel } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { CommandButton } from "../../keys/command-button";
 import { useLabels } from "../../lib/labels";
@@ -21,11 +21,12 @@ import { foundRows } from "../../lib/search";
 import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
-import type { LensChrome } from "../family/chrome";
-import { FamilyBar, NarrowChip } from "../family/family-bar";
+import { InBar } from "../family/bar-slot";
+import { NarrowChip, useNarrowsRows } from "../family/family-bar";
 import { useFamilyFilter, useFamilyQuery } from "../family/filter";
 import { ListGroup } from "../family/list-group";
 import { livingIn } from "../family/rows";
+import { useCarried } from "../tree/carry";
 import { FamilyRegister } from "./family-register";
 import {
   FAMILIES_REGISTER,
@@ -74,7 +75,7 @@ const usePersonsChosen = (): ReadonlySet<string> | null => {
  * and the persons' filter stay: a family is there when one of its partners
  * is. What only a family has (a wedding, its kind) has filters of its own.
  */
-export const FamiliesList = ({ chrome }: { chrome: LensChrome }) => {
+export const FamiliesList = () => {
   const { t } = useTranslation("families");
   const { t: tr } = useTranslation("registers");
   const snapshot = useSnapshot();
@@ -97,6 +98,9 @@ export const FamiliesList = ({ chrome }: { chrome: LensChrome }) => {
     fields,
     searched
   );
+  const table = useRef<HTMLDivElement>(null);
+  useCarried(table);
+  useNarrowsRows(canReset);
   const narrowed = filter.context.filters.length > 0;
 
   const dialog = (
@@ -139,47 +143,35 @@ export const FamiliesList = ({ chrome }: { chrome: LensChrome }) => {
     ) : null;
 
   return (
-    <Page
-      {...chrome}
-      actions={newButton}
-      subtitle={countLabel}
-      toolbar={
-        <>
-          <FamilyBar
-            filter={
-              <>
-                <FilterBar
-                  canReset={canReset || filter.canReset}
-                  context={context}
-                  onReset={() => {
-                    reset();
-                    filter.reset();
-                  }}
-                />
-                {narrowed && persons ? (
-                  <NarrowChip
-                    label={tr("filters.clearAll")}
-                    onRemove={() => {
-                      filter.reset();
-                    }}
-                  >
-                    {t("common:count.persons", { count: persons.size })}
-                  </NarrowChip>
-                ) : null}
-              </>
-            }
-            isFiltered={canReset}
-            searchLabel={t("register.search")}
-          />
-          <div className="flex min-w-0 basis-full items-center gap-2">
-            <ListGroup />
-            <PresetBar context={context} presets={presets} />
-          </div>
-        </>
-      }
-      variant="flush"
-    >
-      <div className="absolute inset-0">
+    <>
+      <InBar slot="actions">{newButton}</InBar>
+      <InBar slot="count">{countLabel}</InBar>
+      <InBar slot="filter">
+        <FilterBar
+          canReset={canReset || filter.canReset}
+          context={context}
+          onReset={() => {
+            reset();
+            filter.reset();
+          }}
+        />
+        {narrowed && persons ? (
+          <NarrowChip
+            label={tr("filters.clearAll")}
+            onRemove={() => {
+              filter.reset();
+            }}
+          >
+            {t("common:count.persons", { count: persons.size })}
+          </NarrowChip>
+        ) : null}
+      </InBar>
+      <InBar slot="rows">
+        <ListGroup>
+          <PresetBar context={context} presets={presets} />
+        </ListGroup>
+      </InBar>
+      <div className="absolute inset-0" ref={table}>
         {empty ?? (
           <SearchHighlight search={search}>
             <FamilyRegister
@@ -191,6 +183,6 @@ export const FamiliesList = ({ chrome }: { chrome: LensChrome }) => {
         )}
       </div>
       {dialog}
-    </Page>
+    </>
   );
 };

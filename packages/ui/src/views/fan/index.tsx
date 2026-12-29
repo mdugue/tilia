@@ -1,69 +1,80 @@
 import { useMemo } from "react";
 
-import { PaneSwap } from "../../components/morph";
-import { Page } from "../../components/page";
-import { useIsMobile } from "../../lib/use-media-query";
-import { useRoute } from "../../state/router";
-import type { LensChrome } from "../family/chrome";
-import { PictureTop } from "../family/picture-top";
-import { LifeCard } from "../tree/life-card";
-import { useTreeAhead } from "../tree/root";
-import { useViewMenu } from "../tree/view-menu";
-import { ChartCanvas } from "./chart-canvas";
-import { effectiveGenerations, useFanSettings } from "./settings";
-import type { ChartMode } from "./settings";
-import { ChartOptions } from "./toolbar";
+import { missingParent } from "../../components/editors/family-plan";
+import { TermHint } from "../../components/term-hint";
+import { useTranslation } from "../../i18n";
+import { openSlot } from "../tree/edit";
+import { EmptyPlace } from "../tree/picture/empty-place";
+import { usePicture } from "../tree/picture/use-picture";
+import type { PictureSource } from "../tree/picture/use-picture";
+import { ImplexLegend } from "./implex-legend";
+import { computeFanLayout } from "./layout/fan";
+import { computePedigreeLayout } from "./layout/pedigree";
+import { chartPicture, fanDrawing, pedigreeDrawing } from "./picture";
+import type { ChartMode } from "./reach";
+import { buildFanScene } from "./scene/fan-scene";
 import { useChart } from "./use-chart";
 
-interface ChartPageProps {
-  chrome: LensChrome;
-  mode: ChartMode;
-  rootId: string;
-}
-
-/** Ancestor charts: fan chart and compact pedigree. */
-export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
-  const isMobile = useIsMobile();
-  const route = useRoute();
-  const storedGenerations = useFanSettings((state) => state.generations);
-  // The address first, then the viewer's setting.
-  const asked =
-    (route.view === "family" ? route.generations : undefined) ??
-    storedGenerations;
-  const generations = effectiveGenerations(asked, mode, isMobile);
-  const chart = useChart({ generations, mode, rootId });
-  const { nodes } = chart.scene;
-  const shown = useMemo(
-    () => new Set(nodes.flatMap(({ personId }) => personId ?? [])),
-    [nodes]
+/**
+ * The ancestors, as a fan or upright in couples, with everyone who is known. What is
+ * too small to be read is a field in the person's colour; closer there are
+ * names, and closer still faces and whole names.
+ */
+export const ChartSource = ({
+  mode,
+  onPicture,
+  rootId,
+}: PictureSource & { mode: ChartMode }) => {
+  const { t } = useTranslation("fan");
+  const { t: tg } = useTranslation("graph");
+  const { families, generations, implex, labels, noteOf, places, slots } =
+    useChart({ mode, rootId });
+  const drawing = useMemo(() => {
+    if (mode === "fan") {
+      const layout = computeFanLayout(slots, generations);
+      return fanDrawing(buildFanScene(layout, labels, places), slots, labels);
+    }
+    return pedigreeDrawing(
+      computePedigreeLayout(slots, generations, places),
+      slots,
+      labels,
+      families,
+      places
+        ? (key, childId, label) => (
+            <EmptyPlace
+              label={label}
+              onFill={() => {
+                openSlot(missingParent(childId));
+              }}
+              value={key}
+              word={tg("slot.parent")}
+            />
+          )
+        : null
+    );
+  }, [mode, slots, families, generations, labels, places, tg]);
+  const picture = useMemo(
+    () =>
+      chartPicture(
+        drawing,
+        rootId,
+        places,
+        labels,
+        noteOf,
+        tg("canvas.home"),
+        // Pedigree collapse is the exception; it is only shown where it occurs.
+        implex.summary.known > implex.summary.distinct ? (
+          <>
+            <div className="flex items-center text-sm font-medium">
+              {t("implex.title")}
+              <TermHint term="ahnenschwund" />
+            </div>
+            <ImplexLegend stats={implex.stats} summary={implex.summary} />
+          </>
+        ) : null
+      ),
+    [drawing, implex, labels, noteOf, places, rootId, t, tg]
   );
-  // The family graph is one press away: it is laid out by then.
-  useTreeAhead(rootId);
-
-  // Pedigree collapse is the exception; it is only shown where it occurs.
-  const hasImplex = chart.implex.summary.known > chart.implex.summary.distinct;
-
-  const viewMenu = useViewMenu(
-    <ChartOptions
-      generations={generations}
-      implex={hasImplex ? chart.implex : null}
-      mode={mode}
-    />,
-    chrome.actions
-  );
-
-  return (
-    <Page {...chrome} actions={viewMenu.actions} variant="flush">
-      <div className="absolute inset-0 flex">
-        <PaneSwap key={mode}>
-          <div className="relative min-w-0 flex-1">
-            <ChartCanvas noteOf={chart.noteOf} scene={chart.scene} />
-          </div>
-        </PaneSwap>
-        <PictureTop shown={shown} />
-        {viewMenu.floating}
-        <LifeCard personId={rootId} />
-      </div>
-    </Page>
-  );
+  usePicture(picture, onPicture);
+  return null;
 };

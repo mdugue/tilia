@@ -3,6 +3,7 @@ import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
 import {
   Fragment,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -28,7 +29,8 @@ import { useRowGlide } from "./row-glide";
 import { moveRowIndex, nextSort, rankRows, sortRows } from "./sort";
 import type { SortState, SortValue } from "./sort";
 import { FilterSelect } from "./toolbar";
-import { listPlace, useListVirtualizer } from "./use-list-virtualizer";
+import { useListVirtualizer } from "./use-list-virtualizer";
+import { useReveal } from "./use-reveal";
 import { VirtualList } from "./virtual-list";
 
 export interface DataTableColumn<Row> {
@@ -283,30 +285,15 @@ const DesktopTable = <Row,>({
     scrollRef,
   });
 
-  // List–detail: the selected record is brought into view. A list that was
-  // open before stays where it was left as long as that shows the record.
-  const revealed = useRef<string | null>(null);
-  const restored = useRef(listPlace(label));
-  useEffect(() => {
-    if (!reveal || !selectedId || revealed.current === selectedId) {
-      return;
-    }
-    const index = rows.findIndex((row) => rowId(row) === selectedId);
-    if (index === -1) {
-      return;
-    }
-    revealed.current = selectedId;
-    const place = restored.current;
-    restored.current = undefined;
-    const top = index * ROW_HEIGHT;
-    const inView =
-      place !== undefined &&
-      top >= place.offset &&
-      top + ROW_HEIGHT <= place.offset + place.height - HEADER_HEIGHT;
-    if (!inView) {
-      virtualizer.scrollToIndex(index, { align: "center" });
-    }
-  }, [reveal, selectedId, rows, rowId, virtualizer]);
+  useReveal({
+    header: HEADER_HEIGHT,
+    height: ROW_HEIGHT,
+    indexOf: (id) => rows.findIndex((row) => rowId(row) === id),
+    label,
+    scrollRef,
+    selectedId: reveal ? (selectedId ?? null) : null,
+    virtualizer,
+  });
 
   // Arrow Down from the search, Escape on an empty one: on to the rows.
   const [, refocus] = useReducer((count: number) => count + 1, 0);
@@ -530,6 +517,7 @@ const MobileList = <Row,>({
   columns,
   rowId,
   selectedId,
+  reveal = true,
   sort,
   onSort,
   section,
@@ -552,6 +540,7 @@ const MobileList = <Row,>({
         itemKey={rowId}
         items={rows}
         label={label}
+        selectedKey={reveal ? selectedId : null}
         renderItem={(row) => (
           <MobileRow
             columns={visible}
@@ -595,7 +584,8 @@ export const DataTable = <Row,>({
     () => rankRows(sortRows(rows, columns, sort, locale), rank),
     [rows, columns, sort, locale, rank]
   );
-  useEffect(() => {
+  // Before who flies to a row asks for it (`views/tree/carry.ts`).
+  useLayoutEffect(() => {
     onOrder?.(sorted);
   }, [sorted, onOrder]);
   const onSort = (columnId: string) => {

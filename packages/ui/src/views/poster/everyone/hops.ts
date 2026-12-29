@@ -1,7 +1,7 @@
 import { groupBy } from "../../../lib/group-by";
 import type { ChildLink } from "./groups";
 import type { KinUnion } from "./kin";
-import { footOf, leftOf, passingItem, RAIL_AT } from "./standing";
+import { footOf, headIn, passingItem, RAIL_AT } from "./standing";
 import type { Standing } from "./standing";
 import type { Bar } from "./tracks";
 
@@ -56,8 +56,7 @@ interface Lines {
 export const hopsOf = (
   links: readonly ChildLink[],
   unions: readonly KinUnion[],
-  items: ReadonlyMap<number, Standing>,
-  boxWidth: number
+  items: ReadonlyMap<number, Standing>
 ): Lines => {
   const hops: Hop[] = [];
   const bars: Bar[] = [];
@@ -70,7 +69,7 @@ export const hopsOf = (
     let from: From = {
       before: null,
       upper: source,
-      upperAt: footOf(source, union, unions[union]?.parents[0], boxWidth),
+      upperAt: footOf(source, union, unions[union]?.parents[0]),
     };
     const byItem = groupBy(children, ({ link }) => items.get(link[1]));
     const deepest = Math.max(
@@ -90,7 +89,7 @@ export const hopsOf = (
           continue;
         }
         for (const end of ends) {
-          const lowerAt = leftOf(lower, end.childId) + boxWidth / 2;
+          const lowerAt = headIn(lower, end.childId);
           hops.push(
             joined(from, bar, { ends: [end], lower, lowerAt, weight: 1 })
           );

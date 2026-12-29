@@ -9,24 +9,28 @@ const SETTLE_MS = 1400;
 /** Where the pointer waits without touching anything. */
 const QUIET = { x: 1240, y: 690 };
 
-/** The button that names the form of the tree, then the form in its menu. */
+/** Whom the tree shows; the ancestors as a fan by the button beside it. */
 const choose = async (
   session: Session,
   id: string,
-  form: "fan" | "pedigree" | "graph"
+  reach: "ancestors" | "relatives"
 ): Promise<void> => {
-  const { click, page, pause, t } = session;
-  await click(
-    `${id}-menu`,
-    page.getByRole("button", { name: `${t("shell:tree.form")}:` })
-  );
-  await pause(500);
+  const { click, page, t } = session;
   await click(
     id,
-    page.getByRole("menuitemradio", {
+    page.getByRole("radio", {
       exact: true,
-      name: t(`shell:tree.forms.${form}.name`),
+      name: t(`shell:tree.reaches.${reach}`),
     })
+  );
+};
+
+/** Turns the ancestors into a fan and back. */
+const turnFan = async (session: Session, id: string): Promise<void> => {
+  const { click, page, t } = session;
+  await click(
+    id,
+    page.getByRole("button", { exact: true, name: t("shell:tree.asFan") })
   );
 };
 
@@ -39,12 +43,14 @@ export const VIEWS: Recording = {
   steps: async (session) => {
     const { click, mark, page, pause, stepAside } = session;
     await pause(2600);
-    await choose(session, "fan", "fan");
+    await choose(session, "ancestors", "ancestors");
+    await pause(500);
+    await turnFan(session, "fan");
     await stepAside("aside-fan", QUIET);
     await pause(SETTLE_MS);
     await mark("fan-shown", page.getByRole("main"));
     await pause(3400);
-    await choose(session, "pedigree", "pedigree");
+    await turnFan(session, "pedigree");
     await stepAside("aside-pedigree", QUIET);
     await pause(SETTLE_MS);
     await mark("pedigree-shown", page.getByRole("main"));
@@ -58,7 +64,7 @@ export const VIEWS: Recording = {
     await pause(SETTLE_MS);
     await mark("root-shown", page.getByRole("main"));
     await pause(3400);
-    await choose(session, "tree", "graph");
+    await choose(session, "tree", "relatives");
     await stepAside("aside-tree", QUIET);
     await pause(SETTLE_MS);
     await mark("tree-shown", page.getByRole("main"));

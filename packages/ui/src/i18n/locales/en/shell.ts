@@ -378,28 +378,18 @@ export default {
   tree: {
     choose: "Who should it be about?",
     everybody: "Show everyone again",
-    form: "Form of the tree",
-    forms: {
-      all: {
-        hint: "Everyone in one picture",
-        name: "Whole family",
-      },
-      circle: {
-        hint: "One person’s godparents, witnesses, friends and neighbors",
-        name: "Associates",
-      },
-      fan: {
-        hint: "One person’s ancestors in a half circle",
-        name: "Fan",
-      },
-      graph: {
-        hint: "Parents, siblings, partners and children of one person",
-        name: "Family tree",
-      },
-      pedigree: {
-        hint: "One person’s ancestors, generation by generation",
-        name: "Pedigree",
-      },
+    asFan: "As a fan",
+    asks: {
+      circle: "One person’s godparents, witnesses, friends and neighbors",
+      fan: "One person’s ancestors in a half circle",
+      pedigree: "One person’s ancestors, generation by generation",
+    },
+    reach: "Who the tree shows",
+    reaches: {
+      all: "Everyone",
+      ancestors: "Ancestors",
+      circle: "Associates",
+      relatives: "Relatives",
     },
     changeRoot: "Change the root person",
     editTitle: "Edit family tree",

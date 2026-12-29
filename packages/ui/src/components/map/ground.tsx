@@ -34,6 +34,9 @@ export interface MapGroundProps {
   onFail: () => void;
 }
 
+/** With a slow network the map shows what it has after this. */
+const TILES_MS = 2500;
+
 /**
  * The map picture (MapLibre GL with OpenFreeMap vector tiles) and the hands
  * on it: drag, wheel, pinch. The view leads its camera and follows it.
@@ -124,10 +127,17 @@ const MapGround = ({
       return undefined;
     }
     let began = false;
+    // Seen once it is a picture: an empty grey first would only flash.
+    let patience: ReturnType<typeof setTimeout> | undefined;
+    const show = () => {
+      if (began) {
+        setLoaded(true);
+      }
+    };
     const ready = () => {
       began = true;
       styled.current = true;
-      setLoaded(true);
+      patience = setTimeout(show, TILES_MS);
       foldCredit(map);
     };
     // A failing tile is survivable; a style that never loads is not.
@@ -137,11 +147,14 @@ const MapGround = ({
       }
     };
     map.on("style.load", ready);
+    map.on("idle", show);
     map.on("error", failed);
     map.setStyle(STYLE_URL[scheme], { diff: false });
     return () => {
       map.off("style.load", ready);
+      map.off("idle", show);
       map.off("error", failed);
+      clearTimeout(patience);
     };
   }, [map, scheme, tiles]);
 

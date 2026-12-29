@@ -1,5 +1,6 @@
 export * from "./archive";
 export * from "./collator";
+export { pushTo } from "./collections";
 export * from "./dates";
 export * from "./db/client";
 export * from "./db/migrate";

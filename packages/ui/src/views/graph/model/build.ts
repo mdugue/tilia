@@ -1,10 +1,20 @@
-import { displayName, marriageOf, relationIn } from "@urahn/core";
-import type { FamilyChild, ParentRelation, TreeSnapshot } from "@urahn/core";
+import {
+  displayName,
+  marriageOf,
+  partnersInOrder,
+  relationIn,
+} from "@urahn/core";
+import type {
+  FamilyChild,
+  Locale,
+  ParentRelation,
+  TreeSnapshot,
+} from "@urahn/core";
 
 import { lifespanOf, yearOfEvent } from "../../../lib/event-year";
 import { byRow, orderPersons } from "./order";
 import { settleRanks } from "./rank";
-import { selectNeighbourhood } from "./select";
+import { selectConnected, selectNeighbourhood } from "./select";
 import type { Selection, Visit } from "./select";
 import { withSlots } from "./slots";
 import {
@@ -118,7 +128,10 @@ const relationsOf = (
   }));
 };
 
-const toChildEdge = (snapshot: TreeSnapshot, link: FamilyChild): ChildEdge => {
+export const toChildEdge = (
+  snapshot: TreeSnapshot,
+  link: FamilyChild
+): ChildEdge => {
   const relations = relationsOf(snapshot, link);
   const decisive =
     relations.find((entry) => entry.relation !== "biological") ?? relations[0];
@@ -133,6 +146,22 @@ const toChildEdge = (snapshot: TreeSnapshot, link: FamilyChild): ChildEdge => {
     target: personNodeId(link.childId),
   };
 };
+
+/** What a union says of itself, whoever of it is shown. */
+export const unionOf = (
+  snapshot: TreeSnapshot,
+  familyId: string
+): Pick<GraphUnion, "familyId" | "id" | "marriageYear" | "type"> => ({
+  familyId,
+  id: unionNodeId(familyId),
+  // The event the side panel names: the main one, else banns or the like.
+  marriageYear: yearOfEvent(marriageOf(snapshot, familyId)),
+  type: snapshot.families.get(familyId)?.type ?? "unknown",
+});
+
+/** The line from a partner to their union, the same in every tree. */
+export const partnerEdgeId = (familyId: string, personId: string): string =>
+  `e:${familyId}:p:${personId}`;
 
 interface UnionParts {
   union: GraphUnion;
@@ -150,19 +179,20 @@ const toUnion = (
   options: GraphModelOptions,
   familyId: string
 ): UnionParts => {
-  const id = unionNodeId(familyId);
+  const own = unionOf(snapshot, familyId);
+  const { id } = own;
   const edges: GraphEdge[] = [];
   const partnerRanks: number[] = [];
   const childRanks: number[] = [];
   const partnerIds: string[] = [];
   const childIds: string[] = [];
-  for (const partner of snapshot.partnersByFamily.get(familyId) ?? EMPTY) {
+  for (const partner of partnersInOrder(snapshot, familyId)) {
     const visit = selection.visits.get(partner.personId);
     if (visit) {
       partnerRanks.push(visit.rank);
       partnerIds.push(personNodeId(partner.personId));
       edges.push({
-        id: `e:${familyId}:p:${partner.personId}`,
+        id: partnerEdgeId(familyId, partner.personId),
         kind: "partner",
         source: personNodeId(partner.personId),
         target: id,
@@ -183,32 +213,22 @@ const toUnion = (
   return {
     edges,
     union: {
+      ...own,
       childIds,
       childrenOpened: openedByHand(options, "down", id),
-      familyId,
       hiddenChildren,
-      id,
-      // The event the side panel names: the main one, else banns or the like.
-      marriageYear: yearOfEvent(marriageOf(snapshot, familyId)),
       partnerIds,
       rank: unionRank(partnerRanks, childRanks),
-      type: snapshot.families.get(familyId)?.type ?? "unknown",
     },
   };
 };
 
-/**
- * The focus person's neighbourhood as a DAG of person and union nodes.
- * Pure and deterministic: the same input yields the same output order.
- */
-export const buildGraphModel = (
+/** The persons and unions of a selection as nodes, in the order they stand. */
+const modelOf = (
   snapshot: TreeSnapshot,
-  options: GraphModelOptions
+  options: GraphModelOptions,
+  selection: Selection
 ): GraphModel => {
-  if (!snapshot.persons.has(options.focusId)) {
-    return EMPTY_MODEL;
-  }
-  const selection = selectNeighbourhood(snapshot, options);
   settleRanks(snapshot, selection);
   const persons: GraphPerson[] = [];
   const position = new Map<string, number>();
@@ -224,10 +244,66 @@ export const buildGraphModel = (
     .map((familyId) => toUnion(snapshot, selection, options, familyId))
     // Stable sort: unions follow their leftmost partner (or child).
     .toSorted((a, b) => inRows(a.union, b.union));
-  const model: GraphModel = {
+  return {
     edges: parts.flatMap((part) => part.edges),
     persons,
     unions: parts.map((part) => part.union),
   };
+};
+
+/**
+ * The focus person's neighbourhood as a DAG of person and union nodes.
+ * Pure and deterministic: the same input yields the same output order.
+ */
+export const buildGraphModel = (
+  snapshot: TreeSnapshot,
+  options: GraphModelOptions
+): GraphModel => {
+  if (!snapshot.persons.has(options.focusId)) {
+    return EMPTY_MODEL;
+  }
+  const model = modelOf(
+    snapshot,
+    options,
+    selectNeighbourhood(snapshot, options)
+  );
   return options.editing ? withSlots(snapshot, model, options.focusId) : model;
+};
+
+/** Everybody who hangs together with somebody; no one is the focus. */
+const connectedModel = (
+  snapshot: TreeSnapshot,
+  startId: string,
+  locale: Locale
+): GraphModel => {
+  const { persons, ...model } = modelOf(
+    snapshot,
+    // Whom they are gathered from only decides the order.
+    { down: 0, focusId: startId, locale, up: 0 },
+    selectConnected(snapshot, startId)
+  );
+  return {
+    ...model,
+    persons: persons.map((person) => ({ ...person, isFocus: false })),
+  };
+};
+
+/** Everybody of a family, each tree that is joined to no other on its own. */
+export const buildWholeModels = (
+  snapshot: TreeSnapshot,
+  locale: Locale
+): GraphModel[] => {
+  const seen = new Set<string>();
+  const models: GraphModel[] = [];
+  // From the youngest generation on, whose ancestors stand in their order.
+  for (const personId of [...snapshot.persons.keys()].toReversed()) {
+    if (!seen.has(personId)) {
+      const model = connectedModel(snapshot, personId, locale);
+      for (const person of model.persons) {
+        seen.add(person.personId);
+      }
+      models.push(model);
+    }
+  }
+  return models.toSorted((a, b) => b.persons.length - a.persons.length);
 };

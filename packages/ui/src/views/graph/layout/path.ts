@@ -25,7 +25,11 @@ const at = (point: Point): string => `${format(point.x)} ${format(point.y)}`;
 /**
  * SVG path through a routed polyline with rounded bends.
  */
-export const routePath = (points: readonly Point[]): string => {
+export const routePath = (
+  points: readonly Point[],
+  /** Smaller where the persons it joins are. */
+  radius = RADIUS
+): string => {
   const [first, ...rest] = points;
   if (!first) {
     return "";
@@ -36,7 +40,7 @@ export const routePath = (points: readonly Point[]): string => {
     const next = rest[index + 1];
     if (next) {
       const cut = Math.min(
-        RADIUS,
+        radius,
         distance(previous, corner) / 2,
         distance(corner, next) / 2
       );

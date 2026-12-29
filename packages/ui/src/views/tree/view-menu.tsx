@@ -48,13 +48,17 @@ const ViewMenu = ({
 
 /**
  * Places the view menu: in front of the header's `actions`, or on a phone
- * as `floating`, which the variant puts above its picture.
+ * as `floating`, which the variant puts above its picture. Without a choice
+ * there is no menu.
  */
 export const useViewMenu = (
   options: ReactNode,
   actions: ReactNode
 ): { actions: ReactNode; floating: ReactNode } => {
   const mobile = useIsMobile();
+  if (!options) {
+    return { actions, floating: null };
+  }
   const menu = <ViewMenu mobile={mobile}>{options}</ViewMenu>;
   if (!mobile) {
     return {

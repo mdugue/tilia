@@ -6,9 +6,8 @@ import { motionTokens } from "../../lib/css-token";
 /*
  * How every tree variant gets from one picture to the next: what leaves
  * fades first, the rest glides, and what is new appears as it arrives.
- * A variant plans what moves (`graph/layout/motion.ts`, `fan/motion.ts`)
- * and says how one moment of the way looks; the beats and the clock are
- * the same for all of them.
+ * `picture/motion.ts` plans what moves and `picture/use-motion.ts` draws
+ * one moment of the way; the beats and the clock are here.
  */
 
 /**
@@ -34,9 +33,11 @@ const enterOpacity = (
 /** A part marked `data-grow` grows from this much of its size as it appears. */
 const GROW_FROM = 0.55;
 
-type Styled = HTMLElement | SVGElement;
+export type Styled = HTMLElement | SVGElement;
 
-const isStyled = (element: Element | null | undefined): element is Styled =>
+export const isStyled = (
+  element: Element | null | undefined
+): element is Styled =>
   element instanceof HTMLElement || element instanceof SVGElement;
 
 /** What is new in a picture and appears as the rest arrives. */
@@ -124,10 +125,7 @@ export interface Move<Value> {
 export const mix = (from: number, to: number, progress: number): number =>
   from + (to - from) * progress;
 
-export const mixPoint = (
-  { from, to }: Move<Point>,
-  progress: number
-): Point => ({
+const mixPoint = ({ from, to }: Move<Point>, progress: number): Point => ({
   x: mix(from.x, to.x, progress),
   y: mix(from.y, to.y, progress),
 });

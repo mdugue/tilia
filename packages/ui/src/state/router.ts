@@ -65,8 +65,6 @@ export interface TreeLook {
   partners?: boolean;
   /** The circle of each person: dots on their card, threads between them. */
   circle?: boolean;
-  /** Generations of the ancestor charts; each chart keeps to its range. */
-  generations?: number;
   /**
    * The whole family in the tree lens though a person is chosen, who is
    * marked in it. Without a person the tree is that of everybody anyway.
@@ -118,7 +116,10 @@ export const MAIN_LENSES = ["list", "graph", "map", "time"] as const;
 export const mainLensOf = (lens: Lens): (typeof MAIN_LENSES)[number] =>
   MAIN_LENSES.find((main) => main === lens) ?? "graph";
 
-/** The forms of the tree: everybody, or one of those around a person. */
+/**
+ * The forms of the tree: the family tree, which is that of everybody (`all`)
+ * or the one around a person (`graph`), and those that need a person.
+ */
 export const TREE_FORMS = [
   "all",
   "graph",
@@ -137,7 +138,7 @@ export const needsPerson = (lens: Lens): boolean =>
 /** What is on the page: a lens, or the tree of everybody. */
 export type Picture = Lens | "all";
 
-/** Whether it shows everybody, each in the colour of their surname. */
+/** Whether it shows everybody. */
 export const showsEverybody = (picture: Picture | null): boolean =>
   picture === "all" || picture === "map" || picture === "time";
 
@@ -148,6 +149,9 @@ let lastLens: Lens = isLens(storedLens) ? storedLens : "graph";
 /** The form of the tree somebody saw last: "Baum" comes back with it. */
 let lastForm: TreeForm = "graph";
 export const lastTreeForm = (): TreeForm => lastForm;
+/** Whether the ancestors were last seen as a fan: they come back as one. */
+let lastAncestors: "fan" | "pedigree" = "pedigree";
+export const lastAncestorsForm = (): "fan" | "pedigree" => lastAncestors;
 
 const VIEWS: readonly ViewName[] = [
   "overview",
@@ -197,12 +201,10 @@ export type PosterStep = (typeof POSTER_STEPS)[number];
 /** The switches of a tree's look, in the order its address names them. */
 const SWITCHES = ["siblings", "partners", "circle", "all"] as const;
 
-/** A whole number of generations; anything else is left out. */
-const GENERATIONS_PATTERN = /^[1-9]\d?$/u;
 /** A year as an address names it. */
 const YEAR_PATTERN = /^\d{1,4}$/u;
 
-/** `?open=up:<id>,down:<id>&siblings=1&partners=0&circle=1&generations=6` */
+/** `?open=up:<id>,down:<id>&siblings=1&partners=0&circle=1&year=1850` */
 const treeLook = (query: string | undefined): TreeLook => {
   const params = new URLSearchParams(query ?? "");
   const open = (params.get("open") ?? "").split(",").filter(Boolean);
@@ -215,10 +217,6 @@ const treeLook = (query: string | undefined): TreeLook => {
     if (value !== null) {
       look[name] = value === "1";
     }
-  }
-  const generations = params.get("generations") ?? "";
-  if (GENERATIONS_PATTERN.test(generations)) {
-    look.generations = Number(generations);
   }
   const year = params.get("year") ?? "";
   if (YEAR_PATTERN.test(year)) {
@@ -242,9 +240,6 @@ const formatLook = (look: TreeLook): string => {
     if (value !== undefined) {
       params.push(`${name}=${value ? "1" : "0"}`);
     }
-  }
-  if (look.generations !== undefined) {
-    params.push(`generations=${look.generations}`);
   }
   if (look.year !== undefined) {
     params.push(`year=${look.year}`);
@@ -813,6 +808,28 @@ export const pictureOf = (route: Route): Picture | null =>
     ? "all"
     : lensOf(route);
 
+/** Whether the rows of the list are families, not persons. */
+export const isByFamilies = (route: Route): boolean =>
+  route.view === "family" && route.group === "families";
+
+export type Pane = Exclude<Picture, TreeForm> | "families" | "tree";
+
+/**
+ * Which page a picture is. All trees share one, so that everybody can glide
+ * between them; the list by persons and by families are two.
+ */
+export const paneOf = (route: Route): Pane | null => {
+  const picture = pictureOf(route);
+  if (picture === "list" && isByFamilies(route)) {
+    return "families";
+  }
+  return isTreeForm(picture) ? "tree" : picture;
+};
+
+/** Whether the chosen person has a box there that their profile opens from. */
+export const hasRootBox = (picture: Picture | null): boolean =>
+  picture === "graph" || picture === "pedigree";
+
 /**
  * What a picture goes on showing when another person is put in its middle:
  * everybody or those around them, and the year it stands at.
@@ -1041,6 +1058,9 @@ const getRoute = (): Route => {
       // Without a person it is the whole family whatever was seen before.
       if (cachedRoute.id && isTreeForm(picture)) {
         lastForm = picture;
+      }
+      if (picture === "fan" || picture === "pedigree") {
+        lastAncestors = picture;
       }
     }
   }

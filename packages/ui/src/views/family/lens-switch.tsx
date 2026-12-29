@@ -5,12 +5,18 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import { ChartGanttIcon, ListIcon, MapIcon, NetworkIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useState } from "react";
 
 import { useTranslation } from "../../i18n";
 import type { CommandId } from "../../keys/catalog";
 import { useCommand } from "../../keys/commands";
 import { KeyTip } from "../../keys/key-tip";
-import { MAIN_LENSES, mainLensOf } from "../../state/router";
+import {
+  currentRoute,
+  lensOf,
+  MAIN_LENSES,
+  mainLensOf,
+} from "../../state/router";
 import { useLens, useTreeRootId } from "../tree/root";
 import { showMainLens } from "./reach";
 import { TreeFormKeys } from "./tree-form";
@@ -63,20 +69,27 @@ const LensItem = ({ mode }: { mode: MainLens }) => {
 
 /**
  * The four ways to look at the family, one press apart and each with its
- * name, on a phone as well. How the tree is drawn is chosen below them
- * (`TreeFormMenu`). The list, the map and the time have nothing to edit:
+ * name, on a phone as well. Whom the tree shows is chosen below them
+ * (`TreeReach`). The list, the map and the time have nothing to edit:
  * going there from the tree's edit mode stores what was added, as every way
  * on does (D-130).
  */
 export const LensSwitch = () => {
   const { t } = useTranslation("shell");
-  const mode = mainLensOf(useLens());
+  const shown = mainLensOf(useLens());
+  // The mark goes there with the press, not with the picture.
+  const [pressed, setPressed] = useState<{ from: MainLens; to: MainLens }>();
+  const mode = pressed?.from === shown ? pressed.to : shown;
   const rootId = useTreeRootId();
 
   const choose = (next: unknown) => {
     const lens = MAIN_LENSES.find((main) => main === next);
     if (lens) {
       showMainLens(lens, rootId);
+      // Something unsaved may keep us here.
+      const now = lensOf(currentRoute());
+      const isGoing = now !== null && mainLensOf(now) === lens;
+      setPressed(isGoing ? { from: shown, to: lens } : undefined);
     }
   };
   return (

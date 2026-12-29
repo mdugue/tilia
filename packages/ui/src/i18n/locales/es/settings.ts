@@ -75,6 +75,12 @@ export default {
     name: "Nombre del proyecto",
     section: "Proyecto",
   },
+  tint: {
+    hint: "Se aplica a Árbol, Mapa, Tiempo, Abanico y Ascendencia.",
+    label: "Colores en las vistas de la familia",
+    sex: "Sexo",
+    surname: "Apellido",
+  },
   scroll: {
     auto: "Automático",
     hint: "¿Tu ratón mueve la imagen en vez de hacer zoom? Entonces elige «Zoom».",

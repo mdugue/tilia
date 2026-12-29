@@ -74,6 +74,12 @@ export default {
     name: "Nome do projeto",
     section: "Projeto",
   },
+  tint: {
+    hint: "Vale para Árvore, Mapa, Tempo, Leque e Ascendência.",
+    label: "Cores nas visualizações da família",
+    sex: "Sexo",
+    surname: "Sobrenome",
+  },
   scroll: {
     auto: "Automático",
     hint: "Seu mouse move a imagem em vez de dar zoom? Então escolha “Zoom”.",

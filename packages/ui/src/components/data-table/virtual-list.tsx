@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { useRowGlide } from "./row-glide";
 import { useListVirtualizer } from "./use-list-virtualizer";
+import { useReveal } from "./use-reveal";
 
 interface VirtualListProps<Item> {
   label: string;
@@ -29,6 +30,8 @@ interface VirtualListProps<Item> {
    * its name: items that are not rendered are found too.
    */
   findText?: (item: Item) => string;
+  /** The item brought into view, by its key; only where all are as tall. */
+  selectedKey?: string | null;
 }
 
 const OVERSCAN = 8;
@@ -45,6 +48,7 @@ export const VirtualList = <Item,>({
   className = "",
   glideKey,
   findText,
+  selectedKey = null,
 }: VirtualListProps<Item>) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   useRowGlide(scrollRef, glideKey);
@@ -71,6 +75,15 @@ export const VirtualList = <Item,>({
       : undefined,
     scrollRef,
     sizes,
+  });
+  const isEven = typeof itemHeight === "number";
+  useReveal({
+    height: isEven ? itemHeight : 0,
+    indexOf: (key) => items.findIndex((item) => itemKey(item) === key),
+    label,
+    scrollRef,
+    selectedId: isEven ? selectedKey : null,
+    virtualizer,
   });
 
   return (

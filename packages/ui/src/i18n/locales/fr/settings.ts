@@ -77,6 +77,12 @@ export default {
     name: "Nom du projet",
     section: "Projet",
   },
+  tint: {
+    hint: "S’applique à Arbre, Carte, Temps, Éventail et Ascendance.",
+    label: "Couleurs dans les vues de la famille",
+    sex: "Sexe",
+    surname: "Nom",
+  },
   scroll: {
     auto: "Automatique",
     hint: "Votre souris déplace l’image au lieu de zoomer ? Choisissez alors « Zoomer ».",

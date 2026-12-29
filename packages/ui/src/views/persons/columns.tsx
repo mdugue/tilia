@@ -1,12 +1,9 @@
 import type { TFunction } from "i18next";
 
 import type { DataTableColumn } from "../../components/data-table/data-table";
-import { FoundText } from "../../components/found-text";
 import { Highlight } from "../../components/highlight";
-import { REGISTER_SLOT } from "../../components/morph";
-import { PersonAvatar } from "../../components/person-avatar";
-import { PersonTextView } from "../../components/person-text";
 import type { useLabels } from "../../lib/labels";
+import { PersonLine } from "../family/person-line";
 import { formatAge } from "./rows";
 import type { PersonRow } from "./rows";
 
@@ -38,26 +35,6 @@ const signed = (sign: string, value: DateAndPlaceProps) =>
     </>
   ) : null;
 
-const NameCell = ({ row }: { row: PersonRow }) => (
-  <span className="flex min-w-0 items-center gap-3">
-    <span className="contents" data-carries={row.id}>
-      <PersonAvatar
-        morph={{ slot: REGISTER_SLOT }}
-        personId={row.id}
-        size="md"
-      />
-    </span>
-    <span className="flex min-w-0 flex-col">
-      <PersonTextView
-        morph={{ id: row.id, section: "persons", slot: REGISTER_SLOT }}
-        name={<Highlight text={row.name} />}
-        sex={row.sex}
-      />
-      <FoundText id={row.id} />
-    </span>
-  </span>
-);
-
 const countText = (count: number): string => (count > 0 ? String(count) : "");
 
 export const personColumns = (
@@ -75,7 +52,7 @@ export const personColumns = (
   const death = (row: PersonRow) => at(row.deathDate, row.deathPlaceId);
   return [
     {
-      cell: (row) => <NameCell row={row} />,
+      cell: (row) => <PersonLine row={row} />,
       header: t("persons.columns.name"),
       id: "name",
       sortValue: (row) => row.name,

@@ -80,7 +80,7 @@ export interface GraphUnion {
   rank: number;
   type: FamilyType;
   marriageYear: number | null;
-  /** Person node ids, slot order. */
+  /** Person node ids, the man first. */
   partnerIds: string[];
   /** Person node ids of the shown children, family order. */
   childIds: string[];

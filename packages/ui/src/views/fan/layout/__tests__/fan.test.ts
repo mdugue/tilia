@@ -71,10 +71,7 @@ describe("computeFanLayout", () => {
 
   test("radii grow monotonically and rings touch", () => {
     const generations = 8;
-    const { segments, outerRadius } = computeFanLayout(
-      slotsFor(generations),
-      generations
-    );
+    const { segments } = computeFanLayout(slotsFor(generations), generations);
     let previousOuter: number = FAN_DEFAULTS.centerRadius;
     for (let ring = 1; ring <= generations; ring += 1) {
       const [first] = ringOf(segments, ring);
@@ -82,7 +79,6 @@ describe("computeFanLayout", () => {
       expect(first?.outerRadius).toBeGreaterThan(first?.innerRadius ?? 0);
       previousOuter = first?.outerRadius ?? 0;
     }
-    expect(outerRadius).toBe(previousOuter);
   });
 
   test("inner rings use arc text, outer rings radial text, never back", () => {
@@ -161,9 +157,10 @@ describe("computeFanLayout", () => {
 
   test("bounds: the fan is wider than tall", () => {
     const fan = computeFanLayout(slotsFor(4), 4);
-    expect(fan.bounds.width).toBeCloseTo(fan.outerRadius * 2 + 16, 6);
+    const outerRadius = ringOf(fan.segments, 4)[0]?.outerRadius ?? 0;
+    expect(fan.bounds.width).toBeCloseTo(outerRadius * 2 + 16, 6);
     expect(fan.bounds.height).toBeLessThan(fan.bounds.width);
-    expect(fan.bounds.minY).toBeCloseTo(-fan.outerRadius - 8, 6);
+    expect(fan.bounds.minY).toBeCloseTo(-outerRadius - 8, 6);
   });
 
   test("empty slots keep their segment and remember the child", () => {

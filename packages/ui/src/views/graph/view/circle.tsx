@@ -7,9 +7,9 @@ import { isWedding, sexOf, tieLabel } from "../../../lib/roles";
 import { useSnapshot } from "../../../state/app";
 import { circleDots, circleSizeOf, personCircle } from "../../person/circle";
 import type { CircleOccasion, CircleSize } from "../../person/circle";
+import { usePointed } from "../../tree/picture/pointed";
 import type { GraphNode } from "../layout/scene";
 import type { LayoutNode } from "../layout/types";
-import { usePointed } from "./state";
 
 /**
  * A thread between two persons the tree shows: `fromId` is the role of
@@ -296,8 +296,6 @@ const CircleThreadsView = ({
   arcs,
   rootId,
   nodes,
-  width,
-  height,
 }: {
   part: ThreadPart;
   threads: readonly CircleThread[];
@@ -305,8 +303,6 @@ const CircleThreadsView = ({
   /** The person the tree is built around. */
   rootId: string | undefined;
   nodes: readonly GraphNode[];
-  width: number;
-  height: number;
 }) => {
   // A node that left the tree under the pointer never said so: only a
   // node that is still shown counts as pointed at.
@@ -322,10 +318,9 @@ const CircleThreadsView = ({
   return (
     <svg
       aria-hidden="true"
-      className="stroke-accent/60 pointer-events-none absolute top-0 left-0 overflow-visible fill-none stroke-[1.25]"
+      className="stroke-accent/60 pointer-events-none absolute top-0 left-0 size-px overflow-visible fill-none stroke-[1.25]"
+      data-enter=""
       data-slot="circle-threads"
-      height={height}
-      width={width}
     >
       {threads.map((thread) => {
         const arc = arcs.get(thread.key);

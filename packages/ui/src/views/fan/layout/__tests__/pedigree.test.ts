@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { moveSlot, slotGeneration } from "../nav";
 import { computePedigreeLayout, PEDIGREE_DEFAULTS } from "../pedigree";
+import type { PedigreeBox } from "../types";
 
 const fullSlots = (generations: number): (string | null)[] =>
   Array.from({ length: 2 ** (generations + 1) }, (_unused, sosa) =>
@@ -14,59 +15,92 @@ const sparse = (generations: number, known: number[]): (string | null)[] =>
     known.includes(sosa) ? `p${sosa}` : null
   );
 
-describe("computePedigreeLayout", () => {
-  test("one column per generation, parents centred around the child", () => {
-    const layout = computePedigreeLayout(fullSlots(4), 4, true);
-    const bySosa = new Map(layout.boxes.map((box) => [box.sosa, box]));
-    expect(layout.boxes).toHaveLength(31);
-    for (const box of layout.boxes) {
-      expect(box.x).toBe(
-        slotGeneration(box.sosa) *
-          (PEDIGREE_DEFAULTS.boxWidth + PEDIGREE_DEFAULTS.columnGap)
-      );
-    }
-    for (let sosa = 1; sosa < 16; sosa += 1) {
-      const child = bySosa.get(sosa);
-      const father = bySosa.get(sosa * 2);
-      const mother = bySosa.get(sosa * 2 + 1);
-      expect(father?.y).toBeLessThan(mother?.y ?? 0);
-      expect(((father?.y ?? 0) + (mother?.y ?? 0)) / 2).toBeCloseTo(
-        child?.y ?? Number.NaN,
-        9
-      );
-    }
-  });
+const centreOf = (box: PedigreeBox | undefined): number =>
+  box ? box.x + box.width / 2 : Number.NaN;
 
-  test("boxes of the last generation do not overlap", () => {
-    const layout = computePedigreeLayout(fullSlots(5), 5, true);
-    const last = layout.boxes
-      .filter((box) => slotGeneration(box.sosa) === 5)
-      .toSorted((a, b) => a.y - b.y);
-    for (const [index, box] of last.entries()) {
-      const next = last[index + 1];
-      if (next) {
-        expect(next.y).toBeGreaterThanOrEqual(box.y + box.height);
+const boxesOf = (
+  slots: (string | null)[],
+  generations: number
+): Map<number, PedigreeBox> =>
+  new Map(
+    computePedigreeLayout(slots, generations, false).boxes.map((box) => [
+      box.sosa,
+      box,
+    ])
+  );
+
+/** Nobody of a generation lies on somebody else, the father's side is left. */
+const expectApart = (boxes: ReadonlyMap<number, PedigreeBox>): void => {
+  for (const a of boxes.values()) {
+    for (const b of boxes.values()) {
+      const isLater =
+        a.sosa < b.sosa && slotGeneration(a.sosa) === slotGeneration(b.sosa);
+      if (isLater) {
+        expect(a.x + a.width).toBeLessThan(b.x);
       }
     }
-    const lowest = last.at(-1);
-    expect(layout.bounds.height + layout.bounds.minY).toBeGreaterThanOrEqual(
-      (lowest?.y ?? 0) + (lowest?.height ?? 0)
-    );
+  }
+};
+
+describe("computePedigreeLayout", () => {
+  test("older is above, a couple is one block with the father at the left", () => {
+    const boxes = boxesOf(fullSlots(4), 4);
+    expect(boxes.size).toBe(31);
+    expectApart(boxes);
+    for (let sosa = 1; sosa < 16; sosa += 1) {
+      const child = boxes.get(sosa);
+      const father = boxes.get(sosa * 2);
+      const mother = boxes.get(sosa * 2 + 1);
+      expect(father?.y).toBe(mother?.y ?? Number.NaN);
+      expect((mother?.y ?? 0) + (mother?.height ?? 0)).toBeLessThan(
+        child?.y ?? Number.NaN
+      );
+    }
   });
 
-  test("links are elbows from the child's right to the parent's left", () => {
-    const layout = computePedigreeLayout(fullSlots(2), 2, true);
-    expect(layout.links).toHaveLength(6);
-    const bySosa = new Map(layout.boxes.map((box) => [box.sosa, box]));
-    for (const link of layout.links) {
-      const child = bySosa.get(Math.floor(link.toSosa / 2));
-      const parent = bySosa.get(link.toSosa);
-      const [from, bend, turn, to] = link.points;
-      expect(from.x).toBe((child?.x ?? 0) + (child?.width ?? 0));
-      expect(to.x).toBe(parent?.x ?? Number.NaN);
-      expect(bend.y).toBe(from.y);
-      expect(turn.y).toBe(to.y);
-      expect(bend.x).toBe(turn.x);
+  test("a couple is in the middle under the parents of both", () => {
+    const boxes = boxesOf(fullSlots(4), 4);
+    const between = (father: number): number =>
+      (centreOf(boxes.get(father)) + centreOf(boxes.get(father + 1))) / 2;
+    for (let father = 2; father < 16; father += 2) {
+      const above = (between(father * 2) + between((father + 1) * 2)) / 2;
+      expect(between(father)).toBeCloseTo(above, 9);
+    }
+  });
+
+  test("a generation of many is smaller, and stays apart", () => {
+    const boxes = boxesOf(fullSlots(6), 6);
+    expectApart(boxes);
+    expect(boxes.get(8)?.scale).toBe(1);
+    expect(boxes.get(16)?.scale).toBeLessThan(1);
+    expect(boxes.get(64)?.scale).toBeLessThan(boxes.get(32)?.scale ?? 0);
+  });
+
+  test("lines lead from the union of both parents into the child's box", () => {
+    const { boxes, links, unions } = computePedigreeLayout(
+      fullSlots(3),
+      3,
+      false
+    );
+    expect(unions).toHaveLength(7);
+    expect(links.filter(({ kind }) => kind === "partner")).toHaveLength(14);
+    const down = links.filter(({ kind }) => kind === "child");
+    expect(down).toHaveLength(7);
+    for (const { points, sosa } of down) {
+      const child = boxes.find((box) => box.sosa === sosa);
+      const end = points.at(-1);
+      expect(end?.x).toBeWithin(
+        child?.x ?? Number.NaN,
+        (child?.x ?? 0) + (child?.width ?? 0) + 1
+      );
+      expect(end?.y).toBeWithin(
+        child?.y ?? Number.NaN,
+        (child?.y ?? 0) + (child?.height ?? 0) + 1
+      );
+      for (const [index, point] of points.entries()) {
+        const next = points[index + 1];
+        expect(!next || point.x === next.x || point.y === next.y).toBe(true);
+      }
     }
   });
 
@@ -85,64 +119,23 @@ describe("computePedigreeLayout", () => {
   });
 });
 
-describe("compact pedigree", () => {
-  const rowHeight = PEDIGREE_DEFAULTS.boxHeight + PEDIGREE_DEFAULTS.rowGap;
-
-  test("a branch without known parents takes one row, not a whole grid", () => {
-    // The father is known, his parents are not; the mother's line goes
-    // back four generations.
+describe("a chart with gaps", () => {
+  test("a branch without known parents takes no room above itself", () => {
+    // The father's parents are not known; the mother's line goes back four
+    // generations, one couple in each.
     const layout = computePedigreeLayout(
       sparse(5, [1, 2, 3, 6, 7, 12, 13, 24, 25]),
       5,
       false
     );
-    // Five rows of the deepest generation instead of 2^5.
-    expect(layout.bounds.height).toBeLessThan(6 * rowHeight);
-    // Persons only: no column is kept for the empty fifth generation.
-    expect(layout.bounds.width).toBeLessThan(
-      5 * (PEDIGREE_DEFAULTS.boxWidth + PEDIGREE_DEFAULTS.columnGap)
-    );
+    expect(layout.bounds.width).toBeLessThan(4 * PEDIGREE_DEFAULTS.boxWidth);
+    // No row is kept for the empty fifth generation.
+    const top = Math.min(...layout.boxes.map(({ y }) => y));
+    expect(layout.bounds.minY).toBeGreaterThan(top - 20);
   });
 
-  test("boxes in one column never overlap, and children sit between parents", () => {
-    const layout = computePedigreeLayout(
-      sparse(4, [1, 2, 3, 4, 7, 8, 9, 14, 15, 29, 31]),
-      4,
-      false
-    );
-    const bySosa = new Map(layout.boxes.map((box) => [box.sosa, box]));
-    for (let generation = 0; generation <= 4; generation += 1) {
-      const column = layout.boxes
-        .filter((box) => slotGeneration(box.sosa) === generation)
-        .toSorted((a, b) => a.y - b.y);
-      for (const [index, box] of column.entries()) {
-        const next = column[index + 1];
-        if (next) {
-          expect(next.y).toBeGreaterThanOrEqual(box.y + box.height);
-          // The father's line stays above the mother's.
-          expect(next.sosa).toBeGreaterThan(box.sosa);
-        }
-      }
-    }
-    for (const box of layout.boxes) {
-      const parents = [bySosa.get(box.sosa * 2), bySosa.get(box.sosa * 2 + 1)]
-        .filter((parent) => parent !== undefined)
-        .map((parent) => parent.y);
-      if (parents.length > 0) {
-        expect(box.y).toBeCloseTo(
-          (Math.min(...parents) + Math.max(...parents)) / 2,
-          9
-        );
-      }
-    }
-  });
-
-  test("a full tree keeps the even grid", () => {
-    const layout = computePedigreeLayout(fullSlots(3), 3, true);
-    const last = layout.boxes
-      .filter((box) => slotGeneration(box.sosa) === 3)
-      .map((box) => box.y);
-    expect(last).toEqual(last.map((_unused, index) => index * rowHeight));
+  test("nobody lies on anybody else, however uneven the branches are", () => {
+    expectApart(boxesOf(sparse(4, [1, 2, 3, 4, 7, 8, 9, 14, 15, 29, 31]), 4));
   });
 });
 
