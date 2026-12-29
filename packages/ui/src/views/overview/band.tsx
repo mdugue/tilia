@@ -1,4 +1,4 @@
-import { BAND_STEP, birthYears, familyBand } from "@urahn/core";
+import { BAND_STEP, birthYears, familyBand, formatYear } from "@urahn/core";
 import type { BandGroup, FamilyBand, TreeSnapshot } from "@urahn/core";
 import { useEffect, useMemo, useState } from "react";
 import type { MouseEvent } from "react";
@@ -252,7 +252,7 @@ export const FamilyBandChart = ({
               key={year}
               style={{ left: `${at(year)}%` }}
             >
-              {year}
+              {formatYear(year, locale)}
             </span>
           ))}
         </div>

@@ -28,17 +28,14 @@ export const usePlaceVisits = (personId: string): JourneyVisit[] => {
     const { dated, undated } = buildTimeline(snapshot, personId);
     const visitOf =
       (isDated: boolean) =>
-      ({ age, event }: EventRow): JourneyVisit => {
-        const year = yearOfEvent(event);
-        return {
-          age: age ? ageLabel(age) : undefined,
-          key: event.id,
-          placeId: event.placeId,
-          sort: isDated ? chronoKey(event) : null,
-          title: labels.event(event),
-          when: year === null ? "" : String(year),
-        };
-      };
+      ({ age, event }: EventRow): JourneyVisit => ({
+        age: age ? ageLabel(age) : undefined,
+        key: event.id,
+        placeId: event.placeId,
+        sort: isDated ? chronoKey(event) : null,
+        title: labels.event(event),
+        when: labels.year(yearOfEvent(event)),
+      });
     return [
       ...dated.filter(isOwnPlace).map(visitOf(true)),
       ...undated.filter(isOwnPlace).map(visitOf(false)),

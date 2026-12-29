@@ -2,6 +2,7 @@ import {
   displayName,
   firstGivenName,
   formatDate,
+  formatYear,
   fromCanonical,
   placeLabel,
   primaryName,
@@ -130,6 +131,9 @@ export const useLabels = () => {
         placeLabel(snapshot, placeId, maxLevels),
       shortPlace: (placeId: string | null | undefined) =>
         shortPlaceLabel(snapshot, placeId),
+      /** A year as it is said: "1743", "44 v. Chr."; "" where none is known. */
+      year: (year: number | null) =>
+        year === null ? "" : formatYear(year, locale),
     }),
     [snapshot, locale, t]
   );

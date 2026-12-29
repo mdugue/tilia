@@ -103,6 +103,10 @@ describe("fromGedcom", () => {
     );
   });
 
+  test("a month of the first years stays one", () => {
+    expect(fromGedcom("MAY 5")).toEqual(fromCanonical("MAY 5"));
+  });
+
   test("phrases", () => {
     const interpreted = fromCanonical("1850 (laut Grabstein)");
     expect(fromGedcom("INT 1850 (laut Grabstein)")).toEqual(interpreted);

@@ -4,6 +4,8 @@ export default {
     invalid: "Date non reconnue. Elle sera enregistrée comme texte.",
     label: "Date",
     understood: "Interprétée comme\u00A0: {{value}}",
+    withoutYear:
+      "Interprétée comme\u00A0: {{value}}, sans année. Elle sera enregistrée comme texte.",
   },
   /** An event recorded as not having happened (GEDCOM `NO MARR`). */
   eventNegated: "{{event}} (n’a pas eu lieu)",

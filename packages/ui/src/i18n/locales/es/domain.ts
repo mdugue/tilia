@@ -4,6 +4,8 @@ export default {
     invalid: "No se reconoce como fecha. Se guardará como texto.",
     label: "Fecha",
     understood: "Interpretado como: {{value}}",
+    withoutYear:
+      "Interpretado como: {{value}}, sin año. Se guardará como texto.",
   },
   /** An event recorded as not having happened (GEDCOM `NO MARR`). */
   eventNegated: "{{event}} (no ocurrió)",

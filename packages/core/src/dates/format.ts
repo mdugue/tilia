@@ -14,7 +14,6 @@ import {
   HEBREW_NAMES,
 } from "./months";
 import { toRoman } from "./roman";
-import { WIDE_DATE_YEARS, yearSpanOf } from "./sort";
 import type {
   Calendar,
   DateBody,
@@ -23,6 +22,7 @@ import type {
   DateQualifier,
   HistoricalDate,
 } from "./types";
+import { eraOf } from "./years";
 
 type Style = "long" | "short";
 
@@ -42,7 +42,6 @@ interface Wording {
   period: (from: Part, to: Part) => string;
   since: Phrase;
   until: Phrase;
-  bce: string;
   calendars: Record<Calendar, string>;
 }
 
@@ -67,7 +66,6 @@ const plainText: Phrase = ({ text }) => text;
 
 const LONG_DE: Wording = {
   after: lead("nach "),
-  bce: "v. Chr.",
   before: lead("vor "),
   between: (from, to) => `zwischen ${from.text} und ${to.text}`,
   calendars: {
@@ -89,7 +87,6 @@ const LONG_DE: Wording = {
 
 const LONG_EN: Wording = {
   after: lead("after "),
-  bce: "BC",
   before: lead("before "),
   between: (from, to) => `between ${from.text} and ${to.text}`,
   calendars: {
@@ -113,7 +110,6 @@ const spanishDay = leadByDay("el ", "");
 
 const LONG_ES: Wording = {
   after: leadByDay("después del ", "después de "),
-  bce: "a. C.",
   before: leadByDay("antes del ", "antes de "),
   between: (from, to) => `entre ${spanishDay(from)} y ${spanishDay(to)}`,
   calendars: {
@@ -148,7 +144,6 @@ const frenchDay = leadByDay("le ", "");
 
 const LONG_FR: Wording = {
   after: leadByDay("après le ", "après "),
-  bce: "av. J.-C.",
   before: leadByDay("avant le ", "avant "),
   between: (from, to) => `entre ${frenchDay(from)} et ${frenchDay(to)}`,
   calendars: {
@@ -170,7 +165,6 @@ const LONG_FR: Wording = {
 
 const LONG_PT: Wording = {
   after: lead("depois de "),
-  bce: "a.C.",
   before: lead("antes de "),
   between: (from, to) => `entre ${from.text} e ${to.text}`,
   calendars: {
@@ -315,17 +309,18 @@ const formatPoint = (
   locale: DateLocale,
   style: Style
 ): Part => {
-  const wording = WORDINGS[locale][style];
   const { calendar } = point;
   const monthNamesCalendar =
     point.month !== undefined &&
     monthNames(calendar, locale, style)[point.month - 1] !== undefined;
   // French and Hebrew month names already identify their calendar.
   const needsMarker = calendar === "JULIAN" || !monthNamesCalendar;
+  // The year 3 of the Republic needs no "n. Chr.".
+  const hasEra = point.bce === true || isCivil(calendar);
   const text = [
     formatDayMonthYear(point, locale, style),
-    point.bce ? wording.bce : "",
-    needsMarker ? wording.calendars[calendar] : "",
+    hasEra ? eraOf(point.bce ? -point.year : point.year, locale) : "",
+    needsMarker ? WORDINGS[locale][style].calendars[calendar] : "",
   ]
     .filter((part) => part !== "")
     .join(" ");
@@ -392,87 +387,4 @@ export const formatDate = (
     return body;
   }
   return body === "" ? `(${date.phrase})` : `${body} (${date.phrase})`;
-};
-
-/** "19th", "21st", "22nd", "11th". */
-const englishOrdinal = (value: number): string => {
-  const lastTwo = value % 100;
-  const last = value % 10;
-  if (lastTwo >= 11 && lastTwo <= 13) {
-    return `${value}th`;
-  }
-  const suffix = ["th", "st", "nd", "rd"][last] ?? "th";
-  return `${value}${suffix}`;
-};
-
-/**
- * How each language writes a century in a lifespan, in the words of the
- * register's century filter (`registers:filters.years.century`): one
- * century's number, and the word around one or two of them ("18./19. Jh.").
- */
-const CENTURY_WORDS: Record<
-  DateLocale,
-  { number: (century: number) => string; around: (numbers: string) => string }
-> = {
-  de: { around: (numbers) => `${numbers} Jh.`, number: (n) => `${n}.` },
-  en: { around: (numbers) => `${numbers} c.`, number: englishOrdinal },
-  es: { around: (numbers) => `s.\u00A0${numbers}`, number: toRoman },
-  fr: {
-    around: (numbers) => `${numbers}\u00A0s.`,
-    number: (n) => (n === 1 ? "Ier" : `${toRoman(n)}e`),
-  },
-  pt: { around: (numbers) => `séc.\u00A0${numbers}`, number: toRoman },
-};
-
-/** The 1800s are the 19th century, as people count them. */
-export const centuryOf = (year: number): number => Math.floor(year / 100) + 1;
-
-const YEARS_PER_CENTURY = 100;
-const SHORT_YEAR_DIGITS = 2;
-
-/**
- * The years a date leaves open, as people write them: "1884" for one year,
- * "1883/85" for "between 1883 and 1885", "1899/1901" across a century.
- */
-export const formatYearSpan = (from: number, to: number): string => {
-  if (from === to) {
-    return String(from);
-  }
-  const sameCentury =
-    from > 0 &&
-    Math.floor(from / YEARS_PER_CENTURY) === Math.floor(to / YEARS_PER_CENTURY);
-  const last = sameCentury
-    ? String(to % YEARS_PER_CENTURY).padStart(SHORT_YEAR_DIGITS, "0")
-    : String(to);
-  return `${from}/${last}`;
-};
-
-/**
- * The years of a date for a lifespan or a timeline: "1743", "1883/85" for a
- * date that leaves a few years open, or the century
- * ("19. Jh.") of a date that leaves more than `WIDE_DATE_YEARS` open, so
- * no year is shown that the date does not name. "" without a date.
- */
-export const formatYears = (
-  date: HistoricalDate | null | undefined,
-  locale: DateLocale
-): string => {
-  const span = yearSpanOf(date);
-  if (span === null) {
-    return "";
-  }
-  if (span.to - span.from <= WIDE_DATE_YEARS) {
-    return formatYearSpan(span.from, span.to);
-  }
-  if (span.from <= 0) {
-    return `${span.from}–${span.to}`;
-  }
-  const words = CENTURY_WORDS[locale];
-  const [first, last] = [centuryOf(span.from), centuryOf(span.to)];
-  if (first === last) {
-    return words.around(words.number(first));
-  }
-  // "18./19. Jh." for two that meet, "17.–19. Jh." when one lies between.
-  const joint = last === first + 1 ? "/" : "–";
-  return words.around(`${words.number(first)}${joint}${words.number(last)}`);
 };

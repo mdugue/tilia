@@ -172,7 +172,7 @@ const useSlotWord = () => {
   const labels = useLabels();
   return (slot: CircleSlot): string => {
     if (slot.kind === "witness" && slot.year !== null) {
-      return t("circle.slot.witnessYear", { year: slot.year });
+      return t("circle.slot.witnessYear", { year: labels.year(slot.year) });
     }
     if (slot.kind === "witness" && slot.partnerId !== null) {
       return t("circle.slot.witnessWith", {

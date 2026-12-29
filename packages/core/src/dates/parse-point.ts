@@ -269,18 +269,31 @@ const takeCalendar = (
     : { calendar: undefined, rest: tokens };
 };
 
+type Era = "after" | "before";
+
 /** Removes an epoch suffix: "v. Chr.", "BC", "BCE", "n. Chr.", "AD". */
-const takeEpoch = (
+const takeEra = (
   tokens: readonly string[]
-): { bce: boolean; rest: readonly string[] } => {
+): { era: Era | undefined; rest: readonly string[] } => {
   const last = tokens.at(-1) ?? "";
   if (BCE_TOKENS.has(last)) {
-    return { bce: true, rest: tokens.slice(0, -1) };
+    return { era: "before", rest: tokens.slice(0, -1) };
   }
   return CE_TOKENS.has(last)
-    ? { bce: false, rest: tokens.slice(0, -1) }
-    : { bce: false, rest: tokens };
+    ? { era: "after", rest: tokens.slice(0, -1) }
+    : { era: undefined, rest: tokens };
 };
+
+/**
+ * "12.5." and "May 5" are a day without a year, not a month of the year 5.
+ * That one is written with its era ("Mai 5 n. Chr."), or with its calendar.
+ */
+const isDayRather = ({ calendar, day, dualYear, month, year }: PointFields) =>
+  calendar === "GREGORIAN" &&
+  month !== undefined &&
+  day === undefined &&
+  dualYear === undefined &&
+  year <= MAX_DAY;
 
 /**
  * Parses one date point from normalized tokens (lower-case, no diacritics,
@@ -291,14 +304,14 @@ export const parsePoint = (
   locale: DateLocale
 ): DatePoint | null => {
   const { calendar, rest } = takeCalendar(tokens);
-  const { bce, rest: core } = takeEpoch(rest);
+  const { era, rest: core } = takeEra(rest);
   const fields = parseFields(
     core.filter((token) => !FILLER_TOKENS.has(token)),
     calendar,
     locale
   );
-  if (!fields) {
+  if (!fields || (!calendar && !era && isDayRather(fields))) {
     return null;
   }
-  return bce ? { ...fields, bce } : fields;
+  return era === "before" ? { ...fields, bce: true } : fields;
 };

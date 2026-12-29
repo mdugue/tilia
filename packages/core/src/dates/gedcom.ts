@@ -1,4 +1,9 @@
-import { bodyToString, fromCanonical, toCanonical } from "./canonical";
+import {
+  bodyToString,
+  fromCanonical,
+  parseCanonicalBody,
+  toCanonical,
+} from "./canonical";
 import { parseDate } from "./parse";
 import type { DateBody, DatePoint, HistoricalDate } from "./types";
 
@@ -82,7 +87,8 @@ export const fromGedcom = (
   value: string,
   phrase?: string
 ): HistoricalDate | null => {
-  const date = parseDate(value);
+  // "MAY 5" is the year 5 in a file, whose dates always name the year.
+  const date = parseCanonicalBody(value.trim()) ?? parseDate(value);
   if (phrase === undefined) {
     return date;
   }

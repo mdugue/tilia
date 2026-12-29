@@ -1,12 +1,7 @@
+import { yearOfDay } from "../dates/sort";
 import { childrenOf, relationIn } from "../snapshot/selectors";
 import type { LifeEvent } from "../snapshot/types";
-import {
-  DAYS_PER_YEAR,
-  report,
-  spanOfEvent,
-  yearsBetween,
-  yearOfJdn,
-} from "./context";
+import { DAYS_PER_YEAR, report, spanOfEvent, yearsBetween } from "./context";
 import type { SanityContext, Span } from "./context";
 import { checkEventInLife } from "./rules-person";
 
@@ -36,8 +31,8 @@ const checkMarriage = (
       "marriage_before_birth",
       [personId],
       {
-        birthYear: yearOfJdn(birth.min),
-        marriageYear: yearOfJdn(marriage.max),
+        birthYear: yearOfDay(birth.min),
+        marriageYear: yearOfDay(marriage.max),
       },
       refs
     );
@@ -52,8 +47,8 @@ const checkMarriage = (
       "marriage_after_death",
       [personId],
       {
-        deathYear: yearOfJdn(death.max),
-        marriageYear: yearOfJdn(marriage.min),
+        deathYear: yearOfDay(death.max),
+        marriageYear: yearOfDay(marriage.min),
       },
       refs
     );
@@ -138,8 +133,8 @@ const checkParentAge = (
       "child_before_parent_birth",
       [link.childId, link.parentId],
       {
-        childYear: yearOfJdn(childBirth.max),
-        parentYear: yearOfJdn(parentBirth.min),
+        childYear: yearOfDay(childBirth.max),
+        parentYear: yearOfDay(parentBirth.min),
       },
       refs
     );
@@ -180,8 +175,8 @@ const checkBirthAfterParentDeath = (
 ): void => {
   const sex = context.snapshot.persons.get(link.parentId)?.sex;
   const params = {
-    childYear: yearOfJdn(childBirth.min),
-    deathYear: yearOfJdn(parentDeath.max),
+    childYear: yearOfDay(childBirth.min),
+    deathYear: yearOfDay(parentDeath.max),
   };
   const people = [link.childId, link.parentId];
   const refs = { familyId: link.familyId };

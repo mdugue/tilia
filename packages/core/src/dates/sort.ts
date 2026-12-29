@@ -116,10 +116,12 @@ const yearAnchor = (date: HistoricalDate): JdnRange | null => {
  */
 export const WIDE_DATE_YEARS = 10;
 
-const gregorianYear = (jdn: number): number => {
-  const { year } = gregorianFromJdn(jdn);
-  return year > 0 ? year : year - 1;
-};
+/** The year people say for an astronomical one, which counts a year 0. */
+export const saidYear = (year: number): number => (year > 0 ? year : year - 1);
+
+/** The year of a day as people say it: -44 for 44 BCE, and no year 0. */
+export const yearOfDay = (jdn: number): number =>
+  saidYear(gregorianFromJdn(jdn).year);
 
 /**
  * The first and the last proleptic Gregorian year a date names: the same
@@ -131,7 +133,7 @@ export const yearSpanOf = (
 ): { from: number; to: number } | null => {
   const anchor = date ? yearAnchor(date) : null;
   return anchor
-    ? { from: gregorianYear(anchor.min), to: gregorianYear(anchor.max) }
+    ? { from: yearOfDay(anchor.min), to: yearOfDay(anchor.max) }
     : null;
 };
 
@@ -161,13 +163,13 @@ export const yearOf = (
   if (
     !anchor ||
     isWideSpan({
-      from: gregorianYear(anchor.min),
-      to: gregorianYear(anchor.max),
+      from: yearOfDay(anchor.min),
+      to: yearOfDay(anchor.max),
     })
   ) {
     return null;
   }
-  return gregorianYear(midpoint(anchor));
+  return yearOfDay(midpoint(anchor));
 };
 
 /** Whole years from one day to another, by birthday arithmetic. */

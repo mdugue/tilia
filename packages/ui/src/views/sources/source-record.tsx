@@ -49,6 +49,7 @@ interface SourceRecordProps {
 /** What a source holds, under its title: how much, about whom, from when. */
 const SourceReach = ({ citations }: { citations: readonly Citation[] }) => {
   const { t } = useTranslation("sources");
+  const locale = useLocale();
   const snapshot = useSnapshot();
   const { personIds, years } = useMemo(
     () => reachOf(snapshot, citations),
@@ -64,7 +65,7 @@ const SourceReach = ({ citations }: { citations: readonly Citation[] }) => {
         personIds.length > 0
           ? t("common:count.persons", { count: personIds.length })
           : "",
-        yearsText(years),
+        yearsText(years, locale),
       ]
         .filter(Boolean)
         .join(" · ")}

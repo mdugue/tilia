@@ -371,3 +371,34 @@ export const parseDate = (
   const body = parseBody(text.slice(0, open), locale);
   return body ? { ...body, phrase } : fallback;
 };
+
+const TRAILING_DOTS = /[.\s]+$/u;
+const LEAP_YEAR = "2000";
+/** What stands between a day and its year: "12.5.2000", "5. Mai 2000". */
+const YEAR_JOINTS = [".", " ", "/"] as const;
+
+/**
+ * The day a text names without its year ("12.5.", "5. Mai", "May 5"), else
+ * `null`. Such a date is kept as text: neither GEDCOM nor anything that sorts
+ * or counts can use it, but whoever types it can be told it was understood.
+ */
+export const dayWithoutYear = (
+  input: string,
+  options?: { locale?: DateLocale }
+): { day: number; month: number } | null => {
+  const text = input.trim().replace(TRAILING_DOTS, "");
+  for (const joint of YEAR_JOINTS) {
+    const date = parseDate(`${text}${joint}${LEAP_YEAR}`, options);
+    if (date?.kind === "point" && date.qualifier === "EXACT") {
+      const { calendar, day, month } = date.date;
+      if (
+        calendar === "GREGORIAN" &&
+        day !== undefined &&
+        month !== undefined
+      ) {
+        return { day, month };
+      }
+    }
+  }
+  return null;
+};

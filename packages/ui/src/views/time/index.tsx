@@ -1,5 +1,6 @@
 import type { CanvasRect } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
+import { formatYear } from "@urahn/core";
 import { CalendarRangeIcon, ChevronUpIcon } from "lucide-react";
 import {
   useEffectEvent,
@@ -91,8 +92,8 @@ const useGroupName = (rootId: string | null, count: number) => {
     if (rootId === null) {
       const from = generation ?? 0;
       return t("time.born", {
-        from: String(from),
-        to: String(from + periodOf(count) - 1),
+        from: labels.year(from),
+        to: labels.year(from + periodOf(count) - 1),
       });
     }
     const name = labels.person(rootId);
@@ -141,6 +142,7 @@ const Head = ({
 
 /** The years above the lives, with a line down at each. */
 const Axis = ({ from, scale, width }: Scale) => {
+  const locale = useLocale();
   const step = STEPS.find((one) => one * scale >= LABEL_ROOM) ?? 500;
   const first = Math.ceil(from / step) * step;
   const last = from + (width - EDGE * 2) / scale;
@@ -155,7 +157,7 @@ const Axis = ({ from, scale, width }: Scale) => {
           key={year}
           style={{ insetInlineStart: EDGE + (year - from) * scale }}
         >
-          {year}
+          {formatYear(year, locale)}
         </span>
       ))}
     </div>

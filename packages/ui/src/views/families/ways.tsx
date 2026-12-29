@@ -94,7 +94,7 @@ const useVisits = (
           title: t("page.ways.birth", {
             name: labels.person(childId, "short"),
           }),
-          when: String(yearOfEvent(event) ?? ""),
+          when: labels.year(yearOfEvent(event)),
         },
       ];
     });

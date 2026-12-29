@@ -1,3 +1,4 @@
+import { yearOfDay } from "../dates/sort";
 import type { EventType } from "../schema";
 import { parentsOf } from "../snapshot/selectors";
 import type { LifeEvent } from "../snapshot/types";
@@ -8,7 +9,6 @@ import {
   report,
   spanOfEvent,
   yearsBetween,
-  yearOfJdn,
 } from "./context";
 import type { PersonFacts, SanityContext, Span } from "./context";
 
@@ -46,9 +46,9 @@ export const checkEventInLife = (
       "event_before_birth",
       [personId],
       {
-        birthYear: yearOfJdn(birth.min),
+        birthYear: yearOfDay(birth.min),
         eventType: event.type,
-        eventYear: yearOfJdn(span.max),
+        eventYear: yearOfDay(span.max),
       },
       refs
     );
@@ -60,9 +60,9 @@ export const checkEventInLife = (
       "event_after_death",
       [personId],
       {
-        deathYear: yearOfJdn(death.max),
+        deathYear: yearOfDay(death.max),
         eventType: event.type,
-        eventYear: yearOfJdn(span.min),
+        eventYear: yearOfDay(span.min),
       },
       refs
     );
@@ -121,8 +121,8 @@ const checkLifespan = (
   }
   if (isBefore(death, birth)) {
     report(context, "birth_after_death", [personId], {
-      birthYear: yearOfJdn(birth.min),
-      deathYear: yearOfJdn(death.max),
+      birthYear: yearOfDay(birth.min),
+      deathYear: yearOfDay(death.max),
     });
     return;
   }
@@ -157,7 +157,7 @@ const checkProbablyDead = (
   if (minimumDays > limit * DAYS_PER_YEAR) {
     report(context, "probably_dead_no_death", [personId], {
       age: Math.max(limit, yearsBetween(birth.max, context.limits.todayJdn)),
-      birthYear: yearOfJdn(birth.max),
+      birthYear: yearOfDay(birth.max),
       limit,
     });
   }

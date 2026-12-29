@@ -720,7 +720,7 @@ const UnionLine = ({
     const since = lasts ? "family.togetherSince" : "family.togetherFrom";
     parts.push({
       content: isExactEvent(together)
-        ? t(since, { year: yearOfEvent(together) })
+        ? t(since, { year: labels.year(yearOfEvent(together)) })
         : dated(together),
       key: "together",
     });

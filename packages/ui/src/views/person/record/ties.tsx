@@ -373,7 +373,7 @@ export const PersonTies = ({ personId, edits }: PersonTiesProps) => {
     const group = titleOf(entry.group);
     const year = entry.event ? yearOfEvent(entry.event) : null;
     return several && year !== null
-      ? t("ties.addToYear", { group, year })
+      ? t("ties.addToYear", { group, year: labels.year(year) })
       : t("ties.addTo", { group });
   };
   return (

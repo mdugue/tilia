@@ -96,7 +96,7 @@ export const french: SanityTexts = {
       title: "Baptême avant la naissance",
     }),
     birth_after_death: (a) => ({
-      detail: `${name(a, 0)}\u00A0: la naissance est enregistrée en ${a.num("birthYear")}, mais le décès dès ${a.num("deathYear")}.`,
+      detail: `${name(a, 0)}\u00A0: la naissance est enregistrée en ${a.year("birthYear")}, mais le décès dès ${a.year("deathYear")}.`,
       title: "Naissance après le décès",
     }),
     burial_before_death: (a) => ({
@@ -104,15 +104,15 @@ export const french: SanityTexts = {
       title: "Inhumation avant le décès",
     }),
     child_after_father_death: (a) => ({
-      detail: `${name(a, 0)}\u00A0: naissance en ${a.num("childYear")}, plus de dix mois après le décès du père, ${name(a, 1)} (${a.num("deathYear")}).`,
+      detail: `${name(a, 0)}\u00A0: naissance en ${a.year("childYear")}, plus de dix mois après le décès du père, ${name(a, 1)} (${a.year("deathYear")}).`,
       title: "Naissance longtemps après le décès du père",
     }),
     child_after_mother_death: (a) => ({
-      detail: `${name(a, 0)}\u00A0: naissance en ${a.num("childYear")}, alors que le décès de la mère, ${name(a, 1)}, est enregistré dès ${a.num("deathYear")}.`,
+      detail: `${name(a, 0)}\u00A0: naissance en ${a.year("childYear")}, alors que le décès de la mère, ${name(a, 1)}, est enregistré dès ${a.year("deathYear")}.`,
       title: "Naissance après le décès de la mère",
     }),
     child_before_parent_birth: (a) => ({
-      detail: `${name(a, 0)} (naissance en ${a.num("childYear")}) a vu le jour avant son parent, ${name(a, 1)} (naissance en ${a.num("parentYear")}).`,
+      detail: `${name(a, 0)} (naissance en ${a.year("childYear")}) a vu le jour avant son parent, ${name(a, 1)} (naissance en ${a.year("parentYear")}).`,
       title: "Enfant plus âgé que son parent",
     }),
     cycle_in_ancestry: (a) => ({
@@ -120,7 +120,7 @@ export const french: SanityTexts = {
       title: "Ascendance en boucle",
     }),
     duplicate_candidate: (a) => ({
-      detail: `${name(a, 0)} (${born(a.text("birthYears"))}) et ${name(a, 1)} (${born(a.text("otherBirthYears"))}) pourraient être une seule et même personne.`,
+      detail: `${name(a, 0)} (${born(a.years("birth"))}) et ${name(a, 1)} (${born(a.years("otherBirth"))}) pourraient être une seule et même personne.`,
       title: "Doublon possible",
     }),
     duplicate_family: (a) => ({
@@ -128,11 +128,11 @@ export const french: SanityTexts = {
       title: "Famille en double",
     }),
     event_after_death: (a) => ({
-      detail: `${name(a, 0)}\u00A0: l’événement «\u00A0${a.event}\u00A0» (${a.num("eventYear")}) est postérieur au décès (${a.num("deathYear")}).`,
+      detail: `${name(a, 0)}\u00A0: l’événement «\u00A0${a.event}\u00A0» (${a.year("eventYear")}) est postérieur au décès (${a.year("deathYear")}).`,
       title: `${a.event} après le décès`,
     }),
     event_before_birth: (a) => ({
-      detail: `${name(a, 0)}\u00A0: l’événement «\u00A0${a.event}\u00A0» (${a.num("eventYear")}) est antérieur à la naissance (${a.num("birthYear")}).`,
+      detail: `${name(a, 0)}\u00A0: l’événement «\u00A0${a.event}\u00A0» (${a.year("eventYear")}) est antérieur à la naissance (${a.year("birthYear")}).`,
       title: `${a.event} avant la naissance`,
     }),
     event_no_source: (a) => ({
@@ -144,11 +144,11 @@ export const french: SanityTexts = {
       title: `Père à ${years(a.num("age"))}`,
     }),
     marriage_after_death: (a) => ({
-      detail: `${name(a, 0)}\u00A0: le mariage (${a.num("marriageYear")}) est postérieur au décès (${a.num("deathYear")}).`,
+      detail: `${name(a, 0)}\u00A0: le mariage (${a.year("marriageYear")}) est postérieur au décès (${a.year("deathYear")}).`,
       title: "Mariage après le décès",
     }),
     marriage_before_birth: (a) => ({
-      detail: `${name(a, 0)}\u00A0: le mariage (${a.num("marriageYear")}) est antérieur à la naissance (${a.num("birthYear")}).`,
+      detail: `${name(a, 0)}\u00A0: le mariage (${a.year("marriageYear")}) est antérieur à la naissance (${a.year("birthYear")}).`,
       title: "Mariage avant la naissance",
     }),
     marriage_too_young: (a) => ({
@@ -182,7 +182,7 @@ export const french: SanityTexts = {
       title: `Écart d’âge de ${years(a.num("years"))}`,
     }),
     probably_dead_no_death: (a) => ({
-      detail: `${name(a, 0)}\u00A0: naissance en ${a.num("birthYear")}, soit au moins ${years(a.num("age"))} aujourd’hui. Aucun décès n’est enregistré.`,
+      detail: `${name(a, 0)}\u00A0: naissance en ${a.year("birthYear")}, soit au moins ${years(a.num("age"))} aujourd’hui. Aucun décès n’est enregistré.`,
       title: "Décès probable",
     }),
     sibling_too_close: (a) => ({

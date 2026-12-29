@@ -1,7 +1,12 @@
 import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import { formatDate, parseDate, toCanonical } from "@urahn/core";
-import type { HistoricalDate } from "@urahn/core";
+import {
+  dayWithoutYear,
+  formatDate,
+  parseDate,
+  toCanonical,
+} from "@urahn/core";
+import type { HistoricalDate, Locale } from "@urahn/core";
 import { useState } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
@@ -17,6 +22,22 @@ interface DateFieldProps {
   variant?: "field" | "inline";
   className?: string;
 }
+
+/** A leap year, so that 29 February can be named too. */
+const ANY_YEAR = 2000;
+
+/** "12. Mai" for the "12.5." somebody typed; `null` where it names no day. */
+const dayOf = (text: string, locale: Locale): string | null => {
+  const found = dayWithoutYear(text, { locale });
+  return (
+    found &&
+    new Intl.DateTimeFormat(locale, {
+      day: "numeric",
+      month: "long",
+      timeZone: "UTC",
+    }).format(Date.UTC(ANY_YEAR, found.month - 1, found.day))
+  );
+};
 
 /**
  * Free-text historical date input. Accepts German, English and GEDCOM
@@ -48,7 +69,8 @@ export const DateField = ({
   const parsed = parseDate(text, { locale });
   let hint = t("date.hint");
   if (parsed?.kind === "text") {
-    hint = t("date.invalid");
+    const day = dayOf(text, locale);
+    hint = day ? t("date.withoutYear", { value: day }) : t("date.invalid");
   } else if (parsed) {
     hint = t("date.understood", { value: formatDate(parsed, locale) });
   }

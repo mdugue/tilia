@@ -1,4 +1,5 @@
 import { Toggle } from "@ui-sdk/react/toggle";
+import { formatYear } from "@urahn/core";
 import { CalendarRangeIcon, SearchIcon, XIcon } from "lucide-react";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
@@ -8,7 +9,7 @@ import { create } from "zustand";
 import { SearchField } from "../../components/data-table/toolbar";
 import { FilterBar } from "../../components/filters/filter-bar";
 import { IconButton } from "../../components/icon-button";
-import { useTranslation } from "../../i18n";
+import { useLocale, useTranslation } from "../../i18n";
 import { focusSearch } from "../../keys/targets";
 import { useIsMobile } from "../../lib/use-media-query";
 import { isByFamilies, lensOf, useRoute } from "../../state/router";
@@ -50,11 +51,12 @@ export const NarrowChip = ({
 /** The year that is looked at, beside the filters it narrows with. */
 const YearChip = () => {
   const { t } = useTranslation("graph");
+  const locale = useLocale();
   const { year } = useFamilyFilter();
   if (year === null) {
     return null;
   }
-  const label = t("years.livedIn", { year: String(year) });
+  const label = t("years.livedIn", { year: formatYear(year, locale) });
   return (
     <NarrowChip
       label={t("registers:filters.remove", { label })}
