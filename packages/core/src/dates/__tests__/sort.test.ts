@@ -165,6 +165,12 @@ const exact = (years: number): ReturnType<typeof ageBetween> => ({
 });
 
 describe("ageBetween", () => {
+  test("a leap year does not cost a life between two years a year", () => {
+    expect(age("1911", "2000")?.years).toBe(89);
+    expect(age("1912", "2001")?.years).toBe(89);
+    expect(age("1912", "2000")?.years).toBe(88);
+  });
+
   test("birthday arithmetic for exact dates", () => {
     expect(age("12 MAR 1743", "11 MAR 1810")).toEqual(exact(66));
     expect(age("12 MAR 1743", "12 MAR 1810")).toEqual(exact(67));

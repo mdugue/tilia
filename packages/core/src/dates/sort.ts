@@ -214,9 +214,15 @@ export const ageBetween = (
   }
   const maxYears = completedYears(start.min, end.max);
   const minYears = end.min > start.max ? completedYears(start.max, end.min) : 0;
-  const estimate = completedYears(midpoint(start), midpoint(end));
+  const approximate = !(isExactDay(from, start) && isExactDay(to, end));
+  // The middle of a leap year falls a day earlier: "1911" to "2000" is as
+  // long as "1912" to "2001".
+  const estimate = completedYears(
+    midpoint(start),
+    midpoint(end) + (approximate ? 1 : 0)
+  );
   return {
-    approximate: !(isExactDay(from, start) && isExactDay(to, end)),
+    approximate,
     maxYears,
     minYears,
     years: Math.min(Math.max(estimate, minYears), maxYears),
