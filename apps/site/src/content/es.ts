@@ -311,9 +311,7 @@ export const es: SiteText = {
         requirement: "Para Mac con Apple silicon y con procesadores Intel",
         steps: [
           "Abre el archivo descargado y arrastra Urahn a la carpeta Aplicaciones.",
-          "Inicia Urahn. macOS dice que no ha podido verificar la app. Cierra el mensaje.",
-          "Abre Ajustes del Sistema, ve a «Privacidad y seguridad» y, más abajo, haz clic en «Abrir igualmente» junto a Urahn.",
-          "Hasta macOS 14 hay un camino más corto: haz clic derecho en Urahn y elige «Abrir».",
+          "Inicia Urahn. La primera vez, macOS pregunta si quieres abrir una app descargada de internet. Haz clic en «Abrir».",
         ],
         stepsTitle: "Iniciar Urahn por primera vez",
       },
@@ -331,9 +329,9 @@ export const es: SiteText = {
     },
     intro:
       "Urahn está en beta. Puedes trabajar con él, pero todavía cambian cosas. Por eso, guarda de vez en cuando tu árbol como archivo.",
+    signed:
+      "La app para Mac está firmada con Apple, y Apple la ha revisado automáticamente en busca de software malicioso. En Microsoft Store, Microsoft ha revisado y firmado Urahn.",
     title: "Descargar Urahn",
-    unsigned:
-      "La beta para Mac aún no está firmada con Apple, así que macOS pregunta antes del primer inicio. Los pasos aparecen debajo de la descarga. En Microsoft Store, Microsoft ha revisado y firmado Urahn.",
   },
   explainers: {
     ahnentafel: {
@@ -900,11 +898,12 @@ export const es: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Por eso macOS pregunta en el primer inicio. Los pasos están en la página de inicio, debajo de la descarga. En Windows solo avisa el instalador de fuera de la Store; Urahn desde Microsoft Store está firmado por Microsoft.",
+                text: "Haz clic en «Más información» y luego en «Ejecutar de todas formas», o instala Urahn desde Microsoft Store. Allí está firmado por Microsoft y el mensaje no aparece. La app para Mac está firmada con Apple.",
               },
             ],
-            short: "La beta para Mac aún no está firmada con Apple.",
-            title: "¿Por qué avisa macOS durante la instalación?",
+            short:
+              "El instalador de fuera de la Store no está firmado, así que Windows pregunta antes de instalar.",
+            title: "¿Por qué avisa Windows con el instalador?",
           },
           {
             parts: [

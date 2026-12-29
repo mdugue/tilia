@@ -311,9 +311,7 @@ export const pt: SiteText = {
         requirement: "Para Macs com Apple silicon e com processadores Intel",
         steps: [
           "Abra o arquivo baixado e arraste o Urahn para a pasta Aplicativos.",
-          "Inicie o Urahn. O macOS diz que não conseguiu verificar o app. Feche a mensagem com “OK”.",
-          "Abra os Ajustes do Sistema, vá em “Privacidade e Segurança” e clique em “Abrir Mesmo Assim” ao lado do Urahn, mais abaixo.",
-          "Até o macOS 14 há um caminho mais curto: clique com o botão direito no Urahn e escolha “Abrir”.",
+          "Inicie o Urahn. Na primeira vez, o macOS pergunta se você quer abrir um app baixado da internet. Clique em “Abrir”.",
         ],
         stepsTitle: "Iniciar o Urahn pela primeira vez",
       },
@@ -331,9 +329,9 @@ export const pt: SiteText = {
     },
     intro:
       "O Urahn está em beta. Você já pode trabalhar com ele, mas as coisas ainda mudam. Por isso, salve a sua árvore como arquivo de vez em quando.",
+    signed:
+      "O app para Mac é assinado junto à Apple, e a Apple o verificou automaticamente contra malware. Na Microsoft Store, a Microsoft verificou e assinou o Urahn.",
     title: "Baixar o Urahn",
-    unsigned:
-      "O beta para Mac ainda não é assinado junto à Apple, por isso o macOS pergunta antes da primeira inicialização. Os passos estão embaixo do download. Na Microsoft Store, a Microsoft verificou e assinou o Urahn.",
   },
   explainers: {
     ahnentafel: {
@@ -898,11 +896,12 @@ export const pt: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Por isso o macOS pergunta na primeira inicialização. Os passos estão na página inicial, embaixo do download. No Windows, só o instalador de fora da Store dá aviso; o Urahn da Microsoft Store é assinado pela Microsoft.",
+                text: "Clique em “Mais informações” e depois em “Executar assim mesmo”, ou instale o Urahn pela Microsoft Store. Lá ele é assinado pela Microsoft e a mensagem não aparece. O app para Mac é assinado junto à Apple.",
               },
             ],
-            short: "O beta para Mac ainda não é assinado junto à Apple.",
-            title: "Por que o macOS dá um aviso na instalação?",
+            short:
+              "O instalador de fora da Store não é assinado, por isso o Windows pergunta antes da instalação.",
+            title: "Por que o Windows dá um aviso sobre o instalador?",
           },
           {
             parts: [
