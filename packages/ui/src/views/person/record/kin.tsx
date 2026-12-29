@@ -34,6 +34,7 @@ import { useTranslation } from "../../../i18n";
 import { isExactEvent, yearOfEvent } from "../../../lib/event-year";
 import { useLabels } from "../../../lib/labels";
 import { listOf } from "../../../lib/lists";
+import { contextOf, sexOf } from "../../../lib/roles";
 import { change } from "../../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../../state/app";
 import { formatRoute, recordRoute } from "../../../state/router";
@@ -243,9 +244,23 @@ const ROW_PANEL = "col-span-3 col-start-1 @2xl:col-start-2";
 const KIN_ROW_END =
   "grid min-w-0 grid-cols-[minmax(0,1fr)_auto_var(--row-end)] items-center @2xl:grid-cols-[minmax(0,1fr)_var(--row-evidence)_var(--row-end)] [&>:first-child]:pe-(--row-gap)";
 
+/*
+ * A union's children stand one step in, under the partner's name: with
+ * the label where it is a line of its own, else beside it, so the labels
+ * keep one column. A hairline from the partner's portrait runs down beside
+ * them, drawn piece by piece by what it passes: the line under the
+ * partner's name (`UNION_LEAD`), then each group.
+ */
+const HAIRLINE = "before:bg-border relative before:absolute before:w-px";
+const NESTED = `${HAIRLINE} ps-8 before:-top-1 before:bottom-0 before:left-3 @2xl:ps-0 @2xl:before:left-[8.75rem]`;
+const NESTED_PERSONS = "@2xl:ps-8";
+const UNION_LEAD = `${HAIRLINE} before:top-1 before:-bottom-2 before:-left-5`;
+
 interface KinGroupProps extends Termed {
   /** How these persons are related: "Eltern", "Kinder". */
   title: string;
+  /** These persons come from the ones in the row above: a union's children. */
+  nested?: boolean;
   /** The count of the group's citations (`useClaimEvidence`). */
   evidence?: ReactNode;
   /** The one button that ends the group's row while editing. */
@@ -260,6 +275,7 @@ interface KinGroupProps extends Termed {
 /** One kind of relatives: its name in front, the persons beside it. */
 export const KinGroup = ({
   title,
+  nested = false,
   term,
   evidence,
   action,
@@ -270,7 +286,7 @@ export const KinGroup = ({
   const id = useId();
   const ends = Boolean(evidence) || Boolean(action);
   return (
-    <section aria-labelledby={id} className={ROW}>
+    <section aria-labelledby={id} className={`${ROW} ${nested ? NESTED : ""}`}>
       <div className={ROW_LABEL}>
         <div className="flex items-center">
           <h3
@@ -282,7 +298,9 @@ export const KinGroup = ({
           <TermHint term={term} />
         </div>
       </div>
-      <div className={ends ? ROW_PERSONS_SHORT : ROW_PERSONS}>
+      <div
+        className={`${ends ? ROW_PERSONS_SHORT : ROW_PERSONS} ${nested ? NESTED_PERSONS : ""}`}
+      >
         {children}
         {foot}
       </div>
@@ -681,7 +699,14 @@ const StepRelatives = ({
  * that is not exact, or without a date, is named as the event it is instead
  * of pressed into "since".
  */
-const UnionLine = ({ union }: { union: Union }) => {
+const UnionLine = ({
+  union,
+  leads,
+}: {
+  union: Union;
+  /** Whether children stand below, so the hairline to them passes here. */
+  leads: boolean;
+}) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
   const snapshot = useSnapshot();
@@ -729,7 +754,7 @@ const UnionLine = ({ union }: { union: Union }) => {
     parts.push({ content: dated(ending), key: "ending" });
   }
   return parts.length === 0 ? null : (
-    <p className="m-0 -mt-1 text-pretty">
+    <p className={`m-0 -mt-1 text-pretty ${leads ? UNION_LEAD : ""}`}>
       {parts.map((part, index) => (
         <Fragment key={part.key}>
           {index > 0 ? " · " : null}
@@ -737,6 +762,28 @@ const UnionLine = ({ union }: { union: Union }) => {
         </Fragment>
       ))}
     </p>
+  );
+};
+
+interface UnionBlockProps {
+  familyId: string;
+  children: ReactNode;
+}
+
+/** A union with all who belong to it, and the way to its family last. */
+const UnionBlock = ({ familyId, children }: UnionBlockProps) => {
+  const editing = useEditing();
+  return (
+    <Morph at={kinMorph(familyId)} part="surface">
+      <div className={BLOCK}>
+        {children}
+        {editing ? null : (
+          <div className="@2xl:ps-32">
+            <FamilyLink familyId={familyId} />
+          </div>
+        )}
+      </div>
+    </Morph>
   );
 };
 
@@ -797,7 +844,6 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
     ? labels.person(union.partnerId, "short")
     : t("family.unknownPartner");
   const { marriage } = union;
-  const sex = snapshot.persons.get(union.partnerId ?? "")?.sex;
   // Children get a row of their own when there are any, or one can be added.
   const showChildren = kids.length > 0 || (editing && !left);
   const linkRow = (child: FamilyChild, below: ReactNode, detail?: string) => {
@@ -880,7 +926,7 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
       )}
     </div>
   );
-  const foot = editing ? adds : <FamilyLink familyId={union.familyId} />;
+  const hasNested = showChildren || stepRows.length > 0 || raised.length > 0;
   const evidence = useClaimEvidence(
     left ? null : { id: union.familyId, kind: "family" },
     t("evidence.claim.union", { name: partner })
@@ -899,73 +945,76 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
       />
     ) : null;
   return (
-    <Morph at={kinMorph(union.familyId)} part="surface">
-      <div className={BLOCK}>
+    <UnionBlock familyId={union.familyId}>
+      <KinGroup
+        action={action}
+        evidence={evidence.mark}
+        panel={evidence.panel}
+        title={t("graph:circle.kin.partner", {
+          context: contextOf(sexOf(snapshot, union.partnerId ?? "")),
+        })}
+      >
+        <KinList stacked>
+          {union.partnerId ? (
+            <KinRow
+              below={<UnionLine leads={hasNested} union={union} />}
+              morphSlot={`partner:${union.familyId}`}
+              personId={union.partnerId}
+              removed={left}
+            />
+          ) : (
+            <li className="text-muted-foreground ps-8">
+              <span className="record-label">{partner}</span>
+              <div className="text-xs">
+                <UnionLine leads={false} union={union} />
+              </div>
+            </li>
+          )}
+        </KinList>
+      </KinGroup>
+      {showChildren ? (
         <KinGroup
-          action={action}
-          evidence={evidence.mark}
-          foot={showChildren ? null : foot}
-          panel={evidence.panel}
-          title={t("graph:circle.kin.partner", {
-            context: sex === "F" ? "female" : undefined,
-          })}
+          foot={editing ? adds : null}
+          nested
+          title={t("family.children")}
         >
-          <KinList stacked>
-            {union.partnerId ? (
-              <KinRow
-                below={<UnionLine union={union} />}
-                morphSlot={`partner:${union.familyId}`}
-                personId={union.partnerId}
-                removed={left}
-              />
-            ) : (
-              <li className="text-muted-foreground">
-                <span className="record-label">{partner}</span>
-                <div className="text-xs">
-                  <UnionLine union={union} />
-                </div>
-              </li>
-            )}
+          <KinList stacked={editing || kids.length === 1}>
+            {kids.map(kidRow)}
           </KinList>
         </KinGroup>
-        {showChildren ? (
-          <KinGroup foot={foot} title={t("family.children")}>
-            <KinList stacked={editing}>{kids.map(kidRow)}</KinList>
-          </KinGroup>
-        ) : null}
-        {stepRows.length > 0 || raised.length > 0 ? (
-          <KinGroup title={t("family.stepChildren")}>
-            <KinList stacked>
-              {raised.map((child) =>
-                linkRow(child, <p className="m-0 -mt-1">{raisedWords}</p>)
-              )}
-              {stepRows.map(({ childId, tie }) => (
-                <KinRow
-                  below={
-                    <>
-                      {tie.link ? null : (
-                        <ByMarriage childId={childId} marriage={marriage} />
-                      )}
-                      {left ? null : (
-                        <RaisedWith
-                          childId={childId}
-                          draft={draft}
-                          patch={patch}
-                          tie={tie}
-                        />
-                      )}
-                    </>
-                  }
-                  key={childId}
-                  morphSlot={`step-children:${union.familyId}`}
-                  personId={childId}
-                />
-              ))}
-            </KinList>
-          </KinGroup>
-        ) : null}
-      </div>
-    </Morph>
+      ) : null}
+      {stepRows.length > 0 || raised.length > 0 ? (
+        <KinGroup nested title={t("family.stepChildren")}>
+          <KinList stacked>
+            {raised.map((child) =>
+              linkRow(child, <p className="m-0 -mt-1">{raisedWords}</p>)
+            )}
+            {stepRows.map(({ childId, tie }) => (
+              <KinRow
+                below={
+                  <>
+                    {tie.link ? null : (
+                      <ByMarriage childId={childId} marriage={marriage} />
+                    )}
+                    {left ? null : (
+                      <RaisedWith
+                        childId={childId}
+                        draft={draft}
+                        patch={patch}
+                        tie={tie}
+                      />
+                    )}
+                  </>
+                }
+                key={childId}
+                morphSlot={`step-children:${union.familyId}`}
+                personId={childId}
+              />
+            ))}
+          </KinList>
+        </KinGroup>
+      ) : null}
+    </UnionBlock>
   );
 };
 
