@@ -19,7 +19,7 @@ const DIRECTORY = [
   "-Landkreis Sächsische Schweiz",
   "Freital\tT15\t51002\t13649\t",
   "Hainsberg\tD0\t50987\t13640\tFreital",
-  "Neustadt\tT13\t51028\t14217\t",
+  "Neustadt in Sachsen\tT13\t51028\t14217\t",
   "+Bayern\tBavaria\tBaviera\tBavière\tBaviera",
   "-Landkreis Passau",
   "München\tV0\t48667\t13460\tHutthurm",
@@ -180,6 +180,24 @@ describe("what the directory knows of a place", () => {
     });
     expect(namesToAsk(snapshot)).toEqual([]);
   });
+});
+
+test("a short name finds the places that add something to it", () => {
+  const found = findNamed(
+    [
+      "*DE",
+      "Neustadt (Hessen)\tT13\t50848\t9118\t",
+      "Neustadt an der Aisch\tT13\t49579\t10607\t",
+      "Lauterbach/Schwarzwald\tO11\t48230\t8343\t",
+      "Alte Neustadt\tD0\t52140\t11640\t",
+    ].join("\n"),
+    new Set(["neustadt", "lauterbach"])
+  );
+  expect(found.get("neustadt")?.map(({ name }) => name)).toEqual([
+    "Neustadt (Hessen)",
+    "Neustadt an der Aisch",
+  ]);
+  expect(found.get("lauterbach")).toHaveLength(1);
 });
 
 describe("completing places", () => {

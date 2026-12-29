@@ -73,6 +73,20 @@ const placeOf = (
   };
 };
 
+/**
+ * What a name adds to tell the place from others: "Neustadt in Sachsen",
+ * "Neustadt an der Aisch", "Neustadt (Hessen)", "Lauterbach/Schwarzwald".
+ */
+const ADDITION =
+  /(?<=\S)(?: (?:am|an|auf|bei|im|in|nad|ob|pod|unter|vor)(?: de[mnr])? |\s?[(/]).*$/u;
+
+/** The names, and what is left of each without such an addition. */
+const withShortNames = (called: readonly string[]): string[] =>
+  called.flatMap((name) => {
+    const short = name.replace(ADDITION, "");
+    return short === name ? [name] : [name, short];
+  });
+
 /** Where the names in the cells of a place go on after its own. */
 const FIRST_OTHER = 5;
 
@@ -109,9 +123,8 @@ export const findNamed = (text: string, names: ReadonlySet<string>): Found => {
       const { name, position } = placeOf(cells, at);
       towns.set(`${at.country}:${name}`, position ?? undefined);
     }
-    add([cells[0] ?? "", ...cells.slice(FIRST_OTHER)], () =>
-      placeOf(cells, at)
-    );
+    const called = [cells[0] ?? "", ...cells.slice(FIRST_OTHER)];
+    add(withShortNames(called), () => placeOf(cells, at));
   };
   const readState = (line: string): void => {
     at.state = line === STATE ? NO_NAMES : line.slice(1).split("\t");
