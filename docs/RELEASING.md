@@ -56,21 +56,60 @@ How the stories are written: as for the site (`writing-site-texts` skill), "wir"
 
 ## Signing
 
-The beta is not signed with a certificate.
+**Windows**: the installer is unsigned and SmartScreen warns once. The Store signs its own package.
 
-- **macOS**: the app carries an ad-hoc signature (`signingIdentity: "-"` in `tauri.macos.conf.json`), which Apple silicon requires to run a program at all. Gatekeeper still stops the first start; the site explains the way through System Settings.
-- **Windows**: the installer is unsigned and SmartScreen warns once.
+**macOS**: the release workflow signs the app with a Developer ID, has Apple notarize it and attaches Apple's ticket, as soon as these five Actions secrets are in `mdugue/tilia` (D-163). Without any of them the app keeps the ad-hoc signature (`signingIdentity: "-"` in `tauri.macos.conf.json`), which Apple silicon requires to run a program at all, and Gatekeeper stops the first start. With only some of them the build fails and names the missing ones.
 
-With an Apple Developer ID the workflow gets the secrets `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` and, for notarization, `APPLE_API_ISSUER`, `APPLE_API_KEY` and `APPLE_API_KEY_PATH`; Tauri picks them up from the environment of the build step. The install notes on the site (`apps/site/src/content/*.ts`) are then shortened.
+| Secret | What it is |
+| --- | --- |
+| `APPLE_CERTIFICATE` | the certificate "Developer ID Application" with its private key, a `.p12` file as base64 |
+| `APPLE_CERTIFICATE_PASSWORD` | the password given when the `.p12` was exported |
+| `APPLE_API_ISSUER` | the issuer ID of the App Store Connect API |
+| `APPLE_API_KEY` | the key ID of the API key |
+| `APPLE_API_KEY_P8` | the content of the key file `AuthKey_<key ID>.p8` |
+
+After the build the workflow checks the signature and the ticket in the disk image and in the update package; if one is missing, the release stays a draft.
+
+### Setting it up
+
+It takes a paid membership in the Apple Developer Program, and the certificate can only be made by the Account Holder.
+
+1. **Request.** On the Mac: Keychain Access, menu Keychain Access > Certificate Assistant > "Request a Certificate From a Certificate Authority…", with the address of the Apple Account, "Saved to disk". This also creates the private key in the login keychain.
+2. **Certificate.** On [developer.apple.com/account/resources/certificates](https://developer.apple.com/account/resources/certificates/list): "+", "Developer ID Application" (not "Apple Distribution", which is for the App Store), upload the request, download the `.cer` and open it with a double-click.
+3. **Export.** In Keychain Access under "My Certificates": right-click "Developer ID Application: …", Export, format `.p12`, with a new password. Keep the file and the password in the password manager.
+4. **API key.** In [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api), Users and Access > Integrations > App Store Connect API: ask for access once, then create a **team key** with the role "Developer" (an individual key cannot notarize). The issuer ID stands above the list, the key ID in it. The `.p8` can be downloaded only once.
+5. **Secrets.** In the folder with the two files; the commands without a value ask for it, so it does not end up in the shell history:
+
+   ```sh
+   base64 -i certificate.p12 | gh secret set APPLE_CERTIFICATE -R mdugue/tilia
+   gh secret set APPLE_CERTIFICATE_PASSWORD -R mdugue/tilia
+   gh secret set APPLE_API_ISSUER -R mdugue/tilia
+   gh secret set APPLE_API_KEY -R mdugue/tilia
+   gh secret set APPLE_API_KEY_P8 -R mdugue/tilia < AuthKey_XXXXXXXXXX.p8
+   ```
+
+6. **Try it** with "Run workflow" and no tag, not with a release: the workflow waits for Apple, and the first submission of a new account can take much longer than the usual minutes. Download the disk image of that run in a browser and open the app: macOS should only ask whether to open something from the internet.
+
+The certificate belongs to the account and not to the app: no App ID has to be registered at Apple for it, and it does not depend on `identifier` in `tauri.conf.json`.
+
+### Renewing the certificate
+
+The certificate runs out on 28 January 2028 (membership: every December). Make a new one before that, steps 1 to 3 and the first two secrets again. Versions already released go on starting, because their signatures carry a time stamp; only new builds need the new certificate.
 
 ## Updates
 
 An installed app looks for a newer version a few seconds after it started and when "Nach Updates suchen …" is chosen (app menu on the Mac, Help on Windows): `apps/desktop/src/native/update.ts`. It reads `latest.json` from the newest release, and if the version there is higher than its own, it asks; agreed to, it loads the package, checks its signature, asks about unsaved changes, replaces itself and starts anew. On the Mac the package is the packed app bundle, on Windows the installer, which runs with a progress window only.
 
-- **The key.** The signature is the Tauri updater's own (minisign) and has nothing to do with a certificate from Apple or Microsoft, so the unsigned beta can update itself. The public key is `plugins.updater.pubkey` in `tauri.conf.json`; the private key exists only as the Actions secret and wherever it was created. Created with `bun run tauri signer generate -w ~/.tauri/urahn-updater.key` in `apps/desktop`. **Keep the private key.** An installed app accepts only updates signed with it; with a new key, everyone has to install by hand once more.
+- **The key.** The signature is the Tauri updater's own (minisign) and has nothing to do with a certificate from Apple or Microsoft: the unsigned app can update itself, and to a signed one as well. The public key is `plugins.updater.pubkey` in `tauri.conf.json`; the private key exists only as the Actions secret and wherever it was created. Created with `bun run tauri signer generate -w ~/.tauri/urahn-updater.key` in `apps/desktop`. **Keep the private key.** An installed app accepts only updates signed with it; with a new key, everyone has to install by hand once more.
 - **Where it is switched on.** `tauri.release.conf.json` asks the build for update packages and signatures (`createUpdaterArtifacts`); only the workflow passes it, so a local `tauri build` needs no key. `bun run dev:desktop` never looks for updates.
 - **`latest.json`** is written by tauri-action as each build finishes: the version, the changelog of that version as its notes, and per system the address of the package in that release and its signature. The universal Mac build is listed for both kinds of Mac. The last job publishes only when all three systems are in it.
 - **Trying it** takes two releases: install one, publish a higher one, start the first again. v0.1.0 has no updater and is replaced by hand.
+
+### The identifier
+
+`identifier` in `tauri.conf.json` is `app.urahn`; up to 0.6.0 it was `fyi.manuel.urahn` (D-176). The updater never compares it, so an installed app updates itself across the change. The projects are not touched either; they are folders in `Documents/Urahn` or wherever they were put. What the system files under the identifier is fetched at the first start (`apps/desktop/src-tauri/src/takeover.rs`): `projects.json` with the projects outside `Documents/Urahn`, the position of the window, and the storage of the web view (language, look, filters, the last project, the choice to send no error reports). The old files stay where they are.
+
+What cannot be fetched is the access to folders granted by macOS, so it asks once more. Do not change the identifier again: a store ties a published app to it.
 
 ## Microsoft Store
 
@@ -84,5 +123,6 @@ The Windows build also yields an MSIX package for the Microsoft Store (D-80): th
 
 ## Not there yet
 
-- Updates were not yet run on a real Mac or Windows machine. Open there: whether Gatekeeper or SmartScreen object to the replaced, unsigned app, and whether macOS asks again for permissions the app was given, since an ad-hoc signature differs from build to build.
+- Updates were not yet run on a real Mac or Windows machine. Open there: whether Gatekeeper or SmartScreen object to the replaced, unsigned app.
+- The step from an unsigned Mac app to a signed one was read in the updater's code, not tried: it checks only its own signature and puts the new bundle in the old one's place. macOS asks once more for access to folders, because it ties a permission to the identifier and the signature; from then on the signature stays the same from version to version.
 - No release notes in the app, no choice to skip a version, no automatic installing in the background.

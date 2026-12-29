@@ -250,7 +250,7 @@ const body = (text: SiteText, locale: SiteLocale, news: News): Markup => html`
         guide(system, text.download.guides[system])
       )}
     </div>
-    <p class="muted download-note">${text.download.unsigned}</p>
+    <p class="muted download-note">${text.download.signed}</p>
     <p class="download-note">
       <a href="${RELEASES_URL}">${text.download.allReleases}</a>
     </p>
