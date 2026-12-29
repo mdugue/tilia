@@ -3,7 +3,7 @@ import { isTreatedAsLiving } from "../../snapshot/living";
 import type { Person, TreeSnapshot } from "../../snapshot/types";
 import { VOID_POINTER } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { inIdOrder, todayOf } from "./context.ts";
+import { inIdOrder, isHeldBack, todayOf } from "./context.ts";
 import type { GedcomExportOptions, XrefKind } from "./context.ts";
 
 const XREF = /^@[^@#\s][^@\s]*@$/u;
@@ -154,16 +154,22 @@ export const allocateXrefs = (
     table,
     inIdOrder(snapshot.families.values()),
     (family) =>
-      Boolean(options.excludeLiving) &&
-      isExcludedFamily(snapshot, family.id, written)
+      isHeldBack(options, family) ||
+      (Boolean(options.excludeLiving) &&
+        isExcludedFamily(snapshot, family.id, written))
+  );
+  const media = withoutExcluded(
+    table,
+    // Derivatives (playback copies) are not exported.
+    inIdOrder(originalMedia(snapshot.media.values())),
+    (item) => isHeldBack(options, item)
   );
   const groups: [XrefKind, readonly XrefRow[]][] = [
     ["person", persons],
     ["family", families],
     ["source", inIdOrder(snapshot.sources.values())],
     ["repository", inIdOrder(snapshot.repositories.values())],
-    // Derivatives (playback copies) are not exported.
-    ["media", inIdOrder(originalMedia(snapshot.media.values()))],
+    ["media", media],
     ["place", inIdOrder(snapshot.places.values())],
   ];
   const pending = groups.map(([kind, rows]): [XrefKind, XrefRow[]] => [

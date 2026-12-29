@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { createTree, inYear } from "../../kinship/__tests__/fixture";
+import { createTree, inYear, jdn } from "../../kinship/__tests__/fixture";
 import type { ParentRelation } from "../../schema";
 import { META_KEYS } from "../../store/meta-keys";
 import { livingStatusOf } from "../living";
@@ -12,6 +12,7 @@ import {
   isTakenIn,
   personToShow,
 } from "../selectors";
+import type { TreeSnapshot } from "../types";
 
 const childOf = (
   partners: string[],
@@ -100,4 +101,32 @@ test("somebody recorded as not dead did not die", () => {
     .build();
   expect(deathOf(dead, "anna")?.id).toBe("real");
   expect(livingStatusOf(dead, "anna")).toBe("deceased");
+});
+
+/** Anna with her daughter Berta. */
+const annaBorn = (date: string) =>
+  createTree()
+    .person("anna", "F")
+    .person("berta", "F")
+    .family("f", ["anna"])
+    .child("f", "berta")
+    .event({ date, personId: "anna", type: "birth" });
+
+test("a birth after a year says nothing of how late it was", () => {
+  const today = jdn(2026);
+  const statusOf = (snapshot: TreeSnapshot, id = "anna") =>
+    livingStatusOf(snapshot, id, today);
+
+  expect(statusOf(annaBorn("nach 1890").build())).toBe("unknown");
+  expect(statusOf(annaBorn("vor 1890").build())).toBe("presumed-deceased");
+  expect(statusOf(annaBorn("nach 1950").build())).toBe("presumed-living");
+  // Nor does it say anything of the children.
+  expect(statusOf(annaBorn("nach 1890").build(), "berta")).toBe("unknown");
+
+  const withChild = (year: number) =>
+    annaBorn("nach 1890")
+      .event({ date: inYear(year), personId: "berta", type: "birth" })
+      .build();
+  expect(statusOf(withChild(1925))).toBe("presumed-deceased");
+  expect(statusOf(withChild(1975))).toBe("presumed-living");
 });

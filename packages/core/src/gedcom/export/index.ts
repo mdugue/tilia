@@ -1,4 +1,3 @@
-import { originalMedia } from "../../media/playback";
 import type { MediaItem, TreeSnapshot } from "../../snapshot/types";
 import { legacyTags, modernTags } from "../shared/extensions.ts";
 import {
@@ -18,7 +17,7 @@ import type {
 import { sharedNoteRecords } from "./details.ts";
 import { familyRecord } from "./families.ts";
 import { headerRecord, submitterOf } from "./header.ts";
-import { withoutLeftOut, withoutUnreached } from "./left-out.ts";
+import { titlesNaming, withoutLeftOut, withoutUnreached } from "./left-out.ts";
 import { personRecord } from "./persons.ts";
 import { exportedPlaces, placeRecord } from "./places.ts";
 import { mediaRecord, repositoryRecord, sourceRecord } from "./records.ts";
@@ -34,6 +33,11 @@ export interface GedcomExport {
   /** The media items with a record in the file. */
   media: MediaItem[];
   warnings: string[];
+  /**
+   * In a file without the living: titles of pictures and sources that name
+   * somebody it leaves out. They are in the file, and the caller says so.
+   */
+  tellingTitles: string[];
 }
 
 /** Rows GEDCOM has no structure for, as one warning per kind. */
@@ -119,7 +123,7 @@ export const exportGedcom = (
       familyRecord(ctx, family)
     ),
   ];
-  const media = inIdOrder(originalMedia(snapshot.media.values()));
+  const media = included(ctx, "media", snapshot.media.values());
   const rows: GedcomNode[] = [
     ...people,
     ...inIdOrder(snapshot.sources.values()).map((source) =>
@@ -147,6 +151,7 @@ export const exportGedcom = (
         sharedNotes,
       })
     : all;
+  const tellingTitles = options.excludeLiving ? titlesNaming(ctx, body) : [];
   if (options.version === "7.0") {
     modernTags(body);
   }
@@ -165,6 +170,7 @@ export const exportGedcom = (
     bytes: encodeGedcom(text),
     media: media.filter((item) => written.has(ctx.xrefs.media.get(item.id))),
     records,
+    tellingTitles,
     text,
     warnings: ctx.warnings,
   };

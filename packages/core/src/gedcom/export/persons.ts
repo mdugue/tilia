@@ -36,6 +36,7 @@ import type { GedcomNode } from "../syntax/index.ts";
 import {
   hasExtension,
   inSortOrder,
+  isHeldBack,
   isModern,
   markWritten,
   piece,
@@ -216,6 +217,7 @@ const eventsOf = (ctx: ExportContext, personId: string): PersonEvent[] => {
     const isOwn =
       event &&
       event.familyId === null &&
+      !isHeldBack(ctx.options, event) &&
       firstPrincipal(ctx, event)?.id === principal.id;
     if (isOwn) {
       found.push({ event, principal });
@@ -354,7 +356,11 @@ export const personRecord = (
     );
   const events = eventsOf(ctx, id);
   const names = (ctx.snapshot.namesByPerson.get(id) ?? []).filter(
-    (name) => !isNameWithheld(ctx.snapshot, name, ctx.todayJdn)
+    (name) =>
+      !(
+        isNameWithheld(ctx.snapshot, name, ctx.todayJdn) ||
+        isHeldBack(ctx.options, name)
+      )
   );
   const partnerFamilies = (ctx.snapshot.familiesByPartner.get(id) ?? [])
     .toSorted((left, right) => left.localeCompare(right))

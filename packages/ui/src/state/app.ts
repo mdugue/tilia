@@ -1686,6 +1686,18 @@ const buildExport = async (
   };
 };
 
+/**
+ * The titles of pictures and sources that name somebody living, though a
+ * file without the living leaves the person out.
+ */
+export const titlesNamingTheLiving = (): string[] => {
+  const { snapshot } = useApp.getState();
+  return snapshot
+    ? exportGedcom(snapshot, { excludeLiving: true, version: "7.0" })
+        .tellingTitles
+    : [];
+};
+
 /** The open project as one project file (`.urahn`): data, media, history. */
 export const projectFileBytes = async (): Promise<Uint8Array> => {
   const { bytes } = await buildExport("urahn", {});

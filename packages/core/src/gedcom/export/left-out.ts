@@ -1,4 +1,5 @@
 import { pushTo } from "../../collections";
+import { normalizeName } from "../../phonetics";
 import type { TreeSnapshot } from "../../snapshot/types";
 import { EXTENSION_TABLES } from "../kept.ts";
 import type { GedcomNode } from "../syntax/index.ts";
@@ -125,4 +126,68 @@ export const withoutUnreached = (
   }
   const unreached = new Set([...waiting.values()].flat());
   return records.filter((record) => !unreached.has(record));
+};
+
+/** Given names by the last word of a surname they stand with. */
+type FullNames = Map<string, Set<string>>;
+
+/** Shorter words are initials, which name nobody. */
+const MIN_NAME_LENGTH = 2;
+
+const wordsOf = (text: string | null): string[] =>
+  normalizeName(text ?? "")
+    .split(" ")
+    .filter((word) => word.length >= MIN_NAME_LENGTH);
+
+/** Under every surname a person has had, all their given names. */
+const addFullNames = (
+  names: FullNames,
+  snapshot: TreeSnapshot,
+  personId: string
+): void => {
+  const all = snapshot.namesByPerson.get(personId) ?? [];
+  const given = all.flatMap((name) => wordsOf(name.given));
+  for (const { surname } of all) {
+    const last = wordsOf(surname).at(-1);
+    if (last !== undefined) {
+      const known = names.get(last) ?? new Set();
+      for (const word of given) {
+        known.add(word);
+      }
+      names.set(last, known);
+    }
+  }
+};
+
+/** Titles, and the names picture files had: "hochzeit-lena-wolf.jpg". */
+const TITLE_TAGS: ReadonlySet<string> = new Set(["TITL", "_ONAME"]);
+
+const titlesIn = (nodes: readonly GedcomNode[]): string[] =>
+  nodes.flatMap(({ children, tag, value }) => [
+    ...(value && TITLE_TAGS.has(tag) ? [value] : []),
+    ...titlesIn(children),
+  ]);
+
+/**
+ * The titles that name somebody left out by given name and surname. One that
+ * fits somebody who is in the file too is taken to mean them.
+ */
+export const titlesNaming = (
+  ctx: ExportContext,
+  records: readonly GedcomNode[]
+): string[] => {
+  const leftOut: FullNames = new Map();
+  const written: FullNames = new Map();
+  for (const id of ctx.snapshot.persons.keys()) {
+    const names = ctx.xrefs.person.has(id) ? written : leftOut;
+    addFullNames(names, ctx.snapshot, id);
+  }
+  return [...new Set(titlesIn(records))].filter((title) => {
+    const words = new Set(wordsOf(title));
+    return [...words].some((surname) =>
+      [...(leftOut.get(surname) ?? [])].some(
+        (given) => words.has(given) && !written.get(surname)?.has(given)
+      )
+    );
+  });
 };

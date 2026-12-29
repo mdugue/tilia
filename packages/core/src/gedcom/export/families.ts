@@ -13,6 +13,7 @@ import type { GedcomNode } from "../syntax/index.ts";
 import {
   hasExtension,
   inSortOrder,
+  isHeldBack,
   isModern,
   markWritten,
   present,
@@ -162,6 +163,7 @@ export const familyRecord = (
     return { ...node("FAM", undefined, children), xref };
   }
   const events = inSortOrder(ctx.snapshot.eventsByFamily.get(id));
+  // Also one that is held back: `_STAT` must not tell of it instead.
   const marriages = events.filter((event) => event.type === "marriage");
   const children = present([
     ...partnerNodes(ctx, family, taken),
@@ -170,7 +172,9 @@ export const familyRecord = (
     uidNode(family),
     ...eventNodes(
       ctx,
-      events.map((event) => ({ event })),
+      events
+        .filter((event) => !isHeldBack(ctx.options, event))
+        .map((event) => ({ event })),
       true
     ),
     ...attachmentNodes(ctx, "family", id),

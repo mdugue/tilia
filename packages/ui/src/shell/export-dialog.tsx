@@ -1,4 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
+import { Collapsible, CollapsiblePanel } from "@ui-sdk/react/collapsible";
 import {
   createDialogController,
   Dialog,
@@ -18,6 +19,7 @@ import {
   exportFileName,
   exportProject,
   projectName,
+  titlesNamingTheLiving,
   useApp,
 } from "../state/app";
 import type { ExportKind } from "../state/app";
@@ -58,6 +60,39 @@ const exportKindOf = ({ purpose, withMedia, legacy }: Choices): ExportKind => {
     return "gedcom-5.5.1";
   }
   return withMedia ? "gedzip" : "gedcom-7.0";
+};
+
+/** So many titles are named; more would only push the buttons away. */
+const NAMED_TITLES = 5;
+
+/** The titles that still name somebody left out, before the file is saved. */
+const TellingTitles = ({ titles }: { titles: readonly string[] }) => {
+  const { t } = useTranslation("transfer");
+  const more = titles.length - NAMED_TITLES;
+  return (
+    <Collapsible open={titles.length > 0}>
+      <CollapsiblePanel>
+        <div
+          className="bg-muted flex flex-col gap-1 rounded-lg p-3 text-sm"
+          role="alert"
+        >
+          <p className="m-0 text-pretty">
+            {t("export.telling", { count: titles.length })}
+          </p>
+          <ul className="m-0 list-disc ps-5">
+            {titles.slice(0, NAMED_TITLES).map((title) => (
+              <li className="break-words" key={title}>
+                {title}
+              </li>
+            ))}
+            {more > 0 ? (
+              <li>{t("export.tellingMore", { count: more })}</li>
+            ) : null}
+          </ul>
+        </div>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
 };
 
 const PurposeOption = ({
@@ -122,9 +157,24 @@ export const ExportDialog = () => {
   const { t } = useTranslation("transfer");
   const name = useApp(projectName);
   const [choices, setChoices] = useState(INITIAL);
+  const [telling, setTelling] = useState<readonly string[]>([]);
   const forUrahn = choices.purpose === "urahn";
   const set = (patch: Partial<Choices>) => {
     setChoices((current) => ({ ...current, ...patch }));
+    setTelling([]);
+  };
+  const save = async () => {
+    if (choices.excludeLiving && !forUrahn && telling.length === 0) {
+      const titles = titlesNamingTheLiving();
+      if (titles.length > 0) {
+        setTelling(titles);
+        return;
+      }
+    }
+    if (await saveExport(choices)) {
+      setTelling([]);
+      exportDialog.close();
+    }
   };
   return (
     <Dialog controller={exportDialog}>
@@ -192,20 +242,14 @@ export const ExportDialog = () => {
               value="urahn"
             />
           </RadioGroup>
+          <TellingTitles titles={telling} />
           <output className="text-muted-foreground truncate text-xs">
             {exportFileName(name, exportKindOf(choices))}
           </output>
           <div className="flex justify-end gap-2" data-slot="form-actions">
             <DialogClose>{t("common:actions.cancel")}</DialogClose>
-            <Button
-              data-variant="solid"
-              onClick={async () => {
-                if (await saveExport(choices)) {
-                  exportDialog.close();
-                }
-              }}
-            >
-              {t("export.action")}
+            <Button data-variant="solid" onClick={save}>
+              {t(telling.length > 0 ? "export.anyway" : "export.action")}
             </Button>
           </div>
         </div>

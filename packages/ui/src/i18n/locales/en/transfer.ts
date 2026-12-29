@@ -21,6 +21,7 @@ export default {
   },
   export: {
     action: "Export",
+    anyway: "Export anyway",
     excludeLiving: "Leave out living and private people",
     legacy: "Save for older programs",
     legacyHint: "GEDCOM 5.5.1 instead of 7.0, without media files.",
@@ -30,6 +31,11 @@ export default {
       title: "For another program or a website",
     },
     question: "What do you need the file for?",
+    telling_one: "One title still names someone who is left out:",
+    telling_other:
+      "{{count, number}} titles of pictures and sources still name people who are left out:",
+    tellingMore_one: "One more",
+    tellingMore_other: "{{count, number}} more",
     title: "Export",
     urahn: {
       description:
@@ -106,6 +112,12 @@ export default {
       open_one: "{{count, number}} question is open.",
       open_other: "{{count, number}} questions are open.",
       nothing: "The file brings no new people or details.",
+      nothingOnPersons: "The file brings nothing new about people.",
+      differs_one: "{{count, number}} detail differs.",
+      differs_other: "{{count, number}} details differ.",
+      records_one: "One place, source or archive gets new details.",
+      records_other:
+        "{{count, number}} places, sources or archives get new details.",
       base: "The file grew from this tree as it was on {{date}}. What was changed only there since then is taken over, deletions included.",
       sources_one: "{{count, number}} source will be added.",
       sources_other: "{{count, number}} sources will be added.",
@@ -121,6 +133,7 @@ export default {
     tabs: {
       label: "What the file brings",
       ask: "To clarify",
+      differs: "Different",
       new: "New",
       changed: "Added to",
       deleted: "Deleted",
@@ -141,6 +154,12 @@ export default {
       two: "Two people",
       noneOfThem: "None of them",
       all: "Choose “Same person” for all",
+    },
+    differs: {
+      lead: "Only one of the two can be right here. If you choose nothing, it stays as it is here. The other one is kept in a note, a different place name as another name.",
+      all: "Choose “In the file” for all",
+      allHere: "Choose “Here” for all",
+      note: "Not chosen when importing: {{value}}",
     },
     search: "Search people",
     assign: {
@@ -187,6 +206,7 @@ export default {
       first: "{{value}} that comes first: {{name}}",
       name: "Name",
       changedInFile: "Changed only in the file",
+      changedOnBoth: "Changed here and in the file",
       keepHere: "Leave as it is here",
       takeChange: "Take the change",
       apart: "Two people",
@@ -233,6 +253,9 @@ export default {
       new_other: "{{count, number}} new people were added.",
       changed_one: "{{count, number}} known person has new details.",
       changed_other: "{{count, number}} known people have new details.",
+      records_one: "One place, source or archive has new details.",
+      records_other:
+        "{{count, number}} places, sources or archives have new details.",
       removed_one: "{{count, number}} person was removed.",
       removed_other: "{{count, number}} people were removed.",
       nothing: "The tree is up to date with the file.",

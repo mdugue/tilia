@@ -47,11 +47,17 @@ export const decodeSex = (text: string | undefined): Sex | undefined =>
 
 // --- Privacy ---------------------------------------------------------------
 
+const RESTRICTION_SEPARATOR = /[\s,]+/u;
+
 /** The `RESN` flags that make a person private. */
 export const PRIVATE_RESTRICTIONS: ReadonlySet<string> = new Set([
   "PRIVACY",
   "CONFIDENTIAL",
 ]);
+
+/** `RESN` as a list of upper-case flags: "confidential, locked". */
+export const restrictionsOf = (value: string | undefined): string[] =>
+  (value ?? "").toUpperCase().split(RESTRICTION_SEPARATOR).filter(Boolean);
 
 // --- Name types ------------------------------------------------------------
 

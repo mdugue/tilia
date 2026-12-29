@@ -7,6 +7,7 @@ import type {
 } from "../../snapshot/types";
 import type { FileStand } from "../../tree-merge/base.ts";
 import { fromExtension } from "../shared/extensions.ts";
+import { PRIVATE_RESTRICTIONS, restrictionsOf } from "../shared/vocabulary.ts";
 import { node } from "../syntax/index.ts";
 import type { GedcomNode, GedcomVersion } from "../syntax/index.ts";
 
@@ -16,7 +17,8 @@ export interface GedcomExportOptions {
   sourceSystem?: string;
   /**
    * Omit private persons and whoever may be alive (`isTreatedAsLiving`),
-   * and their events.
+   * and their events; also families, events, names and pictures marked as
+   * not for others (`RESN`).
    */
   excludeLiving?: boolean;
   /** File name per media item, for FILE paths; default: `mediaPath()`. */
@@ -72,6 +74,21 @@ export interface ExportContext {
   /** Today for the living checks (`todayOf`); `undefined` = the clock. */
   todayJdn: number | undefined;
 }
+
+/**
+ * Whether a file without the living leaves out what carries this mark: the
+ * user or the file said it is not for others (`RESN`), alive or not.
+ */
+export const isHeldBack = (
+  { excludeLiving = false }: GedcomExportOptions,
+  { extensions }: { extensions: readonly GedcomExtensionNode[] | null }
+): boolean =>
+  excludeLiving &&
+  (extensions ?? []).some(
+    ({ tag, value }) =>
+      tag === "RESN" &&
+      restrictionsOf(value).some((flag) => PRIVATE_RESTRICTIONS.has(flag))
+  );
 
 /** Today as the options give it, for whether someone may be alive. */
 export const todayOf = (options: GedcomExportOptions): number | undefined =>

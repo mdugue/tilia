@@ -646,6 +646,91 @@ describe("export: excludeLiving", () => {
     }
   );
 
+  const MARKED_GED = `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Karl /Wolf/
+1 BIRT
+2 DATE 1890
+1 ADOP
+2 DATE 1893
+2 PLAC Waisenhaus
+2 RESN confidential
+2 SOUR @S1@
+1 OCCU Schmied
+2 RESN locked
+1 DEAT
+2 DATE 1970
+1 OBJE @O1@
+1 OBJE @O2@
+1 OBJE @O3@
+1 FAMS @F1@
+0 @I2@ INDI
+1 NAME Emma /Wolf/
+1 DEAT Y
+1 FAMS @F1@
+0 @I3@ INDI
+1 NAME Lena /Wolf/
+1 BIRT
+2 DATE 1990
+1 FAMC @F1@
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 CHIL @I3@
+1 MARR
+2 DATE 1920
+2 RESN PRIVACY
+0 @S1@ SOUR
+1 TITL Jugendamtsakte
+0 @S2@ SOUR
+1 TITL Sterbebuch Karl Wolf
+0 @O1@ OBJE
+1 FILE a.jpg
+2 TITL Karl mit Enkelin LENA Wolf, 1995
+0 @O2@ OBJE
+1 FILE b.jpg
+2 TITL Karl Wolf und Lena
+1 RESN confidential
+0 @O3@ OBJE
+1 FILE c.jpg
+2 TITL Lena im Garten
+0 TRLR
+`;
+
+  test.each(VERSIONS)(
+    "leaves out what is marked as confidential, of the dead too (%s)",
+    async (version) => {
+      const { snapshot } = await importText(MARKED_GED);
+      const options = { now: fixedNow, version };
+      const { tellingTitles, text } = exportGedcom(snapshot, {
+        ...options,
+        excludeLiving: true,
+      });
+      for (const secret of [
+        "1893",
+        "Waisenhaus",
+        "Jugendamtsakte",
+        "1920",
+        "_STAT",
+        "b.jpg",
+      ]) {
+        expect(text).not.toContain(secret);
+      }
+      expect(text).toContain("Schmied");
+      expect(text).toContain("Sterbebuch");
+      // Who is meant by a given name alone, nobody can tell.
+      expect(tellingTitles).toEqual(["Karl mit Enkelin LENA Wolf, 1995"]);
+
+      const full = exportGedcom(snapshot, options);
+      expect(full.text).toContain("Waisenhaus");
+      expect(full.text).toContain("b.jpg");
+      expect(full.tellingTitles).toEqual([]);
+    }
+  );
+
   const FOREIGN_GED = `0 HEAD
 1 GEDC
 2 VERS 5.5.1
