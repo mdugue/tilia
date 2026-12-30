@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.0](https://github.com/mdugue/tilia/compare/v0.7.0...v0.8.0) (2026-12-30)
+
+
+### New
+
+* complete places with coordinates, type and parent in one step ([#231](https://github.com/mdugue/tilia/issues/231)) ([ca35e27](https://github.com/mdugue/tilia/commit/ca35e27d2d4f72a0dac95f45ab3dd7208d8c9d27))
+
+
+### Fixed
+
+* a file without the living gives nothing away, and merging a copy keeps all it holds ([#232](https://github.com/mdugue/tilia/issues/232)) ([91644ad](https://github.com/mdugue/tilia/commit/91644ad5b743aaace1c076cfecd7cdf0a4c39fce))
+
 ## [0.7.0](https://github.com/mdugue/tilia/compare/v0.6.0...v0.7.0) (2026-12-29)
 
 
