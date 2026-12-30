@@ -6,6 +6,8 @@ export default {
     action: "Nuevo proyecto",
     defaultName: "Mi familia",
     description: {
+      account:
+        "Un proyecto vacío en tu cuenta. Lo encontrarás en cada dispositivo en el que inicies sesión.",
       browser:
         "Un proyecto vacío en este navegador. Puedes guardarlo como archivo en tu equipo cuando quieras.",
       desktop: "Un proyecto vacío en una carpeta dentro de Documentos › Urahn.",
@@ -22,6 +24,8 @@ export default {
     title: "Nuevo proyecto",
   },
   delete: {
+    accountDescription:
+      "El proyecto se eliminará de tu cuenta con todos sus datos, también en tus otros dispositivos. Sin una copia de seguridad no se puede recuperar.",
     confirm: "Eliminar proyecto",
     description:
       "El proyecto se eliminará de este dispositivo con todos sus datos y archivos multimedia. Sin una copia de seguridad no se puede recuperar.",
@@ -46,6 +50,7 @@ export default {
     drop: "Suelta aquí el archivo",
   },
   location: {
+    account: "En tu cuenta",
     folder: "Carpeta",
     folderNamed: "Carpeta «{{name}}»",
     file: "{{name}}",
@@ -56,6 +61,8 @@ export default {
     title: "Tus proyectos",
   },
   storage: {
+    account:
+      "Los proyectos nuevos se guardan en tu cuenta. De momento, las fotos y los documentos se quedan en el dispositivo en el que los añades.",
     browser:
       "Tus proyectos están en este navegador. Guárdalos como archivo para tenerlos seguros también en tu equipo.",
     desktop:

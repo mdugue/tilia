@@ -45,12 +45,18 @@ const projectsDialog = createDialogController();
 
 /** How a project is shown by where it is kept. */
 const PROJECT_ICON: Record<ProjectRef["location"], LucideIcon> = {
+  account: STORAGE_ICON.account,
   folder: FolderOpenIcon,
   opfs: STORAGE_ICON.browser,
 };
 
 /** A folder outside the library is only taken off the list; the rest is deleted. */
 const REMOVE_KEYS = {
+  account: {
+    confirm: "delete.confirm",
+    description: "delete.accountDescription",
+    title: "delete.title",
+  },
   folder: {
     confirm: "delete.forgetConfirm",
     description: "delete.forgetDescription",

@@ -6,6 +6,8 @@ export default {
     action: "New project",
     defaultName: "My family",
     description: {
+      account:
+        "An empty project in your account. You’ll find it on every device you sign in on.",
       browser:
         "An empty project in this browser. You can save it as a file on your computer whenever you like.",
       desktop: "An empty project as a folder in Documents › Urahn.",
@@ -22,6 +24,8 @@ export default {
     title: "New project",
   },
   delete: {
+    accountDescription:
+      "The project is deleted from your account with all its data, on your other devices too. Without a backup it can’t be restored.",
     confirm: "Delete project",
     description:
       "The project is deleted from this device with all its data and media. Without a backup it can’t be restored.",
@@ -67,6 +71,7 @@ export default {
     updateUnknownText: "Check your internet connection and try again later.",
   },
   location: {
+    account: "In your account",
     folder: "Folder",
     folderNamed: "Folder “{{name}}”",
     file: "{{name}}",
@@ -77,6 +82,8 @@ export default {
     title: "Your projects",
   },
   storage: {
+    account:
+      "New projects are kept in your account. For now, photos and documents stay on the device you add them on.",
     browser:
       "Your projects live in this browser. Save them as files so they’re safe on your computer too.",
     desktop:

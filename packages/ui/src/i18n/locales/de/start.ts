@@ -6,6 +6,8 @@ export default {
     action: "Neues Projekt",
     defaultName: "Meine Familie",
     description: {
+      account:
+        "Ein leeres Projekt in deinem Konto. Du findest es auf jedem Gerät, auf dem du dich anmeldest.",
       browser:
         "Ein leeres Projekt in diesem Browser. Als Datei auf deinem Computer speicherst du es, wann immer du willst.",
       desktop: "Ein leeres Projekt als Ordner unter Dokumente › Urahn.",
@@ -22,6 +24,8 @@ export default {
     title: "Neues Projekt",
   },
   delete: {
+    accountDescription:
+      "Das Projekt wird mit allen Daten aus deinem Konto gelöscht, auch für deine anderen Geräte. Ohne Sicherung lässt es sich nicht wiederherstellen.",
     confirm: "Projekt löschen",
     description:
       "Das Projekt wird mit allen Daten und Medien von diesem Gerät gelöscht. Ohne Sicherung lässt es sich nicht wiederherstellen.",
@@ -46,6 +50,7 @@ export default {
     drop: "Datei hier ablegen",
   },
   location: {
+    account: "In deinem Konto",
     folder: "Ordner",
     folderNamed: "Ordner „{{name}}“",
     file: "{{name}}",
@@ -78,6 +83,8 @@ export default {
     title: "Deine Projekte",
   },
   storage: {
+    account:
+      "Neue Projekte liegen in deinem Konto. Fotos und Dokumente bleiben vorerst auf dem Gerät, auf dem du sie hinzufügst.",
     browser:
       "Deine Projekte liegen in diesem Browser. Speichere sie als Datei, dann liegen sie auch sicher auf deinem Computer.",
     desktop:

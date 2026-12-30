@@ -6,6 +6,8 @@ export default {
     action: "Nouveau projet",
     defaultName: "Ma famille",
     description: {
+      account:
+        "Un projet vide dans votre compte. Vous le retrouvez sur chaque appareil où vous vous connectez.",
       browser:
         "Un projet vide dans ce navigateur. Vous pouvez l’enregistrer comme fichier sur votre ordinateur quand vous le souhaitez.",
       desktop: "Un projet vide, sous forme de dossier dans Documents › Urahn.",
@@ -22,6 +24,8 @@ export default {
     title: "Nouveau projet",
   },
   delete: {
+    accountDescription:
+      "Le projet sera supprimé de votre compte avec toutes ses données, sur vos autres appareils aussi. Sans sauvegarde, il ne pourra pas être récupéré.",
     confirm: "Supprimer le projet",
     description:
       "Le projet sera supprimé de cet appareil avec toutes ses données et tous ses médias. Sans sauvegarde, il ne pourra pas être récupéré.",
@@ -46,6 +50,7 @@ export default {
     drop: "Déposez le fichier ici",
   },
   location: {
+    account: "Dans votre compte",
     folder: "Dossier",
     folderNamed: "Dossier «\u00A0{{name}}\u00A0»",
     file: "{{name}}",
@@ -56,6 +61,8 @@ export default {
     title: "Vos projets",
   },
   storage: {
+    account:
+      "Les nouveaux projets se trouvent dans votre compte. Pour l’instant, les photos et les documents restent sur l’appareil où vous les ajoutez.",
     browser:
       "Vos projets se trouvent dans ce navigateur. Enregistrez-les comme fichiers pour qu’ils soient aussi en sécurité sur votre ordinateur.",
     desktop:

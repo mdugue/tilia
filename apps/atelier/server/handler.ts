@@ -8,6 +8,7 @@ import { findRelatives } from "./agents.ts";
 import type { AgentModels } from "./agents.ts";
 import { createArchives } from "./archives.ts";
 import { createNewspapers } from "./newspapers.ts";
+import { isFromOurPage } from "./our-page.ts";
 import type { PassageSource } from "./passages.ts";
 import { createWikiTree } from "./wikitree.ts";
 import type { WikiTree } from "./wikitree.ts";
@@ -36,10 +37,6 @@ const briefSchema: z.ZodType<ResearchBrief> = z.object({
     )
     .max(MAX_RELATIVES),
 });
-
-/** Only our own page may use this server, not another site's. */
-const isFromOurPage = (request: Request): boolean =>
-  request.headers.get("sec-fetch-site") === "same-origin";
 
 const briefOf = async (request: Request): Promise<ResearchBrief | null> => {
   try {

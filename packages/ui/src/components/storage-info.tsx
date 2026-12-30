@@ -1,5 +1,6 @@
 import {
   AppWindowIcon,
+  CloudIcon,
   FileCheckIcon,
   FolderIcon,
   TriangleAlertIcon,
@@ -11,6 +12,7 @@ import { useStoragePersisted } from "../state/storage";
 import type { StorageKind } from "../state/storage";
 
 export const STORAGE_ICON: Record<StorageKind, LucideIcon> = {
+  account: CloudIcon,
   browser: AppWindowIcon,
   desktop: FolderIcon,
   memory: TriangleAlertIcon,
