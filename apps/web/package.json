@@ -2,6 +2,11 @@
   "name": "@urahn/web",
   "private": true,
   "type": "module",
+  "exports": {
+    "./e2e-hook": "./src/e2e-hook.ts",
+    "./e2e/*": "./e2e/harness/*.ts",
+    "./platform": "./src/platform/index.ts"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

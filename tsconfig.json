@@ -5,6 +5,7 @@
     { "path": "./packages/core" },
     { "path": "./packages/ui" },
     { "path": "./apps/web" },
+    { "path": "./apps/atelier" },
     { "path": "./apps/desktop" },
     { "path": "./apps/site" },
     { "path": "./apps/video" }

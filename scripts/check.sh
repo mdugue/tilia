@@ -27,6 +27,7 @@ step "Lint" bun run lint
 step "Tests" bun run test
 step "Build web" bun run --filter @urahn/web build
 step "Build desktop frontend" bun run --filter @urahn/desktop build
+step "Build atelier" bun run --filter @urahn/atelier build
 step "Build site" bun run --filter @urahn/site build
 
 echo

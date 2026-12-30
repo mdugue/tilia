@@ -12,14 +12,15 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
+import { addedPage } from "../state/extension";
 import {
   previewFeatureOn,
   usePreviewFeatures,
 } from "../state/preview-features";
 import type { PreviewFeature } from "../state/preview-features";
-import type { ViewName } from "../state/router";
+import type { Route, ViewName } from "../state/router";
 
-export type NavView = Exclude<ViewName, "person" | "families">;
+export type NavView = Exclude<ViewName, "person" | "families" | "extra">;
 
 export interface NavItem {
   view: NavView;
@@ -70,9 +71,15 @@ export const NAV_ITEMS: NavItem[] = [
 export const navItemShown = (item: NavItem): boolean =>
   item.preview === undefined || previewFeatureOn(item.preview);
 
-/** Whether a view may be shown now; a view outside the sidebar always may. */
-export const viewShown = (view: ViewName): boolean => {
-  const item = NAV_ITEMS.find((candidate) => candidate.view === view);
+/**
+ * Whether a place may be shown now: a page of an extension where there is
+ * one, a view outside the sidebar always.
+ */
+export const routeShown = (route: Route): boolean => {
+  if (route.view === "extra") {
+    return addedPage(route.page) !== undefined;
+  }
+  const item = NAV_ITEMS.find((candidate) => candidate.view === route.view);
   return item === undefined || navItemShown(item);
 };
 

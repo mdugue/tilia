@@ -33,6 +33,8 @@ export type Route =
   | { view: "numbers" }
   | { view: "sanity"; part?: "duplicates" }
   | { view: "merge" }
+  /** A page an app built on Urahn adds (`state/extension.ts`). */
+  | { view: "extra"; page?: string }
   | { view: "settings" }
   | {
       view: "poster";
@@ -167,6 +169,7 @@ const VIEWS: readonly ViewName[] = [
   "settings",
   "poster",
   "merge",
+  "extra",
 ];
 
 const DEFAULT_ROUTE: Route = { view: "overview" };
@@ -385,6 +388,29 @@ const addressOf = (path: string): string =>
     ? `#/${path}`
     : `#/${TREE_MARK}${encodeURIComponent(openTree)}/${path}`;
 
+/** The page of a view that is named by a word instead of a record's id. */
+const partRoute = (view: ViewName, name: string | undefined): Route | null => {
+  if (view === "sanity") {
+    return name === DUPLICATES ? { part: DUPLICATES, view } : { view };
+  }
+  if (view === "extra") {
+    return { page: name || undefined, view };
+  }
+  return view === "places" && name === COMPLETE
+    ? { part: COMPLETE, view }
+    : null;
+};
+
+/** The word `partRoute` reads, for the address of such a page. */
+const partOf = (route: Route): string | undefined => {
+  if (route.view === "extra") {
+    return route.page;
+  }
+  return route.view === "sanity" || route.view === "places"
+    ? route.part
+    : undefined;
+};
+
 /** `#/person/<id>`, `#/kinship/<a>/<b>`, `#/persons`, in any project. */
 export const parseRoute = (hash: string): Route => {
   const [path = "", query] = hash
@@ -407,14 +433,12 @@ export const parseRoute = (hash: string): Route => {
   if (view === "kinship") {
     return { id: id || undefined, other: other || undefined, view };
   }
-  if (view === "sanity") {
-    return id === DUPLICATES ? { part: DUPLICATES, view } : { view };
+  const part = partRoute(view, id);
+  if (part) {
+    return part;
   }
   if (view === "poster") {
     return posterRoute(id, other, query);
-  }
-  if (view === "places" && id === COMPLETE) {
-    return { part: COMPLETE, view };
   }
   if (view === "person" || isRecordSection(view)) {
     if (!id) {
@@ -444,6 +468,7 @@ export const formatRoute = (route: Route): string => {
     return formatPoster(route);
   }
   const parts: string[] = [route.view];
+  const named = partOf(route);
   if (route.view === "family") {
     const lens = route.mode ?? (route.id ? "graph" : null);
     if (lens) {
@@ -452,11 +477,8 @@ export const formatRoute = (route: Route): string => {
     if (route.id && lens !== "list") {
       parts.push(route.id);
     }
-  } else if (
-    (route.view === "sanity" || route.view === "places") &&
-    route.part
-  ) {
-    parts.push(route.part);
+  } else if (named) {
+    parts.push(named);
   } else if ("id" in route && route.id) {
     parts.push(route.id);
     if ("other" in route && route.other) {

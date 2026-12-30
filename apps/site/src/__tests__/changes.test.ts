@@ -85,6 +85,8 @@ describe("the commits since the last version", () => {
         "fix(desktop): the Photos library on the Mac (#67)",
         "feat!: a new project file (#71)",
         "chore(video): four more videos (#51)",
+        "feat(atelier): a search in old newspapers (#72)",
+        'Revert "feat(atelier): a search in old newspapers (#72)" (#74)',
         "docs(site): a picture for every article (#49)",
         "Merge something old",
         "perf: a faster register",

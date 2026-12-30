@@ -149,9 +149,15 @@ export const parseChangelog = (
 };
 
 const SUBJECT =
-  /^(?<type>[a-z]+)(?:\([^)]*\))?(?<breaking>!)?:\s*(?<text>.+?)(?:\s+\(#(?<pr>\d+)\))?$/u;
+  /^(?<type>[a-z]+)(?:\((?<scope>[^)]*)\))?(?<breaking>!)?:\s*(?<text>.+?)(?:\s+\(#(?<pr>\d+)\))?$/u;
 /** GitHub's own title for a revert: `Revert "feat: … (#12)" (#13)`. */
 const REVERT = /^Revert "(?<reverted>.+)"(?:\s+\(#(?<pr>\d+)\))?$/u;
+
+/**
+ * Urahn Atelier has an address of its own and no part in Urahn's versions
+ * (Atelier ADR 001), so its changes are no news of Urahn.
+ */
+const ATELIER = "atelier";
 
 const withPullRequest = (
   kind: ChangeKind,
@@ -166,12 +172,18 @@ const withPullRequest = (
 const commitChange = (subjectLine: string): Change | undefined => {
   const revert = REVERT.exec(subjectLine)?.groups;
   if (revert?.reverted !== undefined) {
-    const text = SUBJECT.exec(revert.reverted)?.groups?.text ?? revert.reverted;
-    return withPullRequest("revert", text, revert.pr);
+    const reverted = SUBJECT.exec(revert.reverted)?.groups;
+    return reverted?.scope === ATELIER
+      ? undefined
+      : withPullRequest("revert", reverted?.text ?? revert.reverted, revert.pr);
   }
   const subject = SUBJECT.exec(subjectLine)?.groups;
   const type = subject?.type ?? "";
-  if (subject?.text === undefined || !isChangeKind(type)) {
+  if (
+    subject?.text === undefined ||
+    subject.scope === ATELIER ||
+    !isChangeKind(type)
+  ) {
     return undefined;
   }
   return withPullRequest(type, subject.text, subject.pr);
