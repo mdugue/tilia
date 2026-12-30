@@ -161,7 +161,6 @@ export const OverviewView = () => {
     [snapshot, locale]
   );
   const firstSteps = useFirstSteps();
-  // "Im Stammbaum zeigen" is the way on from here: its tree is laid out ahead.
 
   if (snapshot.persons.size === 0 && firstSteps) {
     return (

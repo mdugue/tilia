@@ -1,3 +1,4 @@
+import { pushTo } from "../collections";
 import type { ParentRelation } from "../schema";
 import { childrenOf, parentsOf } from "../snapshot/selectors";
 import type { TreeSnapshot } from "../snapshot/types";
@@ -20,7 +21,7 @@ export const isBiological = (relation: ParentRelation): boolean =>
  * which they were reached (needed to tell lowest common ancestors apart and
  * to rebuild paths).
  */
-export type Level = Map<string, Set<string>>;
+type Level = Map<string, Set<string>>;
 
 type Neighbours = (personId: string) => string[];
 
@@ -86,7 +87,7 @@ const childIds =
   };
 
 /** Level 0 holds only the person; level n the ancestors n generations up. */
-export const ancestorLevels = (
+const ancestorLevels = (
   snapshot: TreeSnapshot,
   personId: string,
   options: LineageOptions = {}
@@ -104,12 +105,7 @@ const toDistances = (levels: Level[]): Map<string, number[]> => {
       continue;
     }
     for (const personId of level.keys()) {
-      const list = result.get(personId);
-      if (list) {
-        list.push(generation);
-      } else {
-        result.set(personId, [generation]);
-      }
+      pushTo(result, personId, generation);
     }
   }
   return result;

@@ -103,7 +103,7 @@ const fill = (template: string, values: Record<string, string>): string =>
   );
 
 /** English dates on the site are written "3 February 1700". */
-const dateLocale = (locale: string): string => {
+export const dateLocale = (locale: string): string => {
   if (locale === "en") {
     return "en-GB";
   }

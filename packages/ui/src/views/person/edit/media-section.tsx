@@ -25,7 +25,7 @@ import { kindOfItem } from "../../media/logic";
 import { pickMediaFiles, readDroppedMedia } from "../../media/pick";
 import { useTakeIn } from "../../media/take-in";
 import { mediaTitleOf } from "../../media/thumb";
-import { withAddedMedia } from "./draft";
+import { firstImageOf, withAddedMedia } from "./draft";
 import type { PersonDraft } from "./draft";
 import type { SectionProps } from "./identity-section";
 
@@ -262,12 +262,7 @@ export const useAddMedia = (
           return {};
         }
         const added = withAddedMedia(shown, personId, current, ids);
-        const picture = portrait
-          ? ids.find((id) => {
-              const item = shown.media.get(id);
-              return item !== undefined && kindOfItem(item) === "image";
-            })
-          : undefined;
+        const picture = portrait ? firstImageOf(shown, ids) : undefined;
         return picture ? { ...added, portraitId: picture } : added;
       });
     });
@@ -326,8 +321,8 @@ export const MediaSection = ({
   }
 
   const drop = async (files: File[]) => {
-    const dropped = await readDroppedMedia(files);
-    await add(dropped.files);
+    const dropped = await run(async () => await readDroppedMedia(files));
+    await add(dropped?.files ?? []);
   };
   const shown = rows.filter((row) => !row.removed).length;
 

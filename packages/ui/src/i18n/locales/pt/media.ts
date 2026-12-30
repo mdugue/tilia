@@ -172,7 +172,6 @@ export default {
     y: "Topo\u00A0%",
   },
   sections: {
-    details: "Descrição e transcrição",
     file: "Arquivo",
   },
   title: "Mídias",

@@ -110,10 +110,6 @@ export const HomeRelationLine = ({
   );
 };
 
-export const HomeRelation = ({ personId }: { personId: string }) => (
-  <HomeRelationLine personId={personId} relation={useHomeRelation(personId)} />
-);
-
 /** The first pictures and documents; all of them are on the profile. */
 const MEDIA_SHOWN = 6;
 
@@ -195,9 +191,9 @@ export const ProfileLink = ({ personId }: { personId: string }) => {
  */
 export const PersonPanel = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
-  const editing = useTreeEditing();
   const snapshot = useSnapshot();
   const labels = useLabels();
+  const relation = useHomeRelation(personId);
   const at: MorphAt = {
     id: personId,
     section: "persons",
@@ -223,7 +219,7 @@ export const PersonPanel = ({ personId }: { personId: string }) => {
             </div>
           </div>
         </Morph>
-        <HomeRelation personId={personId} />
+        <HomeRelationLine personId={personId} relation={relation} />
         <dl className={FACTS}>
           <EventFact
             event={birthOf(snapshot, personId)}
@@ -238,12 +234,8 @@ export const PersonPanel = ({ personId }: { personId: string }) => {
           <ProfileLink personId={personId} />
         </div>
       </div>
-      {editing ? null : (
-        <>
-          <Media personId={personId} />
-          <Places personId={personId} />
-        </>
-      )}
+      <Media personId={personId} />
+      <Places personId={personId} />
     </>
   );
 };

@@ -117,7 +117,6 @@ export const storeMediaFiles = async (
     string,
     InsertValues<typeof mediaItems> & { id: string }
   >();
-  const seen = new Set<string>();
   for (const path of collectFilePaths(records)) {
     const key = mediaPathKey(path);
     const bytes = available.get(key);
@@ -133,11 +132,10 @@ export const storeMediaFiles = async (
       }
       resolved.set(key, {
         height: null,
-        isNew: !staged.deduplicated,
+        isNew: false,
         mediaId,
         width: null,
       });
-      seen.add(mediaId);
     }
   }
   if (added.size > 0) {
@@ -147,8 +145,13 @@ export const storeMediaFiles = async (
       }
     });
   }
-  const facts = await loadFacts(store, [...seen]);
+  const facts = await loadFacts(
+    store,
+    [...resolved.values()].map((entry) => entry.mediaId)
+  );
+  const newIds = new Set([...added.values()].map((row) => row.id));
   for (const entry of resolved.values()) {
+    entry.isNew = newIds.has(entry.mediaId);
     const fact = facts.get(entry.mediaId);
     entry.width = fact?.width ?? null;
     entry.height = fact?.height ?? null;

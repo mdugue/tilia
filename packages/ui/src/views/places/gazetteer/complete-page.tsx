@@ -176,12 +176,13 @@ const Facts = ({
   snapshot: TreeSnapshot;
 }) => {
   const { t } = useTranslation("places");
+  const locale = useLocale();
   const facts = [
     place.parentId === null ? "" : placeLabel(snapshot, place.parentId),
     node && node.persons > 0
       ? t("common:count.persons", { count: node.persons })
       : "",
-    node ? yearsText(node.years) : "",
+    node ? yearsText(node.years, locale) : "",
   ].filter(Boolean);
   return facts.length > 0 ? (
     <span className="text-muted-foreground text-xs">{facts.join(" · ")}</span>

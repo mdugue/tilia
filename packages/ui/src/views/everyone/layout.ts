@@ -42,6 +42,8 @@ const LONE_GAP = 8;
 /** About how much wider than high the frame is: a window, and a phone. */
 export const WIDE_SHAPE = 1.7;
 export const PHONE_SHAPE = 0.6;
+/** Room above the picture, to see and to press, as a share of its height. */
+export const HEADROOM = 0.03;
 /** So many of the largest nets are tried side by side. */
 const TRIES = 24;
 
@@ -49,10 +51,19 @@ export interface Dot {
   personId: string;
   x: number;
   y: number;
+  /**
+   * Whose box they stand in as a partner, for somebody who has a place of
+   * their own as well: the partner belongs to a later generation.
+   */
+  beside?: string;
 }
 
+/** Tells the dots of a picture apart: a person's own place has their id. */
+export const dotKey = ({ beside, personId }: Dot): string =>
+  beside === undefined ? personId : `${personId}#${beside}`;
+
 /** A line of a family, and the box it leads to: a child, or a partner. */
-export interface Thread {
+interface Thread {
   /** The person whose family it belongs to. */
   of: string | null;
   to: string;
@@ -60,7 +71,10 @@ export interface Thread {
 }
 
 export interface Everyone {
+  /** Everybody once, at their own place. */
   dots: Dot[];
+  /** Who stands beside a partner as well. */
+  beside: Dot[];
   threads: Thread[];
   width: number;
   height: number;
@@ -88,13 +102,14 @@ const placed = (
   groups: Groups,
   left: number,
   top: number
-): Pick<Everyone, "dots" | "threads"> => {
+): { dots: Dot[]; threads: Thread[] } => {
   const heads = new Map(net.boxes.map(({ head, id }) => [id, head]));
   const rows = net.boxes.map(({ head, id, x, y }) =>
     rowOf(
       groups.boxes.get(id)?.partners ?? [],
       Math.round((head - CELL / 2) / NEXT)
     ).map((partner, index): Dot => ({
+      ...(partner !== null && groups.boxes.has(partner) && { beside: id }),
       personId: partner ?? id,
       x: left + x + CELL / 2 + index * NEXT,
       y: top + y + MIDDLE,
@@ -200,8 +215,10 @@ const packed = (
   const parts = spots.map(({ left, net, top }) =>
     placed(net, groups, left, top)
   );
+  const dots = parts.flatMap((part) => part.dots);
   return {
-    dots: parts.flatMap(({ dots }) => dots),
+    beside: dots.filter(({ beside }) => beside !== undefined),
+    dots: dots.filter(({ beside }) => beside === undefined),
     height,
     threads: parts.flatMap(({ threads }) => threads),
     width,

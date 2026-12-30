@@ -128,7 +128,6 @@ const lineText = (
   }
   return {
     ...base,
-    anchor: "middle",
     kind: "plain",
     ...anchorOf(segment, placement, line),
   };
@@ -166,7 +165,6 @@ const plusText = (segment: FanSegment): SceneText[] => {
   const center = polar(radius, angle);
   return [
     {
-      anchor: "middle",
       bold: false,
       fontSize: PLUS_FONT,
       id: `t${segment.sosa}-add`,

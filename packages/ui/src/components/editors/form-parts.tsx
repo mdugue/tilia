@@ -60,7 +60,6 @@ interface TextAreaFieldProps {
   onChange: (value: string) => void;
   rows?: number;
   placeholder?: string;
-  className?: string;
 }
 
 export const TextAreaField = ({
@@ -69,9 +68,8 @@ export const TextAreaField = ({
   onChange,
   rows = 3,
   placeholder,
-  className,
 }: TextAreaFieldProps) => (
-  <Field className={className}>
+  <Field>
     <FieldLabel>{label}</FieldLabel>
     <Textarea
       className="w-full"
@@ -89,14 +87,8 @@ export const TextAreaField = ({
  * Keeps the label and input of a picker together: a combobox renders no
  * element of its own, so in a grid its parts would land in separate cells.
  */
-export const PickerField = ({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) => (
-  <div className={`flex min-w-0 flex-col gap-1.5 ${className}`}>{children}</div>
+export const PickerField = ({ children }: { children: ReactNode }) => (
+  <div className="flex min-w-0 flex-col gap-1.5">{children}</div>
 );
 
 export interface Option<T extends string> {
@@ -165,7 +157,6 @@ export const OptionSelect = <T extends string>({
 interface DialogFooterProps {
   /** Shown on the left in edit mode. */
   onDelete?: () => void;
-  deleteLabel?: string;
   submitLabel: string;
   canSubmit?: boolean;
 }
@@ -173,7 +164,6 @@ interface DialogFooterProps {
 /** Cancel / submit row of an editor dialog, with an optional delete. */
 export const DialogFooter = ({
   onDelete,
-  deleteLabel,
   submitLabel,
   canSubmit = true,
 }: DialogFooterProps) => {
@@ -183,9 +173,7 @@ export const DialogFooter = ({
       {onDelete ? (
         <Button data-variant="ghost" onClick={onDelete} type="button">
           <Trash2Icon aria-hidden="true" className="text-destructive" />
-          <span className="text-destructive">
-            {deleteLabel ?? t("actions.delete")}
-          </span>
+          <span className="text-destructive">{t("actions.delete")}</span>
         </Button>
       ) : null}
       <div className="ms-auto flex gap-2">

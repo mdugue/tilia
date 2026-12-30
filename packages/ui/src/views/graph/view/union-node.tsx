@@ -1,7 +1,8 @@
+import { formatYear } from "@urahn/core";
 import type { FamilyType } from "@urahn/core";
 
 import { CanvasItem } from "../../../components/canvas/canvas-parts";
-import { useTranslation } from "../../../i18n";
+import { useLocale, useTranslation } from "../../../i18n";
 import type { GraphUnion } from "../model/types";
 import { BranchHandle } from "./branch-handle";
 import { selectUnion, setUnionBranch, useSelectedUnion } from "./state";
@@ -60,19 +61,20 @@ export const UnionNode = ({
   // Shown in the life card.
   const selected = useSelectedUnion() === union.familyId;
   const { t } = useTranslation("graph");
+  const locale = useLocale();
   const names = partners || t("node.unknownPartner");
+  const year =
+    union.marriageYear === null ? null : formatYear(union.marriageYear, locale);
   const { childrenOpened = false, hiddenChildren = 0 } = union;
   return (
     <>
       <CanvasItem
         aria-label={t(
-          union.marriageYear === null
-            ? "node.unionLabel"
-            : "node.unionLabelYear",
+          year === null ? "node.unionLabel" : "node.unionLabelYear",
           {
             partners: names,
             type: t(`domain:familyTitle.${union.type}`),
-            year: union.marriageYear,
+            year,
           }
         )}
         aria-pressed={selected}
@@ -85,24 +87,22 @@ export const UnionNode = ({
         value={union.id}
       >
         <UnionGlyph type={union.type} />
-        {union.marriageYear === null ? null : (
+        {year === null ? null : (
           <span className="text-[0.625rem] leading-none tabular-nums">
-            {union.marriageYear}
+            {year}
           </span>
         )}
       </CanvasItem>
-      {hiddenChildren > 0 || childrenOpened ? (
-        <BranchHandle
-          count={hiddenChildren}
-          direction="down"
-          name={names}
-          nodeId={union.id}
-          onToggle={(open) => {
-            setUnionBranch(union.familyId, open);
-          }}
-          opened={childrenOpened}
-        />
-      ) : null}
+      <BranchHandle
+        count={hiddenChildren}
+        direction="down"
+        name={names}
+        nodeId={union.id}
+        onToggle={(open) => {
+          setUnionBranch(union.familyId, open);
+        }}
+        opened={childrenOpened}
+      />
     </>
   );
 };

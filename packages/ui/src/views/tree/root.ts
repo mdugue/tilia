@@ -142,7 +142,7 @@ export const openRootPerson = (personId: string): void => {
 const PREPARE_MS = 200;
 
 /** The person's graph, laid out ahead of its page; never fails. */
-export const prepareTree = async (personId: string): Promise<void> => {
+const prepareTree = async (personId: string): Promise<void> => {
   const { snapshot } = useApp.getState();
   if (!snapshot) {
     return;

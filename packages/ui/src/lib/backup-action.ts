@@ -10,6 +10,7 @@ import {
 } from "../state/backup";
 import {
   allowLinkedFile,
+  canLinkFiles,
   linkProjectFile,
   retryLinkedFile,
   useLinkedFile,
@@ -59,26 +60,14 @@ export const runLinkFile = async (): Promise<boolean> => {
 };
 
 /**
- * Whether "Als Datei speichern" ties the project to one file that Urahn
- * keeps up to date from then on (D-62), rather than writing a copy: where
- * the browser hands out the file's place and keeps the project itself.
- */
-export const savesInPlace = (): boolean => {
-  const { platform } = useApp.getState();
-  return (
-    platform?.linkedFiles !== undefined && storageKindOf(platform) === "browser"
-  );
-};
-
-/**
- * The one way to save the open project as a file (D-127). Where the browser
+ * The one way to save the open project as a file (D-62, D-127). Where the browser
  * keeps the project and hands out the file's place, the first time asks for
  * the place and the file is kept up to date from then on; a file kept so is
  * written at once. Everywhere else, or beside a file changed outside, a
  * copy of the whole project is saved. False when cancelled.
  */
 export const runSave = async (): Promise<boolean> => {
-  if (!savesInPlace()) {
+  if (!canLinkFiles(useApp.getState())) {
     return await runBackup();
   }
   const { file, problem } = useLinkedFile.getState();

@@ -173,7 +173,6 @@ export default {
     y: "Oben\u00A0%",
   },
   sections: {
-    details: "Beschreibung und Abschrift",
     file: "Datei",
   },
   title: "Medien",

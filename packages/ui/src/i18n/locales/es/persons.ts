@@ -124,8 +124,6 @@ export default {
     notes: {
       hint: "Ideas, preguntas abiertas y pistas.",
       remove: "Quitar nota",
-      restore: "Conservar la nota",
-      staged: "Esta nota se eliminará al guardar.",
       title: "Notas",
     },
     portrait: {
@@ -137,14 +135,12 @@ export default {
       other: "Elegir otra imagen…",
       whole: "Mostrar toda la imagen",
     },
-    restore: "Restaurar",
     save: "Guardar",
     vitals: {
       clear: "Vaciar {{event}}",
       deathBeforeBirth: "La defunción es anterior al nacimiento.",
       details: "Más sobre {{event}}",
       hint: "Basta con la fecha y el lugar. También valen datos aproximados, como «hacia 1750» o «antes de 1810».",
-      removed: "{{event}} se eliminará al guardar.",
       title: "Datos vitales",
     },
   },

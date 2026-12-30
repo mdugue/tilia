@@ -7,6 +7,8 @@ import {
 } from "@urahn/core";
 import type {
   BaseComparison,
+  ConflictWords,
+  FileSourceInput,
   IncomingTree,
   MergeBase,
   MergeOptions,
@@ -50,6 +52,8 @@ export interface MergeAnswers {
   leave: ReadonlySet<string>;
   /** Values of the file that come before the one here (`leadKey`). */
   lead: ReadonlySet<string>;
+  /** Values of the file that hold where only one can (`Conflict`). */
+  take: ReadonlySet<string>;
   /**
    * Persons here, by id, that stay as they are although the base says the
    * file changed or deleted them (D-115).
@@ -84,6 +88,8 @@ export interface Imported {
   changedIds: string[];
   /** New places, sources and archives, which may be there already. */
   newRecordIds: string[];
+  /** Places, sources and archives that were here and say more now. */
+  recordsChanged: number;
   removed: number;
   open: OpenPair[];
   steps: MergedFile["steps"];
@@ -100,6 +106,7 @@ export const NO_ANSWERS: MergeAnswers = {
   lead: new Set(),
   leave: new Set(),
   same: new Map(),
+  take: new Set(),
 };
 
 /**
@@ -110,10 +117,15 @@ export const beginMerge = async (file: PickedFile): Promise<boolean> => {
   if (!(await mayLeaveProject())) {
     return false;
   }
+  const { store } = useApp.getState();
   const [{ family, incoming }, bases] = await Promise.all([
     readToMerge(file),
     storedMergeBases(),
   ]);
+  if (useApp.getState().store !== store) {
+    // Another project was opened meanwhile: the file was not meant for it.
+    return false;
+  }
   useMerging.setState({
     imported: null,
     merging: {
@@ -208,6 +220,11 @@ export const setLead = (key: string, fileFirst: boolean): void => {
   answer(({ lead }) => ({ lead: withValues(lead, [key], fileFirst) }));
 };
 
+/** Lets the file's values hold, or the ones here, where only one can. */
+export const setTaken = (keys: readonly string[], taken: boolean): void => {
+  answer(({ take }) => ({ take: withValues(take, keys, taken) }));
+};
+
 /** Keeps a person here as they are, or takes the file's change after all. */
 export const setKeep = (personId: string, keep: boolean): void => {
   answer((answers) => ({ keep: withValues(answers.keep, [personId], keep) }));
@@ -275,15 +292,21 @@ export const pairingFor = (
   };
 };
 
+/** What a merge writes in the words of the user's language. */
+export interface MergeTexts {
+  fileSource: FileSourceInput;
+  conflictWords: ConflictWords;
+}
+
 /** What the plan is made with: the pairs and the other answers. */
 export const mergeOptionsFor = (
   incoming: IncomingTree,
   { answers, citeFile }: Pick<Merging, "answers" | "citeFile">,
   pairs: readonly PersonPair[],
   comparison: BaseComparison | null,
-  fileSource: MergeOptions["fileSource"]
+  { conflictWords, fileSource }: MergeTexts
 ): MergeOptions => {
-  const { keep, lead } = answers;
+  const { keep, lead, take } = answers;
   const leave = new Set(
     [...incoming.snapshot.persons.values()].flatMap(({ gedcomXref, id }) =>
       gedcomXref && answers.leave.has(gedcomXref) ? [id] : []
@@ -291,17 +314,19 @@ export const mergeOptionsFor = (
   );
   return {
     base: comparison,
+    conflictWords,
     fileSource: citeFile ? fileSource : null,
     keep,
     lead,
     leave,
     pairs,
+    take,
   };
 };
 
 /** What the page knew of the file as it was taken. */
 interface TakenFile {
-  fileSource: MergeOptions["fileSource"];
+  texts: MergeTexts;
   changedIds: string[];
   /** Questions left open: the person of the file, and who they may be. */
   open: readonly { xref: string; hereId: string }[];
@@ -309,7 +334,7 @@ interface TakenFile {
 
 /** Merges the file of the page into the tree; the page then says so. */
 export const finishMerge = async ({
-  fileSource,
+  texts,
   changedIds,
   open,
 }: TakenFile): Promise<void> => {
@@ -322,7 +347,7 @@ export const finishMerge = async ({
   const merged = await mergeFile(file, (here, incoming) => {
     const comparison = sharedBase(here, incoming, bases)?.comparison ?? null;
     const { pairs } = pairingFor(here, incoming, answers, comparison);
-    return mergeOptionsFor(incoming, merging, pairs, comparison, fileSource);
+    return mergeOptionsFor(incoming, merging, pairs, comparison, texts);
   });
   if (!merged) {
     return;
@@ -346,6 +371,7 @@ export const finishMerge = async ({
         return newId ? [{ hereId, newId }] : [];
       }),
       projectId,
+      recordsChanged: plan.recordsChanged.size,
       removed: plan.removals.persons.length,
       steps,
     },

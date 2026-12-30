@@ -75,9 +75,10 @@ export const prepareWhole = async (
   snapshot: TreeSnapshot,
   locale: Locale,
   isPhone: boolean
-): Promise<void> => {
+): Promise<Whole> => {
   const now = arranged(snapshot, locale, isPhone);
   now.whole = await now.run;
+  return now.whole;
 };
 
 /** Where everybody of a small family stands, once it is worked out. */
@@ -92,11 +93,10 @@ export const useWhole = (
   useEffect(() => {
     let over = false;
     const start = async () => {
-      const now = arranged(snapshot, locale, isPhone);
       try {
-        now.whole = await now.run;
+        const found = await prepareWhole(snapshot, locale, isPhone);
         if (!over) {
-          setLate(now.whole);
+          setLate(found);
         }
       } catch {
         // The dots of a large family need no worker.

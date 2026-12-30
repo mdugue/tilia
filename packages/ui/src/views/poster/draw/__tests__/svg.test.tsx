@@ -35,6 +35,12 @@ describe("svgText", () => {
     );
   });
 
+  it("leaves out signs no XML file may hold", () => {
+    expect(text(<text>{"An\u0002na\uFFFE\nWolf 𠮷"}</text>)).toBe(
+      "<g><text>Anna\nWolf 𠮷</text></g>"
+    );
+  });
+
   it("says as a style what SVG knows only as one", () => {
     expect(
       text(<text fontVariantCaps="all-small-caps">{["né", " ", 1900]}</text>)

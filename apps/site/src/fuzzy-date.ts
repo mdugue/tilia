@@ -189,11 +189,21 @@ const PREFIXES: readonly (readonly [FuzzyKind, readonly string[]])[] = [
   ],
   [
     "before",
-    ["vor", "before", "bef", "antes del", "antes de", "avant le", "avant"],
+    [
+      "vor dem",
+      "vor",
+      "before",
+      "bef",
+      "antes del",
+      "antes de",
+      "avant le",
+      "avant",
+    ],
   ],
   [
     "after",
     [
+      "nach dem",
       "nach",
       "after",
       "aft",

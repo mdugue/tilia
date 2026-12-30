@@ -19,6 +19,8 @@ import type {
   TreeSnapshot,
 } from "@urahn/core";
 
+import { isBefore, latest } from "./days";
+
 export interface TimelineAge {
   years: number;
   approximate: boolean;
@@ -41,7 +43,7 @@ export const ageStyleOf = (age: TimelineAge): AgeStyle => {
     : "approximate";
 };
 
-export type DerivedRelation = "child_birth" | "partner_death" | "parent_death";
+type DerivedRelation = "child_birth" | "partner_death" | "parent_death";
 
 interface RowBase {
   key: string;
@@ -117,19 +119,14 @@ export const ageAt = (
     return null;
   }
   const afterDeath =
-    death !== undefined &&
-    death.id !== event.id &&
-    death.dateSortMax !== null &&
-    event.dateSortMin !== null &&
-    event.dateSortMin > death.dateSortMax;
+    death?.id !== event.id && isBefore(latest(death), event.dateSortMin);
   if (afterDeath) {
     return null;
   }
-  const age = ageBetween(
+  return ageBetween(
     fromCanonical(birth.dateValue),
     fromCanonical(event.dateValue)
   );
-  return age;
 };
 
 const principalsOf = (snapshot: TreeSnapshot, event: LifeEvent): string[] => {
@@ -270,14 +267,15 @@ const derivedRows = (
   age: (event: LifeEvent) => TimelineAge | null
 ): DerivedRow[] => {
   const rows = new Map<string, DerivedRow>();
-  const lifeEnd = death?.dateSortMax ?? Number.POSITIVE_INFINITY;
+  const lifeEnd = latest(death);
   for (const { event, relation, relativeId } of relativeEvents(
     snapshot,
     personId
   )) {
     const key = `${relation}:${relativeId}`;
-    const start = event?.dateSortMin ?? null;
-    const outsideLife = relation !== "child_birth" && (start ?? 0) > lifeEnd;
+    const outsideLife =
+      relation !== "child_birth" &&
+      isBefore(lifeEnd, event?.dateSortMin ?? null);
     if (!(event && isDated(event)) || outsideLife || rows.has(key)) {
       continue;
     }

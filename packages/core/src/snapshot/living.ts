@@ -1,6 +1,12 @@
 import { yearOf } from "../dates";
 import { fromCanonical } from "../dates/canonical";
-import { DAYS_PER_YEAR, todayAsJdn, yearOfJdn } from "../sanity/context";
+import {
+  DAYS_PER_YEAR,
+  spanOfEvent,
+  todayAsJdn,
+  yearOfJdn,
+} from "../sanity/context";
+import type { Span } from "../sanity/context";
 import type { TargetKind } from "../schema";
 import {
   birthOf,
@@ -18,7 +24,8 @@ import type { Citation, TreeSnapshot } from "./types";
  * Whether a person is alive, as far as the tree can tell. `living` and
  * `deceased` are on record (a flag, a death, a burial); the two presumed
  * states go by when the person was born, or about when, going by their
- * closest relatives; `unknown` when nothing dates them at all.
+ * closest relatives; `unknown` when nothing dates them, or only a birth
+ * "after 1890", which can be a lifetime ago or last year.
  */
 export type LivingStatus =
   | "living"
@@ -32,8 +39,17 @@ export const PRESUMED_LIFESPAN_YEARS = 110;
 /** Years between a parent's birth and a child's, where only one is dated. */
 const GENERATION_YEARS = 30;
 
-const bornOn = (snapshot: TreeSnapshot, personId: string): number | null =>
-  birthOf(snapshot, personId)?.dateSortMax ?? null;
+/** The own birth or baptism; "after 1890" leaves its later side open. */
+const birthSpanOf = (snapshot: TreeSnapshot, personId: string): Span | null => {
+  const birth = birthOf(snapshot, personId);
+  return birth ? spanOfEvent(birth) : null;
+};
+
+/** The last day somebody can have been born on, where a date sets one. */
+const bornBy = (snapshot: TreeSnapshot, personId: string): number | null => {
+  const day = birthSpanOf(snapshot, personId)?.max;
+  return day !== undefined && Number.isFinite(day) ? day : null;
+};
 
 const latest = (days: readonly (number | null)[]): number | null => {
   const known = days.filter((day) => day !== null);
@@ -41,28 +57,23 @@ const latest = (days: readonly (number | null)[]): number | null => {
 };
 
 /**
- * The day the person was born, or about: their own birth or baptism, else
- * what their children, parents, partners and siblings suggest, in that
- * order. Where several relatives are dated, the youngest counts, so that a
- * doubt is settled in favour of "still alive".
+ * About when a person was born, as their children, parents, partners and
+ * siblings suggest, in that order. Where several of them are dated, the
+ * youngest counts, so that a doubt is settled in favour of "still alive".
  */
-const birthEstimate = (
+const birthByRelatives = (
   snapshot: TreeSnapshot,
   personId: string
 ): number | null => {
   const generation = GENERATION_YEARS * DAYS_PER_YEAR;
-  const own = bornOn(snapshot, personId);
-  if (own !== null) {
-    return own;
-  }
   const child = latest(
-    childrenOf(snapshot, personId).map((link) => bornOn(snapshot, link.childId))
+    childrenOf(snapshot, personId).map((link) => bornBy(snapshot, link.childId))
   );
   if (child !== null) {
     return child - generation;
   }
   const parent = latest(
-    parentsOf(snapshot, personId).map((link) => bornOn(snapshot, link.parentId))
+    parentsOf(snapshot, personId).map((link) => bornBy(snapshot, link.parentId))
   );
   if (parent !== null) {
     return parent + generation;
@@ -70,10 +81,10 @@ const birthEstimate = (
   return (
     latest(
       partnersOf(snapshot, personId).map((link) =>
-        link.partnerId === null ? null : bornOn(snapshot, link.partnerId)
+        link.partnerId === null ? null : bornBy(snapshot, link.partnerId)
       )
     ) ??
-    latest(siblingsOf(snapshot, personId).map((id) => bornOn(snapshot, id)))
+    latest(siblingsOf(snapshot, personId).map((id) => bornBy(snapshot, id)))
   );
 };
 
@@ -87,19 +98,20 @@ export const livingStatusOf = (
   if (person?.isLiving === true) {
     return "living";
   }
-  const death = deathOf(snapshot, personId);
-  // A negated death ("did not die") is no death.
-  if (person?.isLiving === false || (death && !death.isNegated)) {
+  if (person?.isLiving === false || deathOf(snapshot, personId)) {
     return "deceased";
   }
-  const born = birthEstimate(snapshot, personId);
+  const aLifetimeAgo = todayJdn - PRESUMED_LIFESPAN_YEARS * DAYS_PER_YEAR;
+  const earliest = birthSpanOf(snapshot, personId)?.min;
+  if (earliest !== undefined && earliest >= aLifetimeAgo) {
+    return "presumed-living";
+  }
+  const born =
+    bornBy(snapshot, personId) ?? birthByRelatives(snapshot, personId);
   if (born === null) {
     return "unknown";
   }
-  const age = todayJdn - born;
-  return age > PRESUMED_LIFESPAN_YEARS * DAYS_PER_YEAR
-    ? "presumed-deceased"
-    : "presumed-living";
+  return born < aLifetimeAgo ? "presumed-deceased" : "presumed-living";
 };
 
 /**

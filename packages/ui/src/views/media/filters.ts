@@ -15,7 +15,6 @@ import { KIND_FILTERS, kindFilterOf } from "./logic";
 /** Key of the media register in the filter store. */
 export const MEDIA_REGISTER = "media";
 
-const KINDS = KIND_FILTERS.filter((kind) => kind !== "all");
 const LINKS = ["linked", "unlinked"] as const;
 
 /** What the gallery can be filtered by; `links` are the links per item. */
@@ -27,8 +26,8 @@ export const mediaFilterFields = (
     id: "kind",
     kind: "values",
     label: t("filter.kind.label"),
-    options: KINDS,
-    valueLabel: labelOf(KINDS, (kind) => t(`filter.kind.${kind}`)),
+    options: KIND_FILTERS,
+    valueLabel: labelOf(KIND_FILTERS, (kind) => t(`filter.kind.${kind}`)),
     valuesOf: kindFilterOf,
   },
   {
@@ -58,7 +57,7 @@ const MISSING_FILTERS: readonly ActiveFilter[] = [
 /** One tap for each kind, the unlinked items and the missing files. */
 export const mediaPresets = (t: TFunction<"media">): FilterPreset[] => [
   { filters: [], id: "all", label: t("filter.kind.all") },
-  ...KINDS.map((kind) => ({
+  ...KIND_FILTERS.map((kind) => ({
     filters: valueIs("kind", kind),
     id: kind,
     label: t(`filter.kind.${kind}`),

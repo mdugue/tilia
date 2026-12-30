@@ -110,7 +110,7 @@ const WIKI_EN = "https://en.wikipedia.org/wiki/";
  * engines and language models know which thing the term means. Each address
  * was opened and checked in December 2026.
  */
-export const GLOSSARY_SAME_AS: Readonly<
+const GLOSSARY_SAME_AS: Readonly<
   Partial<Record<GlossaryId, readonly string[]>>
 > = {
   ahnenpass: [`${WIKI_DE}Ahnenpass`, `${WIKI_EN}Ahnenpass`],

@@ -54,6 +54,9 @@ export const node = (
   return built;
 };
 
+/** GEDCOM 7: a pointer to nothing, as for a person known only by name. */
+export const VOID_POINTER = "@VOID@";
+
 /** Builder for a pointer node; drops falsy children. */
 export const pointerNode = (
   tag: string,

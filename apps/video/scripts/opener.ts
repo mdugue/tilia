@@ -14,6 +14,7 @@ import { TONES } from "../src/parts/brand";
 import type { Tone } from "../src/parts/brand";
 import { langFromArgs } from "../src/parts/lang";
 import { BLURRED_SCALE, blurredOf } from "../src/parts/opener";
+import { ffmpeg } from "./ffmpeg";
 import { openApp } from "./recorder";
 import type { OpenApp } from "./recorder";
 import { openTreeOf } from "./tree";
@@ -102,25 +103,15 @@ try {
   await subject.screenshot({ path: file, quality: JPEG_QUALITY, type: "jpeg" });
   // The copy out of focus: a quarter of the size, blurred once.
   const blurred = path.join(ROOT, blurredOf(`public/openers/tree.${lang}.jpg`));
-  const ffmpeg = Bun.spawn(
-    [
-      "ffmpeg",
-      "-y",
-      "-loglevel",
-      "error",
-      "-i",
-      file,
-      "-vf",
-      `scale=iw/${BLURRED_SCALE}:-1,gblur=sigma=${BLUR_SIGMA}`,
-      "-q:v",
-      "3",
-      blurred,
-    ],
-    { stderr: "inherit" }
-  );
-  if ((await ffmpeg.exited) !== 0) {
-    throw new Error("ffmpeg could not blur the picture.");
-  }
+  await ffmpeg([
+    "-i",
+    file,
+    "-vf",
+    `scale=iw/${BLURRED_SCALE}:-1,gblur=sigma=${BLUR_SIGMA}`,
+    "-q:v",
+    "3",
+    blurred,
+  ]);
   process.stdout.write(`Wrote ${path.relative(ROOT, file)} and its blur\n`);
 } finally {
   await app.close();

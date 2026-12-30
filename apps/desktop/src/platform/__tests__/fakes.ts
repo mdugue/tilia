@@ -89,6 +89,11 @@ export const createFakeFs = (): FakeFs => {
       }
       removeTree(path);
     },
+    rename: async (from, to) => {
+      await Promise.resolve();
+      write(to, read(from));
+      files.delete(from);
+    },
     stat: async (path) => {
       await Promise.resolve();
       read(path);

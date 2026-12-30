@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { addChild, addEvent, addPerson } from "@urahn/core";
+import { addChild, addEvent, addFamily, addPerson, events } from "@urahn/core";
 
 import {
   date,
@@ -8,6 +8,7 @@ import {
   seededStore,
 } from "../../../components/editors/__tests__/fixture";
 import { siblingGroupsOf, parentFamiliesOf, unionsOf } from "../relatives";
+import { summarize } from "../summary";
 import { ageStyleOf, buildTimeline } from "../timeline";
 import type { TimelineRow } from "../timeline";
 
@@ -47,6 +48,25 @@ describe("life timeline", () => {
         : []
     );
     expect(others).toEqual([ids.mother, ids.mother, ids.secondWife]);
+  });
+
+  test("a death that did not happen stays a fact and ends no life", async () => {
+    const { store, ids } = await seededStore();
+    const { childId, eventId } = await store.write((tx) => {
+      const child = addPerson(tx, { name: { given: "Emil" } });
+      addChild(tx, addFamily(tx, { partner1Id: ids.anna }), child);
+      const death = fact(tx, ids.anna, "death", "1770");
+      tx.update(events, death, { isNegated: true });
+      return { childId: child, eventId: death };
+    });
+    const snapshot = await store.snapshot();
+    expect(summarize(snapshot, ids.anna).death).toBeUndefined();
+    expect(summarize(snapshot, ids.anna).ageAtDeath).toBeNull();
+    const rows = buildTimeline(snapshot, ids.anna);
+    expect([...rows.dated, ...rows.undated].map((row) => row.key)).toContain(
+      eventId
+    );
+    expect(buildTimeline(snapshot, childId).dated).toEqual([]);
   });
 
   test("ages are approximate for imprecise dates", async () => {
@@ -91,6 +111,18 @@ describe("life timeline", () => {
       "occupation@-",
       "residence@-",
     ]);
+  });
+
+  test("a death some time after a year ends no life at that year", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      fact(tx, ids.anna, "death", "nach 1730");
+      fact(tx, ids.anna, "residence", "1770");
+    });
+    const { dated } = buildTimeline(await store.snapshot(), ids.anna);
+    expect(dated.map(summary)).toContain("residence@44");
+    // The father died in 1760, 29 years after 1731.
+    expect(dated.map((row) => row.key)).toContain(`parent_death:${ids.father}`);
   });
 
   test("a date that only names its century stands with the undated", async () => {

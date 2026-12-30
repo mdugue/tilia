@@ -25,7 +25,7 @@ const assets: PortraitAsset[] = DEMO_PORTRAITS.map((portrait) => ({
 
 const known = new Set(assets.map((asset) => asset.id));
 
-export const demoPortraitUrl = (name: string): string =>
+const demoPortraitUrl = (name: string): string =>
   // oxlint-disable-next-line unicorn/relative-url-style -- Vite only turns template URLs into assets when they start with "./"
   new URL(`./images/${name}.jpg`, import.meta.url).href;
 

@@ -32,6 +32,7 @@ import { langFromArgs } from "../src/parts/lang";
 import type { Lang } from "../src/parts/lang";
 import type { Line } from "../src/parts/timing";
 import { spokenFromArgs } from "../src/videos";
+import { ffmpeg } from "./ffmpeg";
 
 const LANG = langFromArgs(process.argv);
 const SPOKEN = spokenFromArgs(process.argv, LANG);
@@ -166,9 +167,6 @@ const ssmlWords = (line: Line, plain: boolean): string => {
     return phoneme(line.ipa, line.text);
   }
   const names = [...(plain ? [] : Object.keys(PRONOUNCE)), ...ENGLISH_NAMES];
-  if (names.length === 0) {
-    return escapeXml(line.text);
-  }
   const pattern = new RegExp(`\\b(${names.join("|")})\\b`, "gu");
   return line.text
     .split(pattern)
@@ -217,6 +215,18 @@ const QUIET = 330;
 /** What is kept after the last sound, so a word ends softly. */
 const TAIL_S = 0.08;
 
+/** A WAV of `AZURE_FORMAT` holding these samples. */
+const wavOf = (header: ArrayBuffer, samples: Int16Array): ArrayBuffer => {
+  const bytes = WAV_HEADER_BYTES + samples.length * 2;
+  const out = new ArrayBuffer(bytes);
+  new Uint8Array(out).set(new Uint8Array(header, 0, WAV_HEADER_BYTES));
+  new Int16Array(out, WAV_HEADER_BYTES).set(samples);
+  const view = new DataView(out);
+  view.setUint32(4, bytes - 8, true);
+  view.setUint32(WAV_HEADER_BYTES - 4, samples.length * 2, true);
+  return out;
+};
+
 /**
  * Cuts the silence after the last sound: an HD voice ignores the SSML that
  * asks for none and leaves up to a second, which would count against a slot.
@@ -231,24 +241,7 @@ const trimTail = (sound: ArrayBuffer): ArrayBuffer => {
     samples.length,
     last + 1 + Math.round(TAIL_S * (AZURE_BYTES_PER_S / 2))
   );
-  const bytes = WAV_HEADER_BYTES + keep * 2;
-  const trimmed = sound.slice(0, bytes);
-  const header = new DataView(trimmed);
-  header.setUint32(4, bytes - 8, true);
-  header.setUint32(WAV_HEADER_BYTES - 4, keep * 2, true);
-  return trimmed;
-};
-
-/** A WAV of `AZURE_FORMAT` holding these samples. */
-const wavOf = (header: ArrayBuffer, samples: Int16Array): ArrayBuffer => {
-  const bytes = WAV_HEADER_BYTES + samples.length * 2;
-  const out = new ArrayBuffer(bytes);
-  new Uint8Array(out).set(new Uint8Array(header, 0, WAV_HEADER_BYTES));
-  new Int16Array(out, WAV_HEADER_BYTES).set(samples);
-  const view = new DataView(out);
-  view.setUint32(4, bytes - 8, true);
-  view.setUint32(WAV_HEADER_BYTES - 4, samples.length * 2, true);
-  return out;
+  return wavOf(sound, samples.subarray(0, keep));
 };
 
 const azureSpeak = async (
@@ -464,7 +457,7 @@ const withSay = async (): Promise<void> => {
     const wav = fileOf(line);
     const aiff = wav.replace(/\.wav$/u, ".aiff");
     await run(["say", "-v", SAY_VOICE, "-o", aiff, line.text]);
-    await run(["ffmpeg", "-y", "-loglevel", "error", "-i", aiff, wav]);
+    await ffmpeg(["-i", aiff, wav]);
     await rm(aiff);
   }
 };

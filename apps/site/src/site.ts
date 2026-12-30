@@ -25,7 +25,7 @@ import {
 } from "./pages/guides";
 import { homePage } from "./pages/home";
 import { faqPage, pressPage } from "./pages/info";
-import { layout } from "./pages/layout";
+import { layout, untitled } from "./pages/layout";
 import type { Assets, PageContent } from "./pages/layout";
 import { imprintPage, notFoundPage, privacyPage } from "./pages/legal";
 import { newsPage, versionPage } from "./pages/news";
@@ -123,8 +123,6 @@ const sitemap = (news: News): string => {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join("")}</urlset>\n`;
 };
 
-const TITLE_SUFFIX = / – Urahn$/u;
-
 /**
  * The site for language models (llmstxt.org): what Urahn is, then every
  * page with its title and description, one list per language.
@@ -135,8 +133,7 @@ const llmsTxt = (byPage: ReturnType<typeof pages>, news: News): string => {
     const text = TEXTS[locale];
     const lines = PAGE_IDS.map((page) => {
       const { description, title } = byPage[page](text, locale);
-      const name = title.replace(TITLE_SUFFIX, "");
-      return `- [${name}](${SITE_ORIGIN}${ADDRESSES[page][locale]}): ${description}`;
+      return `- [${untitled(title)}](${SITE_ORIGIN}${ADDRESSES[page][locale]}): ${description}`;
     });
     const versions = versionAddresses(news).map(({ address, version }) => {
       const { description, title } = versionPage(news, version)(text, locale);
@@ -173,36 +170,30 @@ const gedcomPages = (assets: Assets): SiteFile[] => {
  */
 export const buildSite = (assets: Assets, news: News = NO_NEWS): SiteFile[] => {
   const byPage = pages(news);
+  const fileOf = (
+    address: Address,
+    locale: SiteLocale,
+    show: (text: SiteText, locale: SiteLocale) => PageContent
+  ): SiteFile => {
+    const text = TEXTS[locale];
+    return {
+      content: layout({
+        ...show(text, locale),
+        address,
+        assets,
+        locale,
+        text,
+      }),
+      path: `${address[locale].slice(1)}index.html`,
+    };
+  };
   const files = SITE_LOCALES.flatMap((locale) =>
-    PAGE_IDS.map((page): SiteFile => {
-      const address = ADDRESSES[page];
-      const text = TEXTS[locale];
-      return {
-        content: layout({
-          ...byPage[page](text, locale),
-          address,
-          assets,
-          locale,
-          text,
-        }),
-        path: `${address[locale].slice(1)}index.html`,
-      };
-    })
+    PAGE_IDS.map((page) => fileOf(ADDRESSES[page], locale, byPage[page]))
   );
   const versionFiles = SITE_LOCALES.flatMap((locale) =>
-    versionAddresses(news).map(({ address, version }): SiteFile => {
-      const text = TEXTS[locale];
-      return {
-        content: layout({
-          ...versionPage(news, version)(text, locale),
-          address,
-          assets,
-          locale,
-          text,
-        }),
-        path: `${address[locale].slice(1)}index.html`,
-      };
-    })
+    versionAddresses(news).map(({ address, version }) =>
+      fileOf(address, locale, versionPage(news, version))
+    )
   );
   const text = TEXTS[NOT_FOUND_LOCALE];
   return [

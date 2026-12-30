@@ -330,12 +330,15 @@ export const saveOnComputerAs = async (
 };
 
 /**
- * The names of the places in such a file, read from its `tree.sqlite` as
- * another program on the computer would: what the app has written there.
+ * One column of a table in such a file, in order, read from its
+ * `tree.sqlite` as another program on the computer would: what the app has
+ * written there.
  */
-export const placeNamesInFile = async (
+const columnInFile = async (
   page: Page,
-  name: string
+  name: string,
+  table: string,
+  column: string
 ): Promise<string[]> => {
   const copy = await fileOnComputer(page, name);
   const { sqlite } = await readUrahnArchive(
@@ -346,15 +349,28 @@ export const placeNamesInFile = async (
   const opened = new Database(database, { readonly: true });
   try {
     return opened
-      .query<{ name: string }, []>(
-        "SELECT name FROM places WHERE deleted_at IS NULL ORDER BY name"
+      .query<{ value: string }, []>(
+        `SELECT ${column} AS value FROM ${table} WHERE deleted_at IS NULL ORDER BY value`
       )
       .all()
-      .map((row) => row.name);
+      .map((row) => row.value);
   } finally {
     opened.close();
   }
 };
+
+/** The names of the places in such a file. */
+export const placeNamesInFile = async (
+  page: Page,
+  name: string
+): Promise<string[]> => await columnInFile(page, name, "places", "name");
+
+/** The kinds of the posters kept in such a file. */
+export const designKindsInFile = async (
+  page: Page,
+  name: string
+): Promise<string[]> =>
+  await columnInFile(page, name, "poster_designs", "kind");
 
 /**
  * Chooses an entry of an event row's one menu ("Mehr zu …"): adding people,

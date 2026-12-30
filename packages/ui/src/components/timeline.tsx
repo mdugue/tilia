@@ -1,8 +1,9 @@
 import { Button } from "@ui-sdk/react/button";
+import { eraOf } from "@urahn/core";
 import { Undo2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { useTranslation } from "../i18n";
+import { useLocale, useTranslation } from "../i18n";
 
 /*
  * A life or a union told in order (person page, family page): a line with
@@ -85,6 +86,20 @@ interface TimelineMarkProps {
   stop?: number;
 }
 
+/** "44" over "v. Chr.": the column is as wide as four digits. */
+const YearMark = ({ year }: { year: number }) => {
+  const era = eraOf(year, useLocale());
+  return era === "" ? (
+    year
+  ) : (
+    <span className="text-end text-xs leading-none whitespace-nowrap">
+      {Math.abs(year)}
+      <br />
+      {era}
+    </span>
+  );
+};
+
 /** The first two columns of a row: the year and the point on the line. */
 export const TimelineMark = ({ year, stop }: TimelineMarkProps) => (
   <>
@@ -92,7 +107,7 @@ export const TimelineMark = ({ year, stop }: TimelineMarkProps) => (
       aria-hidden="true"
       className="text-muted-foreground flex h-[var(--timeline-line)] items-center justify-end text-sm tabular-nums"
     >
-      {year}
+      {year === null ? null : <YearMark year={year} />}
     </span>
     <span
       aria-hidden="true"

@@ -7,6 +7,8 @@ import type {
 } from "../../snapshot/types";
 import type { FileStand } from "../../tree-merge/base.ts";
 import { fromExtension } from "../shared/extensions.ts";
+import { PRIVATE_RESTRICTIONS, restrictionsOf } from "../shared/vocabulary.ts";
+import { node } from "../syntax/index.ts";
 import type { GedcomNode, GedcomVersion } from "../syntax/index.ts";
 
 export interface GedcomExportOptions {
@@ -15,7 +17,8 @@ export interface GedcomExportOptions {
   sourceSystem?: string;
   /**
    * Omit private persons and whoever may be alive (`isTreatedAsLiving`),
-   * and their events.
+   * and their events; also families, events, names and pictures marked as
+   * not for others (`RESN`).
    */
   excludeLiving?: boolean;
   /** File name per media item, for FILE paths; default: `mediaPath()`. */
@@ -36,7 +39,6 @@ export type XrefKind =
   | "repository"
   | "media"
   | "place"
-  | "note"
   | "submitter";
 
 /** What every PLAC of one place says, whatever it stands under. */
@@ -45,7 +47,7 @@ export interface PlaceLine {
   translations: GedcomNode[];
 }
 
-export interface SharedNote {
+interface SharedNote {
   xref: string;
   note: ResearchNote;
 }
@@ -73,6 +75,21 @@ export interface ExportContext {
   todayJdn: number | undefined;
 }
 
+/**
+ * Whether a file without the living leaves out what carries this mark: the
+ * user or the file said it is not for others (`RESN`), alive or not.
+ */
+export const isHeldBack = (
+  { excludeLiving = false }: GedcomExportOptions,
+  { extensions }: { extensions: readonly GedcomExtensionNode[] | null }
+): boolean =>
+  excludeLiving &&
+  (extensions ?? []).some(
+    ({ tag, value }) =>
+      tag === "RESN" &&
+      restrictionsOf(value).some((flag) => PRIVATE_RESTRICTIONS.has(flag))
+  );
+
 /** Today as the options give it, for whether someone may be alive. */
 export const todayOf = (options: GedcomExportOptions): number | undefined =>
   options.now ? jdnOfDate(options.now()) : undefined;
@@ -82,6 +99,12 @@ export const isModern = (ctx: ExportContext): boolean => ctx.version === "7.0";
 export const present = (
   nodes: readonly (GedcomNode | undefined)[]
 ): GedcomNode[] => nodes.filter((child) => child !== undefined);
+
+/** `node` for a text that may be missing or empty: then there is none. */
+export const piece = (
+  tag: string,
+  value: string | null | undefined
+): GedcomNode | undefined => (value ? node(tag, value) : undefined);
 
 const byId = (left: { id: string }, right: { id: string }): number =>
   left.id < right.id ? -1 : Number(left.id > right.id);
@@ -135,7 +158,7 @@ const mergeTarget = (
 ): GedcomNode | undefined => {
   const isPointerShell =
     shell.pointer === undefined || POINTER_SHELL_TAGS.has(shell.tag);
-  if (shell.value !== undefined || !isPointerShell) {
+  if (!(shell.shell && isPointerShell)) {
     return undefined;
   }
   return nodes.find(
@@ -192,14 +215,12 @@ export const hasExtension = (
   ...path: string[]
 ): boolean => {
   let level = extensions ?? [];
-  for (const [index, tag] of path.entries()) {
+  for (const tag of path) {
     const found = level.find((extension) => extension.tag === tag);
     if (!found) {
       return false;
     }
-    if (index < path.length - 1) {
-      level = found.children ?? [];
-    }
+    level = found.children ?? [];
   }
   return true;
 };

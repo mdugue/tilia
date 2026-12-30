@@ -53,3 +53,19 @@ test("a partner or a parent gets no offer", async () => {
   ).toEqual([]);
   expect(likelySurnames(snapshot, null)).toEqual([]);
 });
+
+test("a surname is offered with its particle", async () => {
+  const { store, ids } = await seededStore();
+  await store.write((tx) => {
+    addName(tx, ids.anna, {
+      given: "Anna",
+      surname: "Berg",
+      surnamePrefix: "von",
+      type: "birth",
+    });
+  });
+  const snapshot = await store.snapshot();
+  expect(
+    likelySurnames(snapshot, { familyId: ids.family, kind: "family-child" })
+  ).toEqual(["von Berg", "Lindner"]);
+});

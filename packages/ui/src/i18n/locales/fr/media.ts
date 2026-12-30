@@ -170,7 +170,6 @@ export default {
     y: "Haut\u00A0%",
   },
   sections: {
-    details: "Description et transcription",
     file: "Fichier",
   },
   title: "Médias",

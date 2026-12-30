@@ -168,7 +168,6 @@ export default {
     y: "Top\u00A0%",
   },
   sections: {
-    details: "Description and transcription",
     file: "File",
   },
   title: "Media",

@@ -37,6 +37,9 @@ export type HistoricalDate =
   | { kind: "period"; from?: DatePoint; to?: DatePoint; phrase?: string }
   | { kind: "text"; text: string };
 
+/** A date that is more than its text. */
+export type DateBody = Exclude<HistoricalDate, { kind: "text" }>;
+
 export type DateLocale = Locale;
 
 export interface JdnRange {

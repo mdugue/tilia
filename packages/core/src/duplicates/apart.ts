@@ -1,5 +1,5 @@
 import type { TreeSnapshot } from "../snapshot/types";
-import { META_KEYS } from "../store/meta-keys";
+import { META_KEYS, parseStoredList } from "../store/meta-keys";
 import type { Tx } from "../store/tx";
 
 /*
@@ -22,19 +22,12 @@ const pairsAmong = (ids: readonly string[]): string[] =>
     ids.slice(index + 1).map((second) => pairKey(first, second))
   );
 
-const parsePairs = (stored: string | undefined): string[] => {
-  if (!stored) {
-    return [];
-  }
-  try {
-    const value: unknown = JSON.parse(stored);
-    return Array.isArray(value)
-      ? value.filter((entry) => typeof entry === "string")
-      : [];
-  } catch {
-    return [];
-  }
-};
+/** The pairs as stored, some of them carried over from a merged record. */
+const storedPairs = (snapshot: TreeSnapshot): string[] =>
+  parseStoredList(
+    snapshot.meta.get(META_KEYS.keptApart),
+    (entry) => typeof entry === "string"
+  );
 
 const isThere = (snapshot: TreeSnapshot, id: string): boolean =>
   snapshot.persons.has(id) ||
@@ -53,7 +46,7 @@ export const keptApart = (snapshot: TreeSnapshot): ReadonlySet<string> => {
     return before;
   }
   const pairs = new Set(
-    parsePairs(snapshot.meta.get(META_KEYS.keptApart)).flatMap((entry) => {
+    storedPairs(snapshot).flatMap((entry) => {
       const [first, second, ...gone] = entry.split(SEPARATOR);
       return first && second && !gone.some((id) => isThere(snapshot, id))
         ? [pairKey(first, second)]
@@ -84,7 +77,7 @@ export const setKeptApart = (
 ): void => {
   const pairs = pairsAmong(ids);
   const said = new Set(pairs);
-  const others = parsePairs(snapshot.meta.get(META_KEYS.keptApart)).filter(
+  const others = storedPairs(snapshot).filter(
     (entry) => !said.has(entry.split(SEPARATOR).slice(0, 2).join(SEPARATOR))
   );
   store(tx, new Set([...others, ...(apart ? pairs : [])]));
@@ -108,12 +101,6 @@ export const carryKeptApart = (
       : [];
   });
   if (carried.length > 0) {
-    store(
-      tx,
-      new Set([
-        ...parsePairs(snapshot.meta.get(META_KEYS.keptApart)),
-        ...carried,
-      ])
-    );
+    store(tx, new Set([...storedPairs(snapshot), ...carried]));
   }
 };

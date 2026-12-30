@@ -206,22 +206,60 @@ describe("names whose order the pieces tell", () => {
     });
   });
 
-  test("a family name first behind a title comes back the same", async () => {
-    const file = `${HEADER_7}0 @I1@ INDI
-1 NAME Dr. /Nagy/ Imre
+  test.each([null, "jr."])(
+    "a family name first behind a title comes back the same (suffix %p)",
+    async (suffix) => {
+      const file = `${HEADER_7}0 @I1@ INDI
+1 NAME Dr. /Nagy/ Imre${suffix ? ` ${suffix}` : ""}
 2 NPFX Dr.
 2 GIVN Imre
 2 SURN Nagy
-0 TRLR
+${suffix ? `2 NSFX ${suffix}\n` : ""}0 TRLR
 `;
-    const { snapshot } = await importText(file);
-    const [id] = snapshot.persons.keys();
-    expect(primaryName(snapshot, id ?? "")).toMatchObject({
-      given: "Imre",
-      prefix: "Dr.",
-      suffix: null,
-      surname: "Nagy",
-      surnameFirst: true,
+      const { snapshot } = await importText(file);
+      const [id] = snapshot.persons.keys();
+      expect(primaryName(snapshot, id ?? "")).toMatchObject({
+        given: "Imre",
+        prefix: "Dr.",
+        suffix,
+        surname: "Nagy",
+        surnameFirst: true,
+      });
+    }
+  );
+
+  test("a surname prefix before the slash is not a given name", async () => {
+    const { snapshot } = await importText(
+      `${HEADER_5}0 @I1@ INDI\n1 NAME Karl von /Thal/\n2 SPFX von\n0 TRLR\n`
+    );
+    expect(exportGedcom(snapshot, { version: "5.5.1" }).text).toContain(
+      "1 NAME Karl /von Thal/\n"
+    );
+  });
+});
+
+describe("a NAME without a name", () => {
+  test.each([
+    "2 ROMN Taro /Yamada/\n3 TYPE romaji\n",
+    "2 _RUFNAME Hans\n",
+    "2 _DATE 1900\n",
+  ])("is kept for what stands below it: %j", async (below) => {
+    const { report, snapshot } = await importText(
+      `${HEADER_5}0 @I1@ INDI\n1 NAME //\n${below}0 TRLR\n`
+    );
+    const { text } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "5.5.1",
     });
+    expect(text).toContain(`1 NAME\n${below}`);
+    expect(report.preservedTags).toEqual({});
+  });
+
+  test("pieces written without a value make no name", async () => {
+    const { report, snapshot } = await importText(
+      `${HEADER_5}0 @I1@ INDI\n1 NAME //\n2 GIVN\n2 SURN \n0 TRLR\n`
+    );
+    expect(snapshot.names.size).toBe(0);
+    expect(report.preservedTags).toEqual({});
   });
 });

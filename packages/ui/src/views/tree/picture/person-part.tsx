@@ -1,5 +1,5 @@
 import { memo } from "react";
-import type { CSSProperties, MouseEvent } from "react";
+import type { MouseEvent } from "react";
 
 import { CanvasItem } from "../../../components/canvas/canvas-parts";
 import {
@@ -81,7 +81,6 @@ const PersonPartCard = ({
       notePreview(personId, isPlace ? TREE_ROOT_SLOT : TREE_PANEL_SLOT);
     }
   };
-  const style: CSSProperties = tintStyle(tint);
   const item = (
     <CanvasItem
       {...link}
@@ -125,7 +124,7 @@ const PersonPartCard = ({
         setPointed("hovered", key, false);
       }}
       render={trigger}
-      style={style}
+      style={tintStyle(tint)}
       value={key}
     >
       {bent ? (

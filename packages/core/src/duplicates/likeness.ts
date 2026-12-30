@@ -8,7 +8,8 @@ import { saysOf } from "./fields";
 const MAX_DISTANCE_KM = 10;
 type Position = Pick<Place, "lat" | "lng">;
 
-const kilometresApart = (a: Position, b: Position): number => {
+/** How far two places are apart; 0 where one of them is on no map. */
+export const kilometresApart = (a: Position, b: Position): number => {
   if (a.lat === null || a.lng === null || b.lat === null || b.lng === null) {
     return 0;
   }

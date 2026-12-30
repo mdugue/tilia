@@ -457,7 +457,7 @@ const TEXTS: Partial<Record<VitalKind, (cast: Cast) => string>> = {
 };
 
 /** The register entry as a transcriber would have typed it. */
-export const transcribe = (
+const transcribe = (
   catalog: DemoCatalog,
   record: VitalRecord
 ): string | null => {
@@ -497,12 +497,7 @@ const coverageOf = (record: VitalRecord): number => {
     return SPECIAL_COVERAGE;
   }
   const year = yearOfJdn(record.jdn);
-  for (const [until, share] of COVERAGE) {
-    if (year < until) {
-      return share;
-    }
-  }
-  return MODERN_COVERAGE;
+  return COVERAGE.find(([until]) => year < until)?.[1] ?? MODERN_COVERAGE;
 };
 
 /** Civil registers were read in the original, church books mostly too. */

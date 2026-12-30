@@ -55,7 +55,7 @@ export default {
     doneWith_other: "Mesclado em: {{name}} e mais {{count}} pessoas",
     noTwin: "Não aparece",
     parentAndChild:
-      "Os dois estão ligados como pai ou mãe e filho, por isso não podem ser mesclados.",
+      "Os dois estão ligados como antepassado e descendente, por isso não podem ser mesclados.",
     portraitOf: "Retrato do registro {{number}}: {{name}}",
     rows: {
       child: "Filhos",

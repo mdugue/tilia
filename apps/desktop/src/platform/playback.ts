@@ -5,6 +5,7 @@ import {
 } from "@urahn/core";
 import type { MediaDerivativeAdapter } from "@urahn/core";
 
+import { toBytes } from "./database";
 import type { Invoke } from "./deps";
 
 const PLAYBACK_MIME = "video/mp4";
@@ -17,16 +18,6 @@ const CANCELLED = "cancelled";
 
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
-
-const toBytes = (value: unknown): Uint8Array | null => {
-  if (value instanceof Uint8Array) {
-    return value;
-  }
-  if (value instanceof ArrayBuffer) {
-    return new Uint8Array(value);
-  }
-  return Array.isArray(value) ? Uint8Array.from(value) : null;
-};
 
 /**
  * `MediaDerivativeAdapter.derive` for the desktop app: the `playback` kind
@@ -73,7 +64,7 @@ export const createPlaybackDerive =
           },
         })
       );
-      return converted ? { bytes: converted, mimeType: PLAYBACK_MIME } : null;
+      return { bytes: converted, mimeType: PLAYBACK_MIME };
     } catch (error) {
       const message = messageOf(error);
       if (message === UNAVAILABLE || message === CANCELLED) {

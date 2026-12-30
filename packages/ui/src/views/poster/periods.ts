@@ -81,6 +81,14 @@ export interface Periods {
   labelOf: (key: string) => string;
 }
 
+/** What a period is called. */
+export interface PeriodWords {
+  /** "18. Jh." for 18. */
+  century: (century: number) => string;
+  /** "1850–1874", and one year alone where both are the same. */
+  yearRange: (from: number, to: number) => string;
+}
+
 /**
  * Every person's period of birth, where its date fits one; the key is the
  * period's first year. A century is named in words ("19th century"),
@@ -89,7 +97,7 @@ export interface Periods {
 export const periodsOf = (
   snapshot: TreeSnapshot,
   period: PosterPeriod,
-  century: (century: number) => string
+  words: PeriodWords
 ): Periods => {
   const born = new Map<string, BirthSpan>();
   for (const id of snapshot.persons.keys()) {
@@ -107,9 +115,9 @@ export const periodsOf = (
     },
     labelOf: (key) => {
       const start = Number(key);
-      return step === CENTURY
-        ? century(centuryOf(start))
-        : `${start}–${start + step - 1}`;
+      return step === CENTURY && start >= 0
+        ? words.century(centuryOf(start))
+        : words.yearRange(start, start + step - 1);
     },
   };
 };

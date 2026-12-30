@@ -4,6 +4,7 @@ import {
   addEvent,
   addPerson,
   deletePerson,
+  mediaItems,
   openTreeStore,
   parseDate,
 } from "@urahn/core";
@@ -63,6 +64,26 @@ describe("describeChange", () => {
     }
     expect(describeChange(deleted, await store.snapshot(), translate)).toBe(
       "persons delete: Anna Schmidt"
+    );
+  });
+
+  test("names a medium without a title by its file", async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    await store.write((tx) =>
+      tx.insert(mediaItems, {
+        fileExtension: "jpg",
+        byteSize: 1,
+        mimeType: "image/jpeg",
+        originalName: "Fotos/Hochzeit 1921.jpg",
+        sha256: "0".repeat(64),
+      })
+    );
+    const [added] = await store.history();
+    if (!added) {
+      throw new Error("expected a history entry");
+    }
+    expect(describeChange(added, await store.snapshot(), translate)).toBe(
+      "media_items insert: Hochzeit 1921.jpg"
     );
   });
 });

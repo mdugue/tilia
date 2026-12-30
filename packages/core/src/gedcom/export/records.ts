@@ -2,11 +2,12 @@ import { extensionOf, hasMediaFile, mediaPath } from "../../media/service";
 import type { MediaItem, Repository, Source } from "../../snapshot/types";
 import { mediumOfMimeType } from "../shared/media.ts";
 import { decodeSourceType, encodeSourceType } from "../shared/vocabulary.ts";
-import { node, pointerNode } from "../syntax/index.ts";
+import { node, pointerNode, VOID_POINTER } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
   hasExtension,
   isModern,
+  piece,
   present,
   withExtensions,
   xrefOf,
@@ -14,11 +15,6 @@ import {
 import type { ExportContext, GedcomExportOptions } from "./context.ts";
 import { dateNode, mediaNodes, noteNodes } from "./details.ts";
 import { stampNodes, uidNode } from "./stamps.ts";
-
-const VOID_POINTER = "@VOID@";
-
-const piece = (tag: string, value: string | null): GedcomNode | undefined =>
-  value ? node(tag, value) : undefined;
 
 // --- Sources and repositories ----------------------------------------------
 

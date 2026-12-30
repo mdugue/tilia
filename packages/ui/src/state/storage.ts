@@ -21,7 +21,7 @@ export const useStorageKind = (): StorageKind =>
 
 /** A project the browser keeps needs a backup; a folder on disk does not. */
 export const needsBackup = (storage: StorageKind): boolean =>
-  storage === "browser" || storage === "memory";
+  storage !== "desktop";
 
 /**
  * Whether the browser has promised to keep its storage; `null` while

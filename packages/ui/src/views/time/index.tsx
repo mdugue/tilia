@@ -1,5 +1,6 @@
 import type { CanvasRect } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
+import { formatYear } from "@urahn/core";
 import { CalendarRangeIcon, ChevronUpIcon } from "lucide-react";
 import {
   useEffectEvent,
@@ -8,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { CSSProperties, RefObject } from "react";
+import type { RefObject } from "react";
 
 import { boxAhead } from "../../components/canvas/ahead";
 import { prefersReducedMotion } from "../../components/canvas/canvas";
@@ -91,8 +92,8 @@ const useGroupName = (rootId: string | null, count: number) => {
     if (rootId === null) {
       const from = generation ?? 0;
       return t("time.born", {
-        from: String(from),
-        to: String(from + periodOf(count) - 1),
+        from: labels.year(from),
+        to: labels.year(from + periodOf(count) - 1),
       });
     }
     const name = labels.person(rootId);
@@ -141,6 +142,7 @@ const Head = ({
 
 /** The years above the lives, with a line down at each. */
 const Axis = ({ from, scale, width }: Scale) => {
+  const locale = useLocale();
   const step = STEPS.find((one) => one * scale >= LABEL_ROOM) ?? 500;
   const first = Math.ceil(from / step) * step;
   const last = from + (width - EDGE * 2) / scale;
@@ -155,7 +157,7 @@ const Axis = ({ from, scale, width }: Scale) => {
           key={year}
           style={{ insetInlineStart: EDGE + (year - from) * scale }}
         >
-          {year}
+          {formatYear(year, locale)}
         </span>
       ))}
     </div>
@@ -207,12 +209,6 @@ const OwnTime = ({ axis, years }: { axis: Scale; years: Years }) => (
     }}
   />
 );
-
-const livesStyle = (
-  width: number,
-  height: number,
-  zoom: number
-): CSSProperties => ({ ...cssVars({ "--zoom": zoom }), height, width });
 
 /**
  * The names a row is found by, worked out once: they are asked for with every
@@ -306,7 +302,6 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
     }),
     [from, afar, zoom]
   );
-  const all = allYearsOf(snapshot);
   const nameOf = useGroupName(rootId, lives.length);
   const isAll = zoom >= ALL_LIVES;
   const rows = useMemo(
@@ -366,7 +361,7 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
   const at = rows.findIndex(
     (row) => row.kind === "life" && row.personId === rootId
   );
-  const own = rootId ? all.get(rootId) : undefined;
+  const own = rootId ? allYearsOf(snapshot).get(rootId) : undefined;
   const ownMiddle = own ? (own.from + own.to) / 2 : from;
   const centred = useRef<{ lives: unknown; rootId: string | null } | null>(
     null
@@ -473,7 +468,11 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
         <div
           className="urahn-lives"
           ref={livesRef}
-          style={livesStyle(axis.width, tops.at(-1) ?? 0, zoom)}
+          style={{
+            ...cssVars({ "--zoom": zoom }),
+            height: tops.at(-1) ?? 0,
+            width: axis.width,
+          }}
         >
           <span hidden ref={drawing} />
           {own ? <OwnTime axis={axis} years={own} /> : null}

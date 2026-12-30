@@ -1,6 +1,7 @@
 import { gregorianSystem } from "../dates/calendar-civil";
 import { fromCanonical } from "../dates/canonical";
 import { todayAsJdn } from "../sanity/context";
+import { principalEvent } from "../snapshot/selectors";
 import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
 import { isAlive } from "./life";
 
@@ -51,9 +52,9 @@ const dayOf = (event: LifeEvent): DayOfYear | null => {
 
 const peopleOf = (snapshot: TreeSnapshot, event: LifeEvent): string[] => {
   if (event.type === "marriage" && event.familyId) {
-    return (snapshot.partnersByFamily.get(event.familyId) ?? [])
-      .map((partner) => partner.personId)
-      .filter((personId) => personId !== null);
+    return (snapshot.partnersByFamily.get(event.familyId) ?? []).map(
+      (partner) => partner.personId
+    );
   }
   return (snapshot.participantsByEvent.get(event.id) ?? [])
     .filter((participant) => participant.role === "principal")
@@ -93,7 +94,12 @@ export const upcomingAnniversaries = (
     }
     const personIds = peopleOf(snapshot, event);
     const [first] = personIds;
-    if (!first) {
+    // Nobody was born twice: of two dates that disagree the preferred counts.
+    const preferred =
+      first && event.type !== "marriage"
+        ? principalEvent(snapshot, first, [event.type])
+        : undefined;
+    if (!first || (preferred && preferred !== event)) {
       continue;
     }
     found.push({

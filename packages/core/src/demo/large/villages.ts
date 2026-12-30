@@ -137,22 +137,22 @@ const BY_CITY: ReadonlyMap<string, Village> = new Map(
   VILLAGES.map((village) => [village.city, village])
 );
 
+export const findVillage = (key: string): Village | undefined =>
+  BY_KEY.get(key) ?? BY_CITY.get(key);
+
 export const villageOf = (key: string): Village => {
-  const village = BY_KEY.get(key) ?? BY_CITY.get(key);
+  const village = findVillage(key);
   if (!village) {
     throw new Error(`Demo data refers to unknown village "${key}"`);
   }
   return village;
 };
 
-export const findVillage = (key: string): Village | undefined =>
-  BY_KEY.get(key) ?? BY_CITY.get(key);
-
 /**
  * Protestant German territories kept the Julian calendar until
  * 18 February 1700 and continued with 1 March 1700 (Gregorian).
  */
-export const GREGORIAN_SWITCH_JDN = jdnOf(1700, 3, 1);
+const GREGORIAN_SWITCH_JDN = jdnOf(1700, 3, 1);
 
 /** Whether a register entry of this day was written in the Julian calendar. */
 export const usesJulian = (village: Village, jdn: number): boolean =>

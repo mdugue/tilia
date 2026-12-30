@@ -10,7 +10,7 @@ import { GOV_ITEM_PATH, SITES } from "./research-links";
  * fetched: everything comes from the address itself.
  */
 
-export interface LinkSource {
+interface LinkSource {
   title: string;
   type: SourceType;
 }

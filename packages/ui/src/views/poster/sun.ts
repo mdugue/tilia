@@ -19,14 +19,16 @@ import type {
   Spot,
   TimeScale,
 } from "./arrange";
-import { countKeys, groupsOf, legendEntries, OTHER } from "./colours";
+import { bySize, countKeys, groupsOf, legendEntries, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
 import { inTimeOrder, periodsOf } from "./periods";
-import type { Periods, PosterPeriod } from "./periods";
+import type { Periods, PeriodWords, PosterPeriod } from "./periods";
 import {
   ancestorsOf,
   CORE,
+  discFont,
+  discPartners,
   familyOf,
   isWholeRing,
   fieldsBelow,
@@ -36,7 +38,14 @@ import {
   ringSegment,
   twoLines,
 } from "./rings";
-import type { Descent, Family, Field, NameWords, RingSegment } from "./rings";
+import type {
+  Descent,
+  DiscPartner,
+  Family,
+  Field,
+  NameWords,
+  RingSegment,
+} from "./rings";
 
 /**
  * Everyone as sun fans: every stem (a person without parents in the tree
@@ -65,14 +74,14 @@ export const SUN_COLOURINGS: readonly SunColouring[] = [
 export interface SunFan {
   founderId: string;
   /** Who married the founder: their place is the founder's disc. */
-  partnerIds: readonly string[];
+  partners: readonly DiscPartner[];
   /** Colour of the founder's disc. */
   group: number;
   x: number;
   y: number;
   segments: RingSegment[];
-  /** The founder's name in lines, and the partner's first name. */
-  founder: { lines: string[]; partner: string | null; fontSize: number };
+  /** The founder's name in lines; the partners stand under it. */
+  founder: { lines: string[]; fontSize: number };
   ancestor: boolean;
   /** Generations around the founder. */
   depth: number;
@@ -129,11 +138,9 @@ export interface SunLayout {
 }
 
 /** Words the layout cannot know itself. */
-export interface SunWords extends NameWords {
+export interface SunWords extends NameWords, PeriodWords {
   /** How wide a text is in the poster's font, in font heights. */
   width: Measure;
-  /** "18. Jh." for 18. */
-  century: (century: number) => string;
   /** "Stamm Johann Lindner" for the stem a founder begins. */
   stem: (name: string) => string;
   /** Legend for everyone whose key is not known (no place, no line). */
@@ -265,7 +272,12 @@ const stemOf = (
       profile[bin % BINS] = Math.max(profile[bin % BINS] ?? 0, outer);
     }
   }
-  const partners = marriedIn.get(founderId) ?? [];
+  // In the order of the weddings. A partner whose own turn came first has a
+  // fan already.
+  const married = new Set(marriedIn.get(founderId));
+  const partners = (family.partners.get(founderId) ?? []).filter(
+    (partner) => married.has(partner) && !seen.has(partner)
+  );
   for (const partner of partners) {
     seen.add(partner);
   }
@@ -460,23 +472,8 @@ const axisOf = (scale: TimeScale, dx: number, y: number): SunAxis => {
 };
 
 /** Most persons of a stem decide the colour of its disc and where it goes. */
-const commonest = (keys: (string | null)[]): string | null => {
-  const counts = new Map<string, number>();
-  for (const key of keys) {
-    if (key !== null) {
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-  }
-  let best: string | null = null;
-  let most = 0;
-  for (const [key, count] of counts) {
-    if (count > most) {
-      best = key;
-      most = count;
-    }
-  }
-  return best;
-};
+const commonest = (keys: (string | null)[]): string | null =>
+  bySize(countKeys(keys))[0] ?? null;
 
 const LABEL_MIN_PERSONS = 30;
 /** Height of the names behind the fans of a group. */
@@ -569,7 +566,7 @@ const onSheet = (
   arranged: { spots: Spot[]; scale: TimeScale | null }
 ) => {
   const placed: Placed[] = stems.map((stem, index) => ({
-    ...(arranged.spots[index] ?? { turn: 0, x: 0, y: 0 }),
+    ...(arranged.spots[index] ?? AT_MIDDLE),
     group: groups[index] ?? OTHER,
     stem,
   }));
@@ -827,18 +824,21 @@ export interface SunChoice {
   before?: TreeSnapshot;
 }
 
+/** The keys of a stem's founder and of everyone in its fields. */
+const keysIn = (
+  stem: Stem,
+  key: (id: string, stem: Stem) => string | null
+): (string | null)[] =>
+  [stem.founderId, ...stem.fields.map((field) => field.personId)].map((id) =>
+    key(id, stem)
+  );
+
 /** How many persons each colour is for, partners as often as they stand. */
 const countStems = (
   stems: readonly Stem[],
   key: (id: string, stem: Stem) => string | null
 ): Map<string | null, number> =>
-  countKeys(
-    stems.flatMap((stem) =>
-      [stem.founderId, ...stem.fields.map((field) => field.personId)].map(
-        (id) => key(id, stem)
-      )
-    )
-  );
+  countKeys(stems.flatMap((stem) => keysIn(stem, key)));
 
 /** The same in the tree with whom the user left out. */
 const keysBefore = (
@@ -873,21 +873,9 @@ export const layoutSun = (
   const names = namesOf(snapshot, words);
   const stems = stemsOf(snapshot, family);
   const born =
-    colouring === "born"
-      ? periodsOf(before ?? snapshot, period, words.century)
-      : null;
+    colouring === "born" ? periodsOf(before ?? snapshot, period, words) : null;
   const key = keyOf(snapshot, family, colouring, born);
   const counts = countStems(stems, key);
-  const stemKeys = new Map<Stem, string | null>();
-  for (const stem of stems) {
-    const own = [stem.founderId, ...stem.fields.map((field) => field.personId)];
-    stemKeys.set(
-      stem,
-      colouring === "lineage"
-        ? commonest(own.map((id) => key(id, stem)))
-        : key(stem.founderId, stem)
-    );
-  }
   const groups = groupsOf(
     counts,
     colouring === "born" ? inTimeOrder : undefined,
@@ -896,7 +884,11 @@ export const layoutSun = (
   const groupOfKey = (found: string | null): number =>
     found === null ? OTHER : (groups.get(found) ?? OTHER);
   const stemGroups = stems.map((stem) =>
-    groupOfKey(stemKeys.get(stem) ?? null)
+    groupOfKey(
+      colouring === "lineage"
+        ? commonest(keysIn(stem, key))
+        : key(stem.founderId, stem)
+    )
   );
   const labelOf = (found: string): string =>
     labelIn(found, born, colouring === "stem", (id) =>
@@ -965,6 +957,8 @@ export const layoutSun = (
     arranged
   );
 
+  const firstNameOf = (id: string): string =>
+    names.full(id).split(" ")[0] ?? "";
   const nameSizes: number[] = [];
   let shown = 0;
   const fans: SunFan[] = placed.map((fan) => {
@@ -977,15 +971,12 @@ export const layoutSun = (
       return segment;
     });
     const lines = twoLines(names.full(fan.stem.founderId));
-    const [partner] = fan.stem.partners;
-    const partnerName = partner
-      ? (names.full(partner).split(" ")[0] ?? null)
-      : null;
-    const widest = Math.max(
+    const partners = discPartners(fan.stem.partners, firstNameOf);
+    const widths = [
       ...lines.map((line) => words.width(line, true)),
-      partnerName ? words.width(`∞ ${partnerName}`) : 0
-    );
-    const fontSize = Math.min((2 * CORE * 0.85) / widest, MOST_FOUNDER_FONT);
+      ...partners.map(({ text }) => words.width(text)),
+    ];
+    const fontSize = Math.min(discFont(widths, CORE, 0.85), MOST_FOUNDER_FONT);
     nameSizes.push(fontSize);
     shown += fan.stem.persons;
     return {
@@ -999,10 +990,10 @@ export const layoutSun = (
           }
         : {}),
       depth: fan.stem.depth,
-      founder: { fontSize, lines, partner: partnerName },
+      founder: { fontSize, lines },
       founderId: fan.stem.founderId,
       group: fan.group,
-      partnerIds: fan.stem.partners,
+      partners,
       segments,
       x: fan.x,
       y: fan.y,
@@ -1012,13 +1003,11 @@ export const layoutSun = (
   const bridges = bridgesOf(family, fans);
   const ties = tiesOf(snapshot, fans);
 
-  const legend: LegendEntry[] = [...groups.entries()]
-    .toSorted((a, b) => a[1] - b[1])
-    .map(([found, group]) => ({
-      group,
-      label: labelOf(found),
-      persons: counts.get(found) ?? 0,
-    }));
+  const legend: LegendEntry[] = [...groups].map(([found, group]) => ({
+    group,
+    label: labelOf(found),
+    persons: counts.get(found) ?? 0,
+  }));
   const unknown = counts.get(null) ?? 0;
   if (unknown > 0) {
     legend.push({ group: OTHER, label: words.unknown, persons: unknown });

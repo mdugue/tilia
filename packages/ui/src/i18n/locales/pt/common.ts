@@ -8,7 +8,6 @@ export default {
     delete: "Excluir",
     more: "Mais ações",
     edit: "Editar",
-    open: "Abrir",
     options: "Opções",
     view: "Ver",
     remove: "Remover",
@@ -79,8 +78,6 @@ export default {
     opens: "Abre {{host}} com: {{fields}}",
     sends: "Envia para {{host}}: {{fields}}",
   },
-  none: "–",
-  optional: "opcional",
   problems: {
     "cannot-create": {
       text: "O Urahn não tem permissão para gravar neste local: {{folder}}",
@@ -192,7 +189,6 @@ export default {
     hint: "Espaço pega, as setas movem, Espaço solta, Esc cancela.",
     move: "{{name}}, posição {{position}} de {{total}}.",
   },
-  unknown: "Desconhecido",
   unnamed: "Sem nome",
   /** A person without a name. */
   unnamedPerson: "Sem nome",

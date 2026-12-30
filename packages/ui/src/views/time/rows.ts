@@ -68,7 +68,7 @@ export const generationsFrom = (
 };
 
 /** Who always has a row: the straight line, its partners, and siblings. */
-export const nearestTo = (
+const nearestTo = (
   snapshot: TreeSnapshot,
   rootId: string
 ): ReadonlySet<string> => {

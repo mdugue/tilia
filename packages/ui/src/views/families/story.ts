@@ -16,11 +16,7 @@ import { yearOfEvent } from "../../lib/event-year";
 import { ADULT_YEARS } from "../person/relatives";
 import { ageAt, chronoKey } from "../person/timeline";
 
-export type StoryKind =
-  | "event"
-  | "child_birth"
-  | "child_death"
-  | "partner_death";
+type StoryKind = "event" | "child_birth" | "child_death" | "partner_death";
 
 export interface StoryRow {
   key: string;
@@ -54,10 +50,14 @@ export interface FamilyStory {
   diedYoung: number;
   /** Years between the first and the last child's birth. */
   childSpan: number | null;
+  /** What has a date, in order. */
   rows: StoryRow[];
+  /** What has none: when it was is not known, only that it was. */
+  undated: StoryRow[];
 }
 
-export type UnionBond = "married" | "civil" | "together";
+type UnionBond = "married" | "civil" | "together";
+
 const difference = (from: number | null, to: number | null): number | null =>
   from !== null && to !== null && to >= from ? to - from : null;
 
@@ -66,23 +66,34 @@ interface UnionEnd {
   end: NonNullable<FamilyStory["end"]>;
 }
 
-/** The earlier of the recorded end and a partner's death, after the start. */
+/**
+ * The earlier of the recorded end and a partner's death, after the start.
+ * `null` for a divorce without a year: it ended some time before the death.
+ */
 const endOfUnion = (
   snapshot: TreeSnapshot,
-  ending: (LifeEvent & { type: UnionEndType }) | undefined,
+  ending: FamilyStory["ending"],
   partnerIds: readonly (string | null)[],
   start: number | null
 ): UnionEnd | null => {
   const candidates: UnionEnd[] = [];
-  const year = yearOfEvent(ending);
-  if (ending && year !== null) {
+  if (ending) {
+    const year = yearOfEvent(ending);
+    if (year === null) {
+      return null;
+    }
     candidates.push({ end: { reason: ending.type }, year });
   }
-  for (const personId of partnerIds) {
-    const died = personId ? yearOfEvent(deathOf(snapshot, personId)) : null;
-    if (personId && died !== null) {
-      candidates.push({ end: { personId, reason: "death" }, year: died });
-    }
+  const deaths = partnerIds.flatMap((personId) => {
+    const death = personId && deathOf(snapshot, personId);
+    return death ? [{ personId, year: yearOfEvent(death) }] : [];
+  });
+  const dated = deaths.flatMap(({ personId, year: died }): UnionEnd[] =>
+    died === null ? [] : [{ end: { personId, reason: "death" }, year: died }]
+  );
+  // Two are dead and one death names no year: who died first is not known.
+  if (dated.length === deaths.length) {
+    candidates.push(...dated);
   }
   const after = candidates.filter(
     (candidate) => start === null || candidate.year >= start
@@ -180,8 +191,8 @@ export const buildFamilyStory = (
     })),
     ...children,
     ...partnerIds.flatMap((personId) => {
-      const death = personId ? deathOf(snapshot, personId) : undefined;
-      return personId && death
+      const death = personId && deathOf(snapshot, personId);
+      return death
         ? [
             {
               event: death,
@@ -194,12 +205,11 @@ export const buildFamilyStory = (
     }),
   ];
   const rows = unsorted
-    .map((row, index) => ({ index, row, sort: chronoKey(row.event) }))
-    .toSorted(
-      (a, b) =>
-        (a.sort ?? Number.MAX_SAFE_INTEGER) -
-          (b.sort ?? Number.MAX_SAFE_INTEGER) || a.index - b.index
-    )
+    .flatMap((row) => {
+      const sort = chronoKey(row.event);
+      return sort === null ? [] : [{ row, sort }];
+    })
+    .toSorted((a, b) => a.sort - b.sort)
     .map(({ row }) => ({
       ...row,
       yearsIn: difference(sinceYear, yearOfEvent(row.event)),
@@ -220,6 +230,9 @@ export const buildFamilyStory = (
     partnerIds,
     partnership: partnershipOf(snapshot, familyId),
     rows,
+    undated: unsorted.flatMap((row) =>
+      chronoKey(row.event) === null ? [{ ...row, yearsIn: null }] : []
+    ),
     wedding,
     years: difference(startYear, ended?.year ?? null),
   };

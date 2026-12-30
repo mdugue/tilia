@@ -149,32 +149,22 @@ export const YearEditor = <Row,>({
   const active = current?.kind === "range" ? current : null;
   const [query, setQuery] = useState("");
   const rows = useRowsForField(context, field.id);
-  const years = useMemo(() => {
-    const result: number[] = [];
-    for (const row of rows) {
-      const year = field.numberOf(row);
-      if (year !== null) {
-        result.push(year);
-      }
-    }
-    return result;
-  }, [rows, field]);
+  const years = useMemo(
+    () => rows.flatMap((row) => field.numberOf(row) ?? []),
+    [rows, field]
+  );
   const bounds = useMemo(() => yearBounds(years), [years]);
   const buckets = useMemo(() => yearBuckets(years, MAX_BARS), [years]);
   const centuries = useMemo(() => centuryCounts(years), [years]);
   const selected = useMemo(() => (active ? spanOf(active) : null), [active]);
-  const matched = useMemo(() => {
-    if (!selected) {
-      return years.length;
-    }
-    let count = 0;
-    for (const year of years) {
-      if (year >= selected.low && year <= selected.high) {
-        count += 1;
-      }
-    }
-    return count;
-  }, [years, selected]);
+  const matched = useMemo(
+    () =>
+      selected
+        ? years.filter((year) => year >= selected.low && year <= selected.high)
+            .length
+        : years.length,
+    [years, selected]
+  );
 
   const apply = (range: YearRange): void => {
     context.onChange((filters) =>

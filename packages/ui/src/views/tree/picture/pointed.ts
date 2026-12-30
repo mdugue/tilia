@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { personKey } from "./types";
+
 /*
  * Which part of a tree is pointed at: by the pointer, by the keyboard, or by
  * a finger that rested on it. A store, so that pointing draws only the lines
@@ -65,7 +67,7 @@ export const usePointed = (shown: {
 export const usePointedElsewhere = (key: string, personId: string): boolean =>
   usePointing(({ focused, held, hovered }) => {
     const at = hovered ?? held ?? focused;
-    const same =
-      at !== null && at !== key && (at.split("#")[0] ?? "") === `p:${personId}`;
-    return same;
+    return (
+      at !== null && at !== key && at.split("#")[0] === personKey(personId)
+    );
   });

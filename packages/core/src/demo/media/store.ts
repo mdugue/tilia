@@ -203,13 +203,6 @@ const addRows = (
   }
 };
 
-export interface StoredMedia {
-  /** `media_items` rows. */
-  items: number;
-  /** Size of the distinct files. */
-  bytes: number;
-}
-
 /**
  * Writes the files of all drafts and queues their rows. `progress` is
  * called with 0..1 as the batches complete.
@@ -218,17 +211,13 @@ export const storeMedia = async (
   builder: DemoBuilder,
   drafts: readonly MediaDraft[],
   options: DemoOptions,
-  progress: (fraction: number) => void = () => {
-    // No progress wanted.
-  }
-): Promise<StoredMedia> => {
+  progress: (fraction: number) => void
+): Promise<void> => {
   const { files } = options;
-  const known = new Map<string, string>();
-  const stored = new Set<string>();
-  let bytes = 0;
   if (!files) {
-    return { bytes, items: 0 };
+    return;
   }
+  const known = new Map<string, string>();
   const loadPhoto = createPhotoLoader(options);
   const put = async (prepared: Prepared): Promise<void> => {
     if (!(await files.has(prepared.ref))) {
@@ -243,13 +232,8 @@ export const storeMedia = async (
     );
     await Promise.all(batch.map(put));
     for (const prepared of batch) {
-      if (!stored.has(prepared.ref.sha256)) {
-        stored.add(prepared.ref.sha256);
-        bytes += prepared.bytes.byteLength;
-      }
       addRows(builder, prepared, known);
     }
     progress(Math.min(1, (start + BATCH_SIZE) / drafts.length));
   }
-  return { bytes, items: known.size };
 };

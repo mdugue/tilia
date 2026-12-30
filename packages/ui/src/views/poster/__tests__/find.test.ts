@@ -81,7 +81,7 @@ test("without a field of their own a name counts as high as most are", () => {
   );
 });
 
-test("only whose name a founder's disc carries is offered by the search", async () => {
+test("a founder's disc names every partner, and the search finds them", async () => {
   const snapshot = await treeOf([
     [["Adam", "Berta"], ["Dora"]],
     [["Adam", "Carla"], ["Emil"]],
@@ -93,9 +93,11 @@ test("only whose name a founder's disc carries is offered by the search", async 
   const sun = layoutSun(snapshot, idOf("Dora"), WORDS);
   const named = namedOn({ boxes: [], sun });
   const founder = sun.fans.find((fan) => fan.founderId === idOf("Adam"));
-  expect(founder?.partnerIds).toHaveLength(2);
-  expect(named.has(founder?.partnerIds[0] ?? "")).toBe(true);
-  expect(named.has(founder?.partnerIds[1] ?? "")).toBe(false);
+  expect(founder?.partners).toEqual([
+    { personId: idOf("Berta"), text: "∞1 Berta" },
+    { personId: idOf("Carla"), text: "∞2 Carla" },
+  ]);
+  expect(named.has(idOf("Berta")) && named.has(idOf("Carla"))).toBe(true);
   expect(named.has(idOf("Emil"))).toBe(true);
 
   // A field too small for its name does not call for the largest zoom.

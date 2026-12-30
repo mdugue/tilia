@@ -111,11 +111,30 @@ describe("preferredEntry", () => {
         words: ["anna", "lang", "wolf"],
       },
     ];
-    const { hits } = searchPersons(index, "Anna Wolf geb. Lang", {
-      limit: 10,
-    });
-    expect(hits).toEqual([{ exact: true, id: "anna", match: "name" }]);
-    expect(preferredEntry(hits, "+")).toBe("anna");
+    for (const typed of ["Anna Wolf geb. Lang", "Anna Wolf (geb. Lang)"]) {
+      const { hits } = searchPersons(index, typed, { limit: 10 });
+      expect(hits).toEqual([{ exact: true, id: "anna", match: "name" }]);
+      expect(preferredEntry(hits, "+")).toBe("anna");
+    }
+  });
+
+  test("a surname with a particle names her exactly", () => {
+    const index = [
+      {
+        id: "anna",
+        phoneticKeys: [],
+        wholeNames: ["anna berg von"],
+        words: ["anna", "von", "berg"],
+      },
+    ];
+    for (const typed of [
+      "Anna von Berg",
+      "von Berg, Anna",
+      "Anna von Berg geb. van der Meer",
+    ]) {
+      const { hits } = searchPersons(index, typed, { limit: 10 });
+      expect(hits).toEqual([{ exact: true, id: "anna", match: "name" }]);
+    }
   });
 
   test("one of the two names is enough to find her", () => {

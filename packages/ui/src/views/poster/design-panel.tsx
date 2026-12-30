@@ -54,7 +54,6 @@ import {
   marksSomeone,
   reachOffered,
   sideOf,
-  colouringKeyOf,
   descentOf,
 } from "./look";
 import type { Format, PosterLook } from "./look";
@@ -200,15 +199,8 @@ const EmptyFieldsChoice = ({
   );
 };
 
-/** A small sheet with the fan drawn the way each form lays it. */
-const FORM_SHAPES: Record<FanForm, string> = {
-  centred: "M7 11a5 5 0 0 1 10 0Z",
-  corner: "M4 16V4a12 12 0 0 1 12 12Z",
-  side: "M5.5 15.5a8 8 0 0 1 11-11.3L11 11Z",
-  tight: "M4 14a8 8 0 0 1 16 0Z",
-};
-
-const FormPicture = ({ form }: { form: FanForm }) => (
+/** A small sheet with what is drawn on it, as one filled path. */
+const SheetPicture = ({ d }: { d: string }) => (
   <svg
     aria-hidden="true"
     fill="none"
@@ -225,15 +217,16 @@ const FormPicture = ({ form }: { form: FanForm }) => (
       x="1"
       y="1"
     />
-    <path d={FORM_SHAPES[form]} fill="currentColor" />
+    <path d={d} fill="currentColor" />
   </svg>
 );
 
+/** The fan the way each form lays it. */
 const FORM_PICTURES: Record<FanForm, ReactNode> = {
-  centred: <FormPicture form="centred" />,
-  corner: <FormPicture form="corner" />,
-  side: <FormPicture form="side" />,
-  tight: <FormPicture form="tight" />,
+  centred: <SheetPicture d="M7 11a5 5 0 0 1 10 0Z" />,
+  corner: <SheetPicture d="M4 16V4a12 12 0 0 1 12 12Z" />,
+  side: <SheetPicture d="M5.5 15.5a8 8 0 0 1 11-11.3L11 11Z" />,
+  tight: <SheetPicture d="M4 14a8 8 0 0 1 16 0Z" />,
 };
 
 /** Fan: where it lies on the sheet, as four small pictures to choose from. */
@@ -267,42 +260,20 @@ const FanFormChoice = ({
   );
 };
 
-/** A small sheet with the tree drawn the way each form lays it. */
-const TREE_SHAPES: Record<TreeForm, string> = {
-  arc: "M5 14a7 7 0 0 1 14 0h-2a5 5 0 0 0-10 0Z M11 12h2v2h-2Z",
-  classic:
-    "M10 4h4v2h-4Z M6 9h4v2H6Z M14 9h4v2h-4Z M4 14h4v2H4Z M16 14h4v2h-4Z",
-  sideways: "M15 9h4v2h-4Z M10 5h4v2h-4Z M10 13h4v2h-4Z M5 9h4v2H5Z",
-  staggered:
-    "M10 4h4v2h-4Z M7 8h4v2H7Z M13 10h4v2h-4Z M5 14h4v2H5Z M15 15h4v2h-4Z",
-};
-
-const TreePicture = ({ form }: { form: TreeForm }) => (
-  <svg
-    aria-hidden="true"
-    fill="none"
-    height="20"
-    viewBox="0 0 24 20"
-    width="24"
-  >
-    <rect
-      height="18"
-      rx="1.5"
-      stroke="currentColor"
-      strokeOpacity="0.45"
-      width="22"
-      x="1"
-      y="1"
-    />
-    <path d={TREE_SHAPES[form]} fill="currentColor" />
-  </svg>
-);
-
+/** The tree the way each form lays it. */
 const TREE_PICTURES: Record<TreeForm, ReactNode> = {
-  arc: <TreePicture form="arc" />,
-  classic: <TreePicture form="classic" />,
-  sideways: <TreePicture form="sideways" />,
-  staggered: <TreePicture form="staggered" />,
+  arc: (
+    <SheetPicture d="M5 14a7 7 0 0 1 14 0h-2a5 5 0 0 0-10 0Z M11 12h2v2h-2Z" />
+  ),
+  classic: (
+    <SheetPicture d="M10 4h4v2h-4Z M6 9h4v2H6Z M14 9h4v2h-4Z M4 14h4v2H4Z M16 14h4v2h-4Z" />
+  ),
+  sideways: (
+    <SheetPicture d="M15 9h4v2h-4Z M10 5h4v2h-4Z M10 13h4v2h-4Z M5 9h4v2H5Z" />
+  ),
+  staggered: (
+    <SheetPicture d="M10 4h4v2h-4Z M7 8h4v2H7Z M13 10h4v2h-4Z M5 14h4v2H5Z M15 15h4v2h-4Z" />
+  ),
 };
 
 /** Tree: how the generations lie, as four small pictures to choose from. */
@@ -523,8 +494,7 @@ const LookPanel = ({
           placeholder={season}
           value={look.greeting}
         />
-      ) : null}
-      {card ? null : (
+      ) : (
         <SwitchRow
           checked={look.titled}
           onChange={(next) => {
@@ -1173,15 +1143,12 @@ export const DesignPanel = ({
         />
         <ThemeChoice look={look} onChange={onLook} />
         <ColoursSection
-          colouring={look[colouringKeyOf(kind)]}
           groups={groups}
           kind={kind}
           legend={layout?.groups ?? []}
+          look={look}
           onChange={onLook}
-          palette={look.palette}
           part={part}
-          period={look.period}
-          tone={look.tone}
         />
       </>
     ),

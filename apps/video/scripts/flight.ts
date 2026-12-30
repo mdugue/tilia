@@ -13,19 +13,11 @@ import { parseArgs } from "node:util";
 import { FLIGHT_SHARE, FPS } from "../src/parts/timing";
 import { langsOf, plan } from "../src/parts/tutorial";
 import { tutorialFromArgs } from "../src/videos";
+import { ffmpeg } from "./ffmpeg";
 
 const TARGET = path.join(import.meta.dir, "../public/paper");
 /** The last frames melt into the still, which is rendered more finely. */
 const MELT_S = 0.25;
-
-const run = async (args: readonly string[]): Promise<void> => {
-  const ffmpeg = Bun.spawn(["ffmpeg", "-y", "-loglevel", "error", ...args], {
-    stderr: "inherit",
-  });
-  if ((await ffmpeg.exited) !== 0) {
-    throw new Error("ffmpeg failed.");
-  }
-};
 
 const { values } = parseArgs({
   allowPositionals: true,
@@ -55,7 +47,7 @@ const flying = wanted / FPS;
 if (count !== wanted) {
   throw new Error(`The flight has ${count} frames, the scene takes ${wanted}.`);
 }
-await run([
+await ffmpeg([
   "-framerate",
   String(FPS),
   "-i",
@@ -87,7 +79,7 @@ await run([
   "+faststart",
   path.join(TARGET, `${tutorial.id}.mp4`),
 ]);
-await run([
+await ffmpeg([
   "-i",
   still,
   "-vf",

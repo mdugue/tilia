@@ -15,14 +15,10 @@ export type Detail = BoxDetail | "close";
 const LARGE = 16;
 
 /** A bent card shows as much as a box of its scale, and close up a face. */
-const detailAt = (isBent: boolean, size: number): Detail => {
-  if (!isBent) {
-    return boxDetailAt(size * PERSON_BOX.width);
-  }
-  return size * LETTERS >= LARGE
+const detailAt = (isBent: boolean, size: number): Detail =>
+  isBent && size * LETTERS >= LARGE
     ? "close"
     : boxDetailAt(size * PERSON_BOX.width);
-};
 
 /** What is near enough to be read, and in which part of the picture. */
 export interface Near {

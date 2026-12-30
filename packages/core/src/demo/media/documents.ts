@@ -258,7 +258,6 @@ const CARD_COLUMNS = Math.floor(
 );
 const PREVIEW_FACTOR = 4;
 const MAX_CARD_LINES = 9;
-// Body lines sit between the rules, starting below the red line.
 
 /** An archive index card with the entry typed in capitals, as a PNG. */
 export const registerCardPng = (
@@ -289,6 +288,7 @@ export const registerCardPng = (
   );
   const text = toCardText(subject.text ?? "UNLESERLICH");
   const lines = wrapText(text, CARD_COLUMNS).slice(0, MAX_CARD_LINES);
+  // Body lines sit between the rules, starting below the red line.
   for (const [index, line] of lines.entries()) {
     drawText(
       canvas,

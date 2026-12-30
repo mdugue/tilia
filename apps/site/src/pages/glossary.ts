@@ -58,15 +58,12 @@ const byLetter = (text: SiteText, locale: SiteLocale): LetterGroup[] => {
     const term = text.glossary.terms[id];
     return { anchor: termAnchor(term.term), id, term };
   }).toSorted((a, b) => collator.compare(a.term.term, b.term.term));
-  const groups: LetterGroup[] = [];
+  const groups: { entries: Entry[]; letter: string }[] = [];
   for (const entry of entries) {
     const letter = termLetter(entry.term.term);
     const last = groups.at(-1);
     if (last?.letter === letter) {
-      groups[groups.length - 1] = {
-        entries: [...last.entries, entry],
-        letter,
-      };
+      last.entries.push(entry);
     } else {
       groups.push({ entries: [entry], letter });
     }

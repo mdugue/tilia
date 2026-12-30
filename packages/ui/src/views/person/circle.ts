@@ -85,8 +85,8 @@ export const principalsOf = (
   event: LifeEvent
 ): string[] => {
   if (event.familyId) {
-    return (snapshot.partnersByFamily.get(event.familyId) ?? []).flatMap(
-      (partner) => (partner.personId ? [partner.personId] : [])
+    return (snapshot.partnersByFamily.get(event.familyId) ?? []).map(
+      (partner) => partner.personId
     );
   }
   return (snapshot.participantsByEvent.get(event.id) ?? []).flatMap(
@@ -132,7 +132,7 @@ const byDate = (left: CircleOccasion, right: CircleOccasion): number =>
   (right.event.dateSortMin ?? Number.POSITIVE_INFINITY);
 
 /** Names written differently only in case and spacing are the same name. */
-export const foldPhrase = (phrase: string): string =>
+const foldPhrase = (phrase: string): string =>
   phrase.trim().replaceAll(/\s+/gu, " ").toLocaleLowerCase();
 
 /** Adds everyone tied to the person by hand, in either direction. */
@@ -225,18 +225,18 @@ export const personCircle = (
   return {
     names: [...names.values()]
       .flatMap(({ phrase, occasions }) => {
-        const [first, ...rest] = occasions.toSorted(byDate);
-        return first ? [{ first, occasions: [first, ...rest], phrase }] : [];
+        const sorted = occasions.toSorted(byDate);
+        const [first] = sorted;
+        return first ? [{ first, occasions: sorted, phrase }] : [];
       })
       .toSorted(
         (left, right) => right.occasions.length - left.occasions.length
       ),
     persons: [...persons.entries()]
       .flatMap(([id, occasions]) => {
-        const [first, ...rest] = occasions.toSorted(byDate);
-        return first
-          ? [{ first, occasions: [first, ...rest], personId: id }]
-          : [];
+        const sorted = occasions.toSorted(byDate);
+        const [first] = sorted;
+        return first ? [{ first, occasions: sorted, personId: id }] : [];
       })
       .toSorted(
         (left, right) =>
@@ -285,12 +285,7 @@ export interface CircleGroup {
   members: CircleMember[];
 }
 
-interface GroupKey {
-  role: ParticipantRole;
-  side: "theirs" | "ours";
-  wedding: boolean;
-  words: string | null;
-}
+type GroupKey = Omit<CircleGroup, "key" | "members">;
 
 const groupKeyOf = (
   role: ParticipantRole,
@@ -304,6 +299,20 @@ const groupKeyOf = (
 
 const keyText = ({ role, side, wedding, words }: GroupKey): string =>
   `${side}:${role}:${wedding ? "wedding" : ""}:${words ? foldPhrase(words) : ""}`;
+
+const groupKeyOfOccasion = (occasion: CircleOccasion): GroupKey =>
+  groupKeyOf(
+    occasion.role,
+    occasion.side,
+    isWedding(occasion.event.type),
+    occasion.roleDetail
+  );
+
+/** Whether an entry puts someone into `group`. */
+export const standsIn = (
+  group: CircleGroup,
+  occasion: CircleOccasion
+): boolean => keyText(groupKeyOfOccasion(occasion)) === group.key;
 
 /**
  * The circle in groups by what the members were to the person, in the
@@ -341,36 +350,18 @@ export const circleGroups = (
     });
   }
   for (const entry of circle.persons) {
-    const { first } = entry;
-    place(
-      groupKeyOf(
-        first.role,
-        first.side,
-        isWedding(first.event.type),
-        first.roleDetail
-      ),
-      {
-        entry,
-        key: `person:${entry.personId}`,
-        kind: "person",
-      }
-    );
+    place(groupKeyOfOccasion(entry.first), {
+      entry,
+      key: `person:${entry.personId}`,
+      kind: "person",
+    });
   }
   for (const name of circle.names) {
-    const { first } = name;
-    place(
-      groupKeyOf(
-        first.role,
-        first.side,
-        isWedding(first.event.type),
-        first.roleDetail
-      ),
-      {
-        key: `name:${foldPhrase(name.phrase)}`,
-        kind: "name",
-        name,
-      }
-    );
+    place(groupKeyOfOccasion(name.first), {
+      key: `name:${foldPhrase(name.phrase)}`,
+      kind: "name",
+      name,
+    });
   }
   const rank = (group: CircleGroup): number =>
     ROLE_ORDER.indexOf(group.role) * 2 + (group.side === "ours" ? 1 : 0);

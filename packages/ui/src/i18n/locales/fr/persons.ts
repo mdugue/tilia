@@ -125,8 +125,6 @@ export default {
     notes: {
       hint: "Réflexions, questions en suspens et pistes.",
       remove: "Retirer la note",
-      restore: "Conserver finalement la note",
-      staged: "Cette note sera supprimée à l’enregistrement.",
       title: "Notes",
     },
     portrait: {
@@ -138,14 +136,12 @@ export default {
       other: "Choisir une autre image…",
       whole: "Afficher l’image entière",
     },
-    restore: "Restaurer",
     save: "Enregistrer",
     vitals: {
       clear: "Vider\u00A0: {{event}}",
       deathBeforeBirth: "Le décès est antérieur à la naissance.",
       details: "Plus de détails\u00A0: {{event}}",
       hint: "La date et le lieu suffisent. Les indications approximatives conviennent aussi\u00A0: «\u00A0vers 1750\u00A0», «\u00A0avant 1810\u00A0».",
-      removed: "{{event}}\u00A0: sera supprimé à l’enregistrement.",
       title: "Dates de vie",
     },
   },

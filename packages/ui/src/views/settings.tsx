@@ -62,6 +62,12 @@ const ProjectNameField = () => {
   const { t } = useTranslation("settings");
   const current = useApp(projectName);
   const [name, setName] = useState(current);
+  // The menu of the tree renames as well: the field follows.
+  const [shown, setShown] = useState(current);
+  if (shown !== current) {
+    setShown(current);
+    setName(current);
+  }
   const dirty = name.trim() !== "" && name.trim() !== current;
   return (
     <form

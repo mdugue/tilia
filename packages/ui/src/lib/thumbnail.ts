@@ -5,7 +5,9 @@
  */
 import type { CropRect, MediaDerivativeAdapter } from "@urahn/core";
 
-export const THUMBNAIL_MAX_EDGE = 256;
+import { delay } from "./delay";
+
+const THUMBNAIL_MAX_EDGE = 256;
 
 const QUALITY = 0.8;
 const BASE64_CHUNK_SIZE = 0x80_00;
@@ -346,14 +348,6 @@ export const pollUntil = async (
   return false;
 };
 
-const sleep = async (ms: number): Promise<void> => {
-  const { promise, resolve } = Promise.withResolvers<null>();
-  startBrowserTimer(() => {
-    resolve(null);
-  }, ms);
-  await promise;
-};
-
 /**
  * WebKit fires `seeked` before the frame can be drawn to a canvas; a video
  * that is not painted yet leaves the probe pixel fully transparent.
@@ -409,7 +403,7 @@ const loadVideoFrame = async (blob: Blob): Promise<Drawable | null> => {
       PAINT_ATTEMPTS,
       async () => {
         void nudge(video);
-        await sleep(PAINT_POLL_MS);
+        await delay(PAINT_POLL_MS);
       }
     );
     return painted && !released ? size : null;
@@ -424,12 +418,9 @@ const loadVideoFrame = async (blob: Blob): Promise<Drawable | null> => {
 };
 
 const loadDrawable = async (
-  kind: ThumbnailSourceKind,
+  kind: Exclude<ThumbnailSourceKind, "none">,
   blob: Blob
 ): Promise<Drawable | null> => {
-  if (kind === "none") {
-    return null;
-  }
   const drawable =
     kind === "video"
       ? await loadVideoFrame(blob)

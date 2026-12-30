@@ -41,7 +41,6 @@ const LINK_CHANNEL = "urahn-database";
 
 export type { LinkRecord } from "./handle-store";
 export type { FileSlot, LinkedFileHost } from "./linked-file";
-export type { Persistence } from "./protocol";
 
 export interface WebPlatform extends UrahnPlatform {
   kind: "web";
@@ -233,14 +232,7 @@ export const createWebPlatform = (
   // Started eagerly so the WASM module loads while the UI boots.
   const backendPromise = start();
   // Failures are reported by `ready()` and by every project method.
-  const swallow = async (): Promise<void> => {
-    try {
-      await backendPromise;
-    } catch {
-      // Intentionally empty, see above.
-    }
-  };
-  void swallow();
+  void backendPromise.catch(() => null);
 
   const persistOnce = (backend: Backend): void => {
     if (persistRequested || backend.persistence !== "opfs") {

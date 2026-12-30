@@ -81,7 +81,7 @@ const OccasionLine = ({
   const parts = occasions.map((occasion) => {
     const event = labels.event(occasion.event);
     // The year is enough here, as under the places of a life.
-    const date = yearOfEvent(occasion.event)?.toString();
+    const date = labels.year(yearOfEvent(occasion.event));
     const principals = principalsOf(snapshot, occasion.event).filter(
       (id) => id !== personId
     );

@@ -150,7 +150,6 @@ export default {
   },
   sections: {
     facts: "Angaben",
-    details: "Angaben zur Quelle",
   },
   subtitle: "{{sources, number}} Quellen · {{citations, number}} Fundstellen",
   title: "Quellen",

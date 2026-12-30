@@ -18,10 +18,11 @@ import type {
 } from "@urahn/core";
 
 import { nextChildOrder } from "../../components/editors/family-plan";
+import { earliest, isBefore, latest } from "./days";
 import { ageAt } from "./timeline";
 import type { TimelineAge } from "./timeline";
 
-export interface ParentSlot {
+interface ParentSlot {
   personId: string;
   slot: 1 | 2;
   relation: ParentRelation;
@@ -74,7 +75,7 @@ const parentIdsOf = (
 const ownParentIdsOf = (snapshot: TreeSnapshot, personId: string) =>
   parentIdsOf(snapshot, personId, false);
 
-export interface HalfSibling {
+interface HalfSibling {
   personId: string;
   /** The parents shared with the person. */
   sharedParentIds: string[];
@@ -161,15 +162,6 @@ export interface Union {
 }
 
 // --- Step relatives ---------------------------------------------------------
-
-/** Earliest and latest day a fact can fall on, `null` where it is open. */
-const earliest = (event: LifeEvent | undefined): number | null =>
-  event?.dateSortMin ?? null;
-const latest = (event: LifeEvent | undefined): number | null =>
-  event?.dateSortMax ?? null;
-
-const isBefore = (first: number | null, second: number | null): boolean =>
-  first !== null && second !== null && first < second;
 
 /**
  * Whether the partner of a parent in `familyId` was a step-parent of
@@ -296,11 +288,7 @@ export const stepParentsOf = (
   personId: string
 ): StepParent[] => {
   const parents = parentsOf(snapshot, personId);
-  const own = new Set(
-    parents
-      .filter((link) => link.relation !== "step")
-      .map((link) => link.parentId)
-  );
+  const own = ownParentIdsOf(snapshot, personId);
   const ownFamilies = new Set(parents.map((link) => link.familyId));
   const recorded = new Set(parents.map((link) => link.parentId));
   const found = new Map<string, { via: Set<string>; familyId: string }>();

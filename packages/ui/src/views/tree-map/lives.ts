@@ -25,7 +25,7 @@ export interface Spot extends GeoPoint {
   placeId: string;
 }
 
-export interface Station extends Spot {
+interface Station extends Spot {
   /** The moment, in years: 1848.5 is the middle of 1848. */
   year: number;
 }

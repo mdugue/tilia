@@ -5,7 +5,7 @@ import { boxDetailAt, PERSON_BOX } from "../../family/person-size";
 import type { ArcShape } from "../../fan/scene/shape";
 import type { Move, Point } from "../glide";
 import { mix } from "../glide";
-import { AS_IS } from "./outline";
+import { AS_IS, seenPoint } from "./outline";
 import type { Seen } from "./outline";
 import { standsInCrowd } from "./stands";
 import type { Stand } from "./stands";
@@ -56,11 +56,6 @@ export const isRebuilt = (before: TreePicture, now: TreePicture): boolean =>
   (before.kind !== now.kind ||
     before.rootId !== now.rootId ||
     before.editing !== now.editing);
-
-const seenPoint = ({ x, y }: Point, { dx, dy, k }: Seen): Point => ({
-  x: x * k + dx,
-  y: y * k + dy,
-});
 
 /** A place of the old picture in the units of the new one. */
 const seenFrom = (stand: Stand, seen: Seen): Stand => ({

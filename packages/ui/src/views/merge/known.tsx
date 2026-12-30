@@ -43,7 +43,18 @@ const DifferenceRow = ({
       return formatName(said, "full", snapshot.nameScript);
     }
     const event = snapshot.events.get(id);
-    return (event && words.when(snapshot, event)) || label;
+    // Of the same day and place, the two differ in one of the details.
+    return event
+      ? [
+          words.when(snapshot, event),
+          event.description,
+          event.cause,
+          event.agency,
+          event.address,
+        ]
+          .filter(Boolean)
+          .join(", ") || label
+      : label;
   };
   const chosen = lead.has(key) ? "file" : "here";
   const sides = [
@@ -133,7 +144,13 @@ const KnownRow = ({ known, here, incoming, answers }: KnownRowProps) => {
             ? t("merge.gains.isApart")
             : [
                 t(`merge.basis.${basis}`),
-                change?.isTaken ? t("merge.gains.changedInFile") : "",
+                change?.isTaken
+                  ? t(
+                      change.isOnBoth
+                        ? "merge.gains.changedOnBoth"
+                        : "merge.gains.changedInFile"
+                    )
+                  : "",
               ]
                 .filter(Boolean)
                 .join(" · ")}

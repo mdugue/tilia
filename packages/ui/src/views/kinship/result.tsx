@@ -66,21 +66,23 @@ const useKinship = (pair: Pair | null): Kinship => {
 const useSentences = (
   { fromId, toId }: Pair,
   relation: Relation
-): { forward: string; backward: string; term: string } => {
+): { forward: string; backward: string } => {
   const { t } = useTranslation("kinship");
   const labels = useLabels();
   const locale = useLocale();
   const nameA = labels.person(fromId);
   const nameB = labels.person(toId);
-  const term = relationTerm(relation.path, locale);
   return {
     backward: t("headline", {
       a: nameB,
       b: nameA,
       term: relationTerm(reversePath(relation), locale),
     }),
-    forward: t("headline", { a: nameA, b: nameB, term }),
-    term,
+    forward: t("headline", {
+      a: nameA,
+      b: nameB,
+      term: relationTerm(relation.path, locale),
+    }),
   };
 };
 
@@ -329,7 +331,7 @@ const PickHint = ({ same }: { same: boolean }) => {
   );
 };
 
-interface KinshipResultProps extends StageProps {
+interface KinshipResultProps extends Omit<StageProps, "term"> {
   /** Left out while A or B is missing, or both are the same person. */
   pair: Pair | null;
 }
@@ -343,7 +345,7 @@ export const KinshipResult = ({
   fromId,
   toId,
   update,
-}: Omit<KinshipResultProps, "term">) => {
+}: KinshipResultProps) => {
   const { t } = useTranslation("kinship");
   const locale = useLocale();
   const kinship = useKinship(pair);

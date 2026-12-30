@@ -16,7 +16,7 @@ export interface Pair {
   union: number;
 }
 
-export interface Group {
+interface Group {
   /** Boxes from left to right; none for the parents no one knows of siblings. */
   boxes: string[];
   /** Who of them are partners. */

@@ -13,10 +13,10 @@ import { isRecord } from "../../lib/stored";
 /** Stands for "nothing recorded" in a values field (no surname, no place). */
 export const EMPTY_VALUE = "";
 
-export type ValuesOperator = "is" | "isNot";
-export type RangeOperator = "before" | "after" | "between";
+type ValuesOperator = "is" | "isNot";
+type RangeOperator = "before" | "after" | "between";
 
-export interface ValuesFilter {
+interface ValuesFilter {
   kind: "values";
   field: string;
   op: ValuesOperator;
@@ -34,7 +34,7 @@ export interface RangeFilter {
   to: number | null;
 }
 
-export interface FlagFilter {
+interface FlagFilter {
   kind: "flag";
   field: string;
   value: boolean;

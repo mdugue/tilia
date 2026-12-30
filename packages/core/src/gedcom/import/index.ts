@@ -1,3 +1,4 @@
+import { pushTo } from "../../collections";
 import { extensionOf, MISSING_FILE, mimeTypeOf } from "../../media/service";
 import {
   citationLinks,
@@ -41,6 +42,7 @@ import { createContext, keepRecord, newId, warn } from "./context.ts";
 import type {
   ImportContext,
   ImportRows,
+  MissingMedia,
   ResolvedMedia,
   Row,
 } from "./context.ts";
@@ -118,6 +120,10 @@ interface Assignment {
   id: string;
 }
 
+const warnUsedTwice = (ctx: ImportContext, xref: string): void => {
+  warn(ctx, `Record id ${xref} is used twice; pointers go to the first`);
+};
+
 /** Gives every mapped record its id first, so pointers resolve both ways. */
 const assignIds = (
   ctx: ImportContext,
@@ -130,19 +136,30 @@ const assignIds = (
       const id = newId();
       const ids = kind.ids(ctx);
       if (record.xref !== undefined && ids.has(record.xref)) {
-        warn(
-          ctx,
-          `Record id ${record.xref} is used twice; pointers go to the first`
-        );
+        warnUsedTwice(ctx, record.xref);
       } else if (record.xref !== undefined) {
         ids.set(record.xref, id);
       }
-      const list = assignments.get(record.tag) ?? [];
-      list.push({ id, record });
-      assignments.set(record.tag, list);
+      pushTo(assignments, record.tag, { id, record });
     }
   }
   return assignments;
+};
+
+const indexRecord = (
+  ctx: ImportContext,
+  index: Map<string, GedcomNode>,
+  record: GedcomNode
+): void => {
+  const { xref } = record;
+  if (xref === undefined) {
+    return;
+  }
+  if (index.has(xref)) {
+    warnUsedTwice(ctx, xref);
+  } else {
+    index.set(xref, record);
+  }
 };
 
 const indexRecords = (
@@ -152,10 +169,10 @@ const indexRecords = (
   for (const record of records) {
     if (record.tag === "HEAD" && !ctx.header) {
       readHeader(ctx, record);
-    } else if (NOTE_RECORD_TAGS.has(record.tag) && record.xref !== undefined) {
-      ctx.noteRecords.set(record.xref, record);
-    } else if (record.tag === "OBJE" && record.xref !== undefined) {
-      ctx.mediaRecords.set(record.xref, record);
+    } else if (NOTE_RECORD_TAGS.has(record.tag)) {
+      indexRecord(ctx, ctx.noteRecords, record);
+    } else if (record.tag === "OBJE") {
+      indexRecord(ctx, ctx.mediaRecords, record);
     }
   }
 };
@@ -166,8 +183,8 @@ const isMappedElsewhere = (ctx: ImportContext, record: GedcomNode): boolean => {
     IGNORED_RECORD_TAGS.has(tag) ||
     RECORD_KINDS.has(tag) ||
     ctx.placeRecordNodes.has(record) ||
-    (tag === "OBJE" && ctx.mediaByRecord.has(xref)) ||
-    (NOTE_RECORD_TAGS.has(tag) && ctx.usedNoteRecords.has(xref))
+    (ctx.mediaRecords.get(xref) === record && ctx.mediaByRecord.has(xref)) ||
+    (ctx.noteRecords.get(xref) === record && ctx.usedNoteRecords.has(xref))
   );
 };
 
@@ -177,10 +194,9 @@ const keepOtherRecords = (
   records: readonly GedcomNode[]
 ): void => {
   for (const record of records) {
-    if (isMappedElsewhere(ctx, record)) {
-      continue;
+    if (!isMappedElsewhere(ctx, record)) {
+      keepRecord(ctx, record);
     }
-    keepRecord(ctx, record);
   }
 };
 
@@ -262,12 +278,15 @@ const writeMeta = (
   }
 };
 
+const missingMediaOf = (ctx: ImportContext): MissingMedia[] =>
+  [...ctx.missingMedia.values()].flat();
+
 /** Rows for the items whose file did not come along: they are new. */
 const missingMediaRows = (ctx: ImportContext): Row<typeof mediaItems>[] =>
-  [...ctx.missingMedia].map(([path, { mediaId }]) => ({
+  missingMediaOf(ctx).map(({ mediaId, missingPath }) => ({
     byteSize: 0,
-    fileExtension: extensionOf(path),
-    mimeType: mimeTypeOf(path),
+    fileExtension: extensionOf(missingPath),
+    mimeType: mimeTypeOf(missingPath),
     sha256: MISSING_FILE,
     ...ctx.mediaUpdates.get(mediaId),
     id: mediaId,
@@ -338,7 +357,7 @@ const buildReport = (
     citations: ctx.rows.citations.length,
     events: ctx.rows.events.length,
     families: ctx.rows.families.length,
-    media: mediaCount + ctx.missingMedia.size,
+    media: mediaCount + missingMediaOf(ctx).length,
     notes: ctx.rows.notes.length,
     persons: ctx.rows.persons.length,
     places: ctx.rows.places.length,
@@ -347,7 +366,7 @@ const buildReport = (
   },
   encoding: document.encoding,
   homePersonId: ctx.homePersonId,
-  missingMediaFiles: ctx.missingMedia.size,
+  missingMediaFiles: missingMediaOf(ctx).length,
   preservedTags: Object.fromEntries(
     Object.entries(ctx.preserved).toSorted(([left], [right]) =>
       left.localeCompare(right)

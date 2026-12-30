@@ -176,8 +176,6 @@ export default {
     },
   },
   table: {
-    count_one: "{{count}} registro",
-    count_other: "{{count}} registros",
     resetFilters: "Restablecer filtros",
     reverse: "Invertir el orden",
     sortBy: "Ordenar por",

@@ -3,7 +3,6 @@ import {
   compareWithArchive,
   KnownProblemError,
   readUrahnManifest,
-  UnsupportedFileTypeError,
 } from "@urahn/core";
 import type { LinkedFileChoice, PickedFile, ProjectRef } from "@urahn/core";
 
@@ -13,10 +12,13 @@ import { run } from "../lib/run";
 import { openFileChoice } from "../shell/file-choice-dialog";
 import { askFileState } from "../shell/file-state-dialog";
 import {
+  asFamilyFileProblem,
   deleteProject,
   IMPORT_EXTENSIONS,
+  importAsked,
   importFile,
   isArchiveFile,
+  mayLeaveProject,
   openProject,
   othersOn,
   pickImportFile,
@@ -43,15 +45,6 @@ import { projectOfTree } from "./trees";
 /** How long the offer to open an older file's state stays. */
 const OFFER_MS = 12_000;
 
-/** A file of another kind, in the words the app has for it. */
-const asFamilyFileProblem = (error: unknown): unknown => {
-  if (error instanceof UnsupportedFileTypeError) {
-    const [name = ""] = error.fileNames;
-    return new KnownProblemError("not-family-file", { params: { name } });
-  }
-  return error;
-};
-
 /** Where a picked file lies, and whether it is the project's own file. */
 interface Place {
   place: LinkedFileChoice;
@@ -59,27 +52,22 @@ interface Place {
   own: boolean;
 }
 
-/** The project here that holds the tree of a project file, if any. */
-const projectOfFile = (file: PickedFile): ProjectRef | null => {
-  if (!isArchiveFile(file)) {
-    return null;
-  }
-  let treeId: string | null | undefined = null;
+/**
+ * What a project file says of itself; `null` where it cannot be read: the
+ * import says what is wrong with it.
+ */
+const manifestOf = (file: PickedFile) => {
   try {
-    ({ treeId } = readUrahnManifest(file.bytes));
+    return readUrahnManifest(file.bytes);
   } catch {
-    // Not readable: the import says what is wrong with it.
     return null;
   }
-  return treeId ? projectOfTree(treeId, useApp.getState().projects) : null;
 };
 
-const writtenAt = (file: PickedFile): string | null => {
-  try {
-    return readUrahnManifest(file.bytes).exportedAt;
-  } catch {
-    return null;
-  }
+/** The project here that holds the tree of a project file, if any. */
+const projectOfFile = (file: PickedFile): ProjectRef | null => {
+  const treeId = isArchiveFile(file) ? manifestOf(file)?.treeId : null;
+  return treeId ? projectOfTree(treeId, useApp.getState().projects) : null;
 };
 
 /**
@@ -134,7 +122,7 @@ const takeFileState = async (
   old: ProjectRef,
   file: PickedFile,
   at: Place | null
-): Promise<boolean> => {
+): Promise<void> => {
   const { project } = useApp.getState();
   // Refused before anything is made: another tab works on the project.
   if (project?.ref.id === old.id && othersOn(project) > 0) {
@@ -147,15 +135,18 @@ const takeFileState = async (
     (await requirePlatform()
       .linkedFiles?.read(old.id)
       .catch(() => null));
-  if (!(await importFile(file))) {
-    return false;
-  }
+  const { revision } = useApp.getState();
+  await importAsked(file);
+  // The import itself counts one; anything more was stored in the old
+  // project while the file was read in.
+  const isWorkedOn = useApp.getState().revision !== revision + 1;
   if (kept) {
     // The project's own file may hold an older state than the one taken.
     await tieOpenedFile(kept.place, { behind: at === null });
   }
-  await deleteProject(old);
-  return true;
+  if (!isWorkedOn) {
+    await deleteProject(old);
+  }
 };
 
 /**
@@ -182,6 +173,10 @@ const openKnown = async (
     project.db,
     file.bytes
   );
+  if (useApp.getState().project !== project) {
+    // Another project was opened meanwhile: the file is not of its tree.
+    return false;
+  }
   // A copy to pass on holds neither what was deleted nor the change
   // history: it does not take the project's place, though it is ahead.
   const relation =
@@ -195,11 +190,17 @@ const openKnown = async (
   // A file ahead of the project holds its whole state and more: opening
   // it means its state, as with any document (D-127).
   if (relation === "newer") {
-    const taken = await takeFileState(ref, file, at);
-    if (taken) {
-      toast.success(i18n.t("transfer:fileState.took", { name: file.name }));
+    const { revision } = useApp.getState();
+    if (!(await mayLeaveProject())) {
+      return false;
     }
-    return taken;
+    if (useApp.getState().revision !== revision) {
+      // The page that was edited is stored now, so the project went on too.
+      return await openKnown(ref, file, at);
+    }
+    await takeFileState(ref, file, at);
+    toast.success(i18n.t("transfer:fileState.took", { name: file.name }));
+    return true;
   }
   // The project went on from the file: it stays, and the file's state is
   // one click away as a project of its own ("Importieren …" takes in what it
@@ -227,7 +228,7 @@ const openKnown = async (
   const answer = await askFileState({
     file: file.name,
     project: projectName(useApp.getState()),
-    writtenAt: writtenAt(file),
+    writtenAt: manifestOf(file)?.exportedAt ?? null,
   });
   if (answer === "copy") {
     return await importFile(file);
@@ -322,12 +323,10 @@ export const pickAndOpen = async (): Promise<boolean> => {
  */
 export const loadLinkedFile = async (): Promise<void> => {
   const { project } = useApp.getState();
-  const read = project
-    ? await requirePlatform().linkedFiles?.read(project.ref.id)
-    : null;
   if (!project) {
     return;
   }
+  const read = await requirePlatform().linkedFiles?.read(project.ref.id);
   if (!read) {
     // Moved or not allowed since: the status offers a new place.
     useLinkedFile.setState({ problem: "missing" });

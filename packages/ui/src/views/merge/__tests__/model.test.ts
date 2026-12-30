@@ -43,9 +43,26 @@ const modelOf = (
     { answers, citeFile: false, incoming },
     null,
     { first, now },
-    { text: "", title: "" }
+    {
+      conflictWords: ({ key }, side) => `${side}: ${key}`,
+      fileSource: { text: "", title: "" },
+    }
   );
 };
+
+/** Father and daughter, and a source of their own. */
+const family = (tie: string, publication: string) => [
+  ...person("P1", "Karl /Wolf/", "1850"),
+  ...person("P2", "Sabine /Wolf/", "1880"),
+  "1 FAMC @F1@",
+  `2 PEDI ${tie}`,
+  "0 @F1@ FAM",
+  "1 HUSB @P1@",
+  "1 CHIL @P2@",
+  "0 @S1@ SOUR",
+  "1 TITL Kirchenbuch",
+  ...(publication ? [`1 PUBL ${publication}`] : []),
+];
 
 describe("what the import page shows after an answer", () => {
   test("an open question no longer offers someone who is taken", async () => {
@@ -69,6 +86,31 @@ describe("what the import page shows after an answer", () => {
     expect(questions[0]?.hereIds.toSorted()).toEqual(
       [idOf(here, "H2"), idOf(here, "H3")].toSorted()
     );
+  });
+
+  test("a tie of a child is asked about, a source alone is news of its own", async () => {
+    const { snapshot: here } = await read(...family("adopted", ""));
+    const file = await read(...family("foster", ""));
+    const { changedIds, differing, plan } = modelOf(here, file, {});
+    expect(differing.map(({ personIds }) => personIds)).toEqual([
+      [idOf(here, "P2"), idOf(here, "P1")],
+    ]);
+    // The note that keeps the tie of the file.
+    expect(changedIds).toEqual([idOf(here, "P2")]);
+    const taken = modelOf(here, file, {
+      take: new Set(plan.conflicts.map(({ key }) => key)),
+    });
+    expect(taken.differing).toEqual(differing);
+    expect([...taken.plan.childPatches.values()]).toEqual([
+      { relationToPartner1: "foster" },
+    ]);
+
+    const same = modelOf(here, await read(...family("adopted", "Kiel")), {});
+    expect([same.changedIds, same.newCount, same.hasOtherNews]).toEqual([
+      [],
+      0,
+      true,
+    ]);
   });
 
   test("someone found through an answer and set apart keeps the way back", async () => {

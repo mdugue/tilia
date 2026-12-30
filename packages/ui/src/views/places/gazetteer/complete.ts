@@ -594,12 +594,14 @@ export const completePlaces = (
 ): void => {
   const made = new Map<string, string>();
   /** Towns taken in this step, whatever the tree calls them ("Cologne"). */
-  const towns = new Map(
-    chosen.map(({ candidate: { found }, place }) => [
-      spotOf(found.name, found.position),
-      place.id,
-    ])
-  );
+  const towns = new Map<string, string>();
+  for (const { candidate, place } of chosen) {
+    const spot = spotOf(candidate.found.name, candidate.found.position);
+    // A state has none, and neither do some towns: that is no match.
+    if (spot !== null) {
+      towns.set(spot, place.id);
+    }
+  }
   /** What was given a place in this step, on top of the snapshot. */
   const parents = new Map<string, string | null>();
   const liesIn = (id: string, outer: string): boolean => {
@@ -627,7 +629,8 @@ export const completePlaces = (
         : null;
     let { parentId }: { parentId: string | null } = place;
     if (plan) {
-      const town = towns.get(spotOf(found.town, found.townPosition));
+      const spot = spotOf(found.town, found.townPosition);
+      const town = spot === null ? undefined : towns.get(spot);
       const isMade = plan.create.some(({ name }) => name === found.town);
       parentId = town && isMade ? town : makeParent(tx, plan, made);
       if (parentId !== null && liesIn(parentId, place.id)) {

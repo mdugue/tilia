@@ -12,8 +12,10 @@ import {
 } from "@ui-sdk/core";
 import type { CanvasRect, Viewport } from "@ui-sdk/core";
 
+import { holds } from "./ahead";
 import {
   coastStep,
+  isLetGo,
   keepAtEdges,
   keepInView,
   releaseVelocity,
@@ -25,8 +27,9 @@ import {
 import type { DragSample, Velocity, WheelMemory } from "./gestures";
 import {
   closeView,
-  homeView,
+  fitView,
   freeFrame,
+  homeView,
   homeZoom,
   inFrame,
   keepIn,
@@ -36,7 +39,7 @@ import {
 } from "./placement";
 import type { FreeFrame, OpeningZoom } from "./placement";
 import { bindTrackpadPinch } from "./trackpad-pinch";
-import { ZOOM_STEP } from "./zoom-step";
+import { ZOOM_STEP, zoomByKey } from "./zoom-step";
 
 const DEFAULT_MIN_ZOOM = 0.1;
 const DEFAULT_MAX_ZOOM = 4;
@@ -77,14 +80,13 @@ export interface CanvasController {
   /** Glides to show the whole `bounds`. */
   fit: () => void;
   /**
-   * Glides to where a view starts: the whole `bounds`, unless they are too
-   * large to be read at that size (a big tree, a phone). Then it starts
-   * with the `home` box whole, at a size at which the person can be read
-   * where the box fits at it, and fills the rest of the frame with content
-   * (`startView`): a tree that grows to one side has its person at the edge.
+   * Goes at once to where a view starts, for a picture that moves its own
+   * parts there: the whole `bounds`, unless they are too large to be read at
+   * that size (a big tree, a phone). Then it starts with the `home` box
+   * whole, at a size at which the person can be read where the box fits at
+   * it, and fills the rest of the frame with content (`startView`): a tree
+   * that grows to one side has its person at the edge.
    */
-  start: () => void;
-  /** The same at once, for a picture that moves its own parts there. */
   place: () => void;
   /**
    * What the frame shows this very moment, also while a glide is under way;
@@ -200,7 +202,7 @@ export interface CanvasOptions {
   scroll?: CanvasScroll;
 }
 
-export type CanvasScroll = "auto" | "zoom" | "pan";
+type CanvasScroll = "auto" | "zoom" | "pan";
 
 export interface CanvasState {
   viewport: Viewport;
@@ -271,10 +273,10 @@ const pressesByKey = (event: KeyboardEvent, el: Element): boolean =>
 const isDrag = (from: ScreenPoint, event: MouseEvent): boolean =>
   Math.hypot(event.clientX - from.x, event.clientY - from.y) >= dragThreshold;
 
-/** What a frame shows of the canvas. */
 /** How far from the edge somebody stays whom the buttons hold. */
 const HELD_PADDING = 16;
 
+/** What a frame shows of the canvas. */
 const viewOf = (
   frame: CanvasState["frame"],
   { x, y, zoom }: Viewport
@@ -306,15 +308,8 @@ const minimapView = ({ viewport, bounds, frame }: CanvasState): string => {
 };
 
 /** Whether everything in `bounds` is on screen: a map of it would add nothing. */
-const showsAll = ({ viewport, bounds, frame }: CanvasState): boolean => {
-  const { x, y, zoom } = viewport;
-  return (
-    -x / zoom <= bounds.left &&
-    -y / zoom <= bounds.top &&
-    (frame.width - x) / zoom >= bounds.right &&
-    (frame.height - y) / zoom >= bounds.bottom
-  );
-};
+const showsAll = ({ viewport, bounds, frame }: CanvasState): boolean =>
+  holds(viewOf(frame, viewport), bounds);
 
 /**
  * Keeps the content in sight: it fills at least half of the frame along
@@ -419,6 +414,17 @@ export const canvas = definePrimitive({
       return zoom;
     };
 
+    /** The furthest away the view goes. */
+    const leastZoom = (): number => {
+      const { minZoom, startsWhole } = context.options();
+      if (isPicture()) {
+        return wholeZoom();
+      }
+      return startsWhole && minZoom === undefined
+        ? wholeZoom() * WHOLE_LEAST
+        : (minZoom ?? DEFAULT_MIN_ZOOM);
+    };
+
     /** Puts the view where the content allows it. */
     const place = (value: Viewport): void => {
       const kept = overContent(
@@ -438,15 +444,7 @@ export const canvas = definePrimitive({
       maxZoom: () => context.options().maxZoom ?? DEFAULT_MAX_ZOOM,
       message: (zoom) =>
         context.options().zoomMessage(Math.round(zoom * PERCENT)),
-      minZoom: () => {
-        const { minZoom, startsWhole } = context.options();
-        if (isPicture()) {
-          return wholeZoom();
-        }
-        return startsWhole && minZoom === undefined
-          ? wholeZoom() * WHOLE_LEAST
-          : (minZoom ?? DEFAULT_MIN_ZOOM);
-      },
+      minZoom: leastZoom,
       set: (value, details) => {
         const byUser = details.reason !== "imperative";
         if (details.reason === "drag" && coasting === 0) {
@@ -544,15 +542,10 @@ export const canvas = definePrimitive({
       const { bounds } = context.store.get();
       if (bounds.right > bounds.left && bounds.bottom > bounds.top) {
         const free = freeFor(bounds);
-        const padding = fitPadding();
-        const zoom = Math.min(
-          context.options().fitMaxZoom ??
-            context.options().maxZoom ??
-            DEFAULT_MAX_ZOOM,
-          zoomToFit(bounds, free, padding)
-        );
+        const { fitMaxZoom, maxZoom = DEFAULT_MAX_ZOOM } = context.options();
+        const limits = { max: fitMaxZoom ?? maxZoom, min: leastZoom() };
         viewport.setViewport(
-          inFrame(homeView(bounds, bounds, free, zoom, padding), free)
+          inFrame(fitView(bounds, free, limits, fitPadding()), free)
         );
       }
     };
@@ -732,14 +725,6 @@ export const canvas = definePrimitive({
         lay(fitNow);
       });
     };
-    /** The keys of the buttons; a picture has its own (`viewport.keydown`). */
-    const byKey: Partial<Record<string, () => void>> = {
-      "+": zoomIn,
-      "-": zoomOut,
-      "0": fit,
-      "=": zoomIn,
-      _: zoomOut,
-    };
 
     return {
       heldOn: (target: Element): boolean =>
@@ -780,11 +765,6 @@ export const canvas = definePrimitive({
         dragTrail = [];
       },
       fit,
-      start: () => {
-        glide(() => {
-          lay(startNow);
-        });
-      },
       place: () => {
         stopCoast();
         context.store.set({ gliding: false });
@@ -796,17 +776,14 @@ export const canvas = definePrimitive({
         const at = { ...viewport.get() };
         if (gliding && world) {
           const now = new DOMMatrix(getComputedStyle(world).transform);
-          at.x = now.e;
-          at.y = now.f;
+          // The pane rests scrolled away from its corner, for find in page,
+          // and the world is moved by as much (`bindFindable`).
+          const pane = context.element("pane");
+          at.x = now.e - (pane?.scrollLeft ?? 0);
+          at.y = now.f - (pane?.scrollTop ?? 0);
           at.zoom = now.a;
         }
-        return {
-          ...at,
-          bottom: (frame.height - at.y) / at.zoom,
-          left: -at.x / at.zoom,
-          right: (frame.width - at.x) / at.zoom,
-          top: -at.y / at.zoom,
-        };
+        return { ...at, ...viewOf(frame, at) };
       },
       /** A press takes hold of the view: whatever still moved it stops. */
       grab: (): void => {
@@ -851,14 +828,13 @@ export const canvas = definePrimitive({
       handPointer: (): boolean => context.options().wheelZooms === true,
       inWorld,
       resize: (el: Element, width: number, height: number): void => {
-        const { frame } = context.store.get();
+        const { frame, whole } = context.store.get();
         if (frame.width === width && frame.height === height) {
           return;
         }
         const { left, top } = el.getBoundingClientRect();
         const moved = { x: left - corner.x, y: top - corner.y };
         corner = { x: left, y: top };
-        const { whole } = context.store.get();
         context.store.set({ frame: { height, width } });
         if (width === 0 || height === 0) {
           return;
@@ -922,6 +898,7 @@ export const canvas = definePrimitive({
           zoomToFit(rect, frame, REVEAL_PADDING)
         );
         const near = Math.min(maxZoom, Math.max(zoom, now));
+        laid = null;
         glide(() => {
           viewport.setViewport(
             inFrame(closeView(rect, frame, near, REVEAL_PADDING), frame),
@@ -1011,22 +988,20 @@ export const canvas = definePrimitive({
         } else if (context.store.get().whole) {
           zoomBy(PICTURE_PRESS_ZOOM, at);
         } else {
-          glide(() => {
-            lay(fitNow);
-          });
+          fit();
         }
       },
-      /** `+`, `−` and `0` do what the buttons do, and say so. */
+      /**
+       * `+`, `−` and `0` do what the buttons do, and say so; a picture has
+       * its own keys (`viewport.keydown`).
+       */
       zoomByKey: (event: KeyboardEvent): boolean => {
-        const run = byKey[event.key];
         const isOurs =
           !(event.defaultPrevented || isPicture()) &&
-          !(event.altKey || event.ctrlKey || event.metaKey) &&
           (event.target === context.element("root") || inWorld(event.target));
-        if (!run || !isOurs) {
+        if (!isOurs || !zoomByKey({ fit, zoomIn, zoomOut }, event)) {
           return false;
         }
-        run();
         announce(
           context
             .options()
@@ -1231,6 +1206,9 @@ export const canvas = definePrimitive({
           }
         };
         const move = (event: PointerEvent): void => {
+          if (isLetGo(event)) {
+            waiting.delete(event.pointerId);
+          }
           const from = waiting.get(event.pointerId);
           if (from && isDrag({ x: from.clientX, y: from.clientY }, event)) {
             handOver(event, { x: event.clientX, y: event.clientY });
@@ -1267,24 +1245,20 @@ export const canvas = definePrimitive({
           }
         };
         const unbindPinch = bindTrackpadPinch(el, api.pinchBy);
-        el.addEventListener("touchstart", touch, { passive: false });
-        el.addEventListener("pointerdown", down);
-        el.addEventListener("pointermove", move);
-        el.addEventListener("pointerup", release);
-        el.addEventListener("pointercancel", release);
-        el.addEventListener("click", click, true);
+        const stop = new AbortController();
+        const { signal } = stop;
+        el.addEventListener("touchstart", touch, { passive: false, signal });
+        el.addEventListener("pointerdown", down, { signal });
+        el.addEventListener("pointermove", move, { signal });
+        el.addEventListener("pointerup", release, { signal });
+        el.addEventListener("pointercancel", release, { signal });
+        el.addEventListener("click", click, { capture: true, signal });
         // Where a long press brings up a context menu, that is what it does.
-        el.addEventListener("contextmenu", endHold, true);
+        el.addEventListener("contextmenu", endHold, { capture: true, signal });
         return () => {
           observer.disconnect();
-          el.removeEventListener("touchstart", touch);
           unbindPinch();
-          el.removeEventListener("pointerdown", down);
-          el.removeEventListener("pointermove", move);
-          el.removeEventListener("pointerup", release);
-          el.removeEventListener("pointercancel", release);
-          el.removeEventListener("click", click, true);
-          el.removeEventListener("contextmenu", endHold, true);
+          stop.abort();
           endHold();
         };
       },
@@ -1301,9 +1275,10 @@ export const canvas = definePrimitive({
             api.home();
           } else if (event.target === el && api.panByKey(event)) {
             event.preventDefault();
-          } else if (api.zoomByKey(event)) {
-            event.preventDefault();
-          } else if (event.target === el || api.isZoomKey(event)) {
+          } else if (
+            !api.zoomByKey(event) &&
+            (event.target === el || api.isZoomKey(event))
+          ) {
             api.viewport.keydown(event);
           }
         },

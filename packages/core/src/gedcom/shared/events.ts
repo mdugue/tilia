@@ -242,6 +242,13 @@ export const eventTypeOfLabel = (
 export const eventLabelOfType = (type: EventType): string | undefined =>
   type === "custom" ? undefined : TYPE_LABELS[type][0];
 
+/** Events that say a person has died, whatever else the file says. */
+export const DEATH_TYPES: ReadonlySet<EventType> = new Set([
+  "death",
+  "burial",
+  "cremation",
+]);
+
 const EVENT_DETAIL_TAGS: ReadonlySet<string> = new Set(["DATE", "PLAC"]);
 
 /** Vendor structures such as `_DEG` or `_SEPR` that carry a date or place. */

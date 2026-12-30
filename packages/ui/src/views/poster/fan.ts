@@ -5,14 +5,23 @@ import { OTHER, SIDES } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
 import {
+  discFont,
+  discPartners,
   familyOf,
   fieldsBelow,
   namesOf,
   otherParentIn,
+  point,
   ringSegment,
   twoLines,
 } from "./rings";
-import type { NameWords, RingSegment, Sector } from "./rings";
+import type {
+  DiscPartner,
+  Family,
+  NameWords,
+  RingSegment,
+  Sector,
+} from "./rings";
 
 /**
  * A person in the middle of one round chart: the ancestors above in rings
@@ -27,7 +36,7 @@ const DISC = 20;
 /** Width of each ring, from the first outwards; the last one repeats. */
 const RINGS = [19, 19, 22, 26, 30] as const;
 const MARGIN = 10;
-/** Lifespan and partner stand smaller in the middle (as `DiscText` draws them). */
+/** Lifespan and partners stand smaller in the middle (as `DiscText` draws them). */
 const PARTNER_SCALE = 0.8;
 const YEARS_SCALE = 0.8;
 const MAX_ROOT_FONT = 5.5;
@@ -49,8 +58,7 @@ interface FanCentre {
   y: number;
   radius: number;
   lines: string[];
-  partner: string | null;
-  partnerId: string | null;
+  partners: DiscPartner[];
   years: string;
   fontSize: number;
 }
@@ -144,7 +152,7 @@ const BY_DEPTH = 0.5;
  */
 const ancestorDrafts = (
   rootId: string,
-  family: ReturnType<typeof familyOf>,
+  family: Family,
   generations: number,
   weighted: boolean
 ): { drafts: Draft[]; empty: Gap[] } => {
@@ -245,7 +253,7 @@ const ancestorDrafts = (
 
 /** `rootId` and their descendants down to `maxDepth` generations. */
 const descendantsWithin = (
-  family: ReturnType<typeof familyOf>,
+  family: Family,
   rootId: string,
   maxDepth: number
 ): Set<string> => {
@@ -270,7 +278,7 @@ const descendantsWithin = (
  */
 const familyFields = (
   rootId: string,
-  family: ReturnType<typeof familyOf>,
+  family: Family,
   maxDepth: number
 ): (Omit<Draft, "hue"> & { branch: string | null })[] => {
   const fields: (Omit<Draft, "hue"> & { branch: string | null })[] = [];
@@ -308,7 +316,10 @@ const familyFields = (
       return other === null || !withPartner.has(other);
     });
     for (const kid of alone) {
-      visit(kid, depth + 1, branch ?? kid);
+      // A child of the person's own child has its field under that one.
+      if (!seen.has(kid)) {
+        visit(kid, depth + 1, branch ?? kid);
+      }
     }
     if (alone.length === 0 && partners.length === 0 && kids.length === 0) {
       slots += 1;
@@ -369,7 +380,7 @@ const familyFields = (
 
 const descendantDrafts = (
   rootId: string,
-  family: ReturnType<typeof familyOf>,
+  family: Family,
   generations: number,
   branches: Map<string, number>,
   families: boolean
@@ -402,27 +413,39 @@ interface Box {
   bottom: number;
 }
 
-/** The corners of what a sweep covers, to size the sheet. */
-const extent = (radius: number, sweeps: ([number, number] | null)[]): Box => {
+/** The box around the middle disc and `points`, around a middle at 0, 0. */
+const boxAround = (points: Iterable<readonly [number, number]>): Box => {
   const box = { bottom: DISC, left: -DISC, right: DISC, top: -DISC };
-  const STEPS = 90;
-  for (const sweep of sweeps) {
-    if (!sweep) {
-      continue;
-    }
-    const [from, to] = sweep;
-    for (let step = 0; step <= STEPS; step += 1) {
-      const angle = from + ((to - from) * step) / STEPS;
-      const x = radius * Math.cos(angle);
-      const y = radius * Math.sin(angle);
-      box.left = Math.min(box.left, x);
-      box.right = Math.max(box.right, x);
-      box.top = Math.min(box.top, y);
-      box.bottom = Math.max(box.bottom, y);
-    }
+  for (const [x, y] of points) {
+    box.left = Math.min(box.left, x);
+    box.right = Math.max(box.right, x);
+    box.top = Math.min(box.top, y);
+    box.bottom = Math.max(box.bottom, y);
   }
   return box;
 };
+
+/** Points along an arc around a middle at 0, 0, its ends among them. */
+const arcPoints = (
+  radius: number,
+  from: number,
+  to: number,
+  steps: number
+): [number, number][] =>
+  Array.from({ length: steps + 1 }, (_, step) =>
+    point(0, 0, radius, from + ((to - from) * step) / steps)
+  );
+
+/** Points taken along a whole sweep to see how far it reaches. */
+const SWEEP_STEPS = 90;
+
+/** The corners of what whole sweeps cover, to size the sheet. */
+const extent = (radius: number, sweeps: ([number, number] | null)[]): Box =>
+  boxAround(
+    sweeps.flatMap((sweep) =>
+      sweep ? arcPoints(radius, ...sweep, SWEEP_STEPS) : []
+    )
+  );
 
 /**
  * How a fan of ancestors lies on the sheet: as a whole circle would, with
@@ -472,31 +495,21 @@ interface PlacedField {
 /** Points along a field's outer edge, around a middle at 0, 0. */
 const outerPoints = (field: PlacedField): [number, number][] => {
   const [, outer] = banded(fanRing(field.depth), field.band);
-  return Array.from({ length: EDGE_STEPS + 1 }, (_, step) => {
-    const angle = field.a + ((field.b - field.a) * step) / EDGE_STEPS;
-    return [outer * Math.cos(angle), outer * Math.sin(angle)];
-  });
+  return arcPoints(outer, field.a, field.b, EDGE_STEPS);
 };
 
 /** The corners of what the fields cover, around a middle at 0, 0. */
-const drawnExtent = (fields: PlacedField[]): Box => {
-  const box = { bottom: DISC, left: -DISC, right: DISC, top: -DISC };
-  const add = (x: number, y: number) => {
-    box.left = Math.min(box.left, x);
-    box.right = Math.max(box.right, x);
-    box.top = Math.min(box.top, y);
-    box.bottom = Math.max(box.bottom, y);
-  };
-  for (const field of fields) {
-    const [inner] = banded(fanRing(field.depth), field.band);
-    add(inner * Math.cos(field.a), inner * Math.sin(field.a));
-    add(inner * Math.cos(field.b), inner * Math.sin(field.b));
-    for (const [x, y] of outerPoints(field)) {
-      add(x, y);
-    }
-  }
-  return box;
-};
+const drawnExtent = (fields: PlacedField[]): Box =>
+  boxAround(
+    fields.flatMap((field) => {
+      const [inner] = banded(fanRing(field.depth), field.band);
+      return [
+        point(0, 0, inner, field.a),
+        point(0, 0, inner, field.b),
+        ...outerPoints(field),
+      ];
+    })
+  );
 
 /** Where angles of a sweep go for a field's shares. */
 const anglesOf = (
@@ -615,12 +628,8 @@ const generationMarks = (
       const first = Math.min(
         ...fields.filter(({ draft }) => draft.depth === depth).map(({ a }) => a)
       );
-      const angle = first - MARK_GAP / middle;
-      return {
-        label: toRoman(depth),
-        x: cx + middle * Math.cos(angle),
-        y: cy + middle * Math.sin(angle),
-      };
+      const [x, y] = point(cx, cy, middle, first - MARK_GAP / middle);
+      return { label: toRoman(depth), x, y };
     });
 
 /** The four sides of the ancestors and each child's branch, with how many persons each holds. */
@@ -673,15 +682,15 @@ const fanLegend = ({
  * child left out changes no colour.
  */
 const branchesOf = (
-  snapshot: TreeSnapshot,
-  before: TreeSnapshot,
+  family: Family,
+  before: Family,
   rootId: string,
   withSides: boolean
 ): Map<string, number> => {
   const first = withSides ? SIDES : 0;
-  const shown = new Set(familyOf(snapshot).children.get(rootId));
+  const shown = new Set(family.children.get(rootId));
   return new Map(
-    (familyOf(before).children.get(rootId) ?? [])
+    (before.children.get(rootId) ?? [])
       .map((child, index) => [child, first + index] as const)
       .filter(([child]) => shown.has(child))
   );
@@ -701,7 +710,7 @@ export const layoutFanPoster = (
   /** Leave the fields of unknown ancestors empty rather than out. */
   emptyFields = false,
   /** The tree with whom the user left out, by which the colours go. */
-  before: TreeSnapshot = snapshot
+  before?: TreeSnapshot
 ): FanPoster => {
   const family = familyOf(snapshot);
   const names = namesOf(snapshot, words);
@@ -712,7 +721,12 @@ export const layoutFanPoster = (
     : { drafts: [], empty: [] };
   const up = ancestors.drafts;
   const sweep = shaped ? shapedSweep(drawnAs, up, across) : SWEEPS[part];
-  const branches = branchesOf(snapshot, before, rootId, sweep.up !== null);
+  const branches = branchesOf(
+    family,
+    before ? familyOf(before) : family,
+    rootId,
+    sweep.up !== null
+  );
   const down = sweep.down
     ? descendantDrafts(rootId, family, generations, branches, families)
     : [];
@@ -764,15 +778,17 @@ export const layoutFanPoster = (
   const marks = part === "ancestors" ? generationMarks(fields, cx, cy) : [];
 
   const lines = twoLines(names.full(rootId));
-  const partnerId = sweep.down ? family.partners.get(rootId)?.[0] : undefined;
-  const partner = partnerId ? names.full(partnerId) : null;
-  const years = words.years(rootId);
-  const widest = Math.max(
-    ...lines.map((line) => words.width(line, true)),
-    partner ? words.width(`∞ ${partner}`) * PARTNER_SCALE : 0,
-    words.width(years) * YEARS_SCALE
+  const partners = discPartners(
+    sweep.down ? (family.partners.get(rootId) ?? []) : [],
+    names.full
   );
-  const fontSize = Math.min((2 * DISC * 0.8) / widest, MAX_ROOT_FONT);
+  const years = words.years(rootId);
+  const widths = [
+    ...lines.map((line) => words.width(line, true)),
+    ...(years ? [words.width(years) * YEARS_SCALE] : []),
+    ...partners.map(({ text }) => words.width(text) * PARTNER_SCALE),
+  ];
+  const fontSize = Math.min(discFont(widths, DISC, 0.8), MAX_ROOT_FONT);
 
   const legend = fanLegend({
     branches: sweep.down ? branches : new Map<string, number>(),
@@ -783,8 +799,8 @@ export const layoutFanPoster = (
   });
 
   const shown = new Set([rootId, ...segments.map((s) => s.personId)]);
-  if (partnerId) {
-    shown.add(partnerId);
+  for (const { personId } of partners) {
+    shown.add(personId);
   }
   const empty = gaps.map((gap) => sectorOf(gap, cx, cy));
   return {
@@ -794,8 +810,7 @@ export const layoutFanPoster = (
     centre: {
       fontSize,
       lines,
-      partner,
-      partnerId: partnerId ?? null,
+      partners,
       personId: rootId,
       radius: DISC,
       x: cx,

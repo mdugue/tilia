@@ -1,17 +1,19 @@
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 import { addParticipant, addPerson, eventParticipants } from "@urahn/core";
-import type { EventParticipant, EventType, ParticipantRole } from "@urahn/core";
+import type { EventParticipant, EventType } from "@urahn/core";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useTranslation } from "../../i18n";
+import { groupBy } from "../../lib/group-by";
 import { useLabels } from "../../lib/labels";
 import { groupWord, isWedding, roleWord } from "../../lib/roles";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
 import { useSteppedChange } from "../../state/draft-steps";
 import { principalsOf } from "../../views/person/circle";
+import { useHandOver } from "../hand-over";
 import { PersonChip } from "../person-chip";
 import { namesFromText } from "../person-picker/create";
 import { PersonPickerDialog } from "../person-picker/dialog";
@@ -28,7 +30,7 @@ import { OptionSelect } from "./form-parts";
 import { PersonLine } from "./person-line";
 
 /** Everyone at an event besides the one it is about. */
-export const companionsOf = (
+const companionsOf = (
   participants: readonly EventParticipant[] | undefined
 ): EventParticipant[] =>
   (participants ?? [])
@@ -69,18 +71,11 @@ export const EventPeopleLine = ({
   if (companions.length === 0) {
     return null;
   }
-  const groups = new Map<ParticipantRole, EventParticipant[]>();
-  for (const companion of companions) {
-    groups.set(companion.role, [
-      ...(groups.get(companion.role) ?? []),
-      companion,
-    ]);
-  }
   return (
     <dl
       className={`text-muted-foreground m-0 flex flex-col gap-0.5 text-sm ${className}`}
     >
-      {[...groups].map(([role, members]) => (
+      {[...groupBy(companions, (one) => one.role)].map(([role, members]) => (
         <div className="flex flex-wrap items-center gap-x-1" key={role}>
           <dt className="me-1">{groupWord(t, role, isWedding(type))}</dt>
           {members.map((member) => {
@@ -128,21 +123,22 @@ const RoleWords = ({
     setSynced(stored);
     setText(stored);
   }
+  const handOver = useHandOver(async () => {
+    if (text.trim() !== stored.trim()) {
+      await change((tx) => {
+        tx.update(eventParticipants, participant.id, {
+          roleDetail: text.trim() || null,
+        });
+      });
+    }
+  });
   return (
     <Input
       aria-label={label}
       autoComplete="off"
       className="min-w-0 flex-1"
       data-changed={text.trim() === stored.trim() ? undefined : ""}
-      onBlur={() => {
-        if (text.trim() !== stored.trim()) {
-          void change((tx) => {
-            tx.update(eventParticipants, participant.id, {
-              roleDetail: text.trim() || null,
-            });
-          });
-        }
-      }}
+      onBlur={handOver}
       onValueChange={(next: string) => {
         type("roleDetail", () => next);
       }}

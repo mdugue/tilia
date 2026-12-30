@@ -103,7 +103,12 @@ describe("duplicates", () => {
     );
     expect(issue).toMatchObject({
       id: "duplicate_candidate:anna:anna2",
-      params: { birthYears: "1850", otherBirthYears: "1851" },
+      params: {
+        birthFrom: 1850,
+        birthTo: 1850,
+        otherBirthFrom: 1851,
+        otherBirthTo: 1851,
+      },
       personIds: ["anna", "anna2"],
       severity: "info",
     });
@@ -487,6 +492,18 @@ describe("formatSanityIssue", () => {
       detail: "Death of Anna Meier has no citation yet.",
       title: "Death without citation",
     });
+  });
+
+  test("a year before Christ is the one that was entered", () => {
+    const early = createTree()
+      .person("gaius", "M", { given: "Gaius" })
+      .event({ date: "10 BCE", personId: "gaius", type: "birth" })
+      .event({ date: "44 BCE", personId: "gaius", type: "death" })
+      .build();
+    const [issue] = checkPerson(early, "gaius", NOW);
+    expect(issue && formatSanityIssue(issue, early, "de").detail).toBe(
+      "Für Gaius ist die Geburt 10 v. Chr. eingetragen, der Tod aber schon 44 v. Chr."
+    );
   });
 
   test("every code renders in both locales without placeholders", () => {

@@ -21,6 +21,7 @@ export default {
   },
   export: {
     action: "Exportieren",
+    anyway: "Trotzdem exportieren",
     excludeLiving: "Lebende und private Personen auslassen",
     legacy: "Für ältere Programme speichern",
     legacyHint: "GEDCOM 5.5.1 statt 7.0, ohne Mediendateien.",
@@ -30,6 +31,11 @@ export default {
       title: "Für ein anderes Programm oder ein Portal",
     },
     question: "Wofür brauchst du die Datei?",
+    telling_one: "Ein Titel nennt noch jemanden, der ausgelassen wird:",
+    telling_other:
+      "{{count, number}} Titel von Bildern und Quellen nennen noch Personen, die ausgelassen werden:",
+    tellingMore_one: "Ein weiterer",
+    tellingMore_other: "{{count, number}} weitere",
     title: "Exportieren",
     urahn: {
       description:
@@ -107,6 +113,12 @@ export default {
       open_one: "{{count, number}} Frage ist offen.",
       open_other: "{{count, number}} Fragen sind offen.",
       nothing: "Die Datei bringt keine neuen Personen oder Angaben.",
+      nothingOnPersons: "Zu den Personen bringt die Datei nichts Neues.",
+      differs_one: "{{count, number}} Angabe weicht ab.",
+      differs_other: "{{count, number}} Angaben weichen ab.",
+      records_one: "Ein Ort, eine Quelle oder ein Archiv wird ergänzt.",
+      records_other:
+        "{{count, number}} Orte, Quellen oder Archive werden ergänzt.",
       base: "Die Datei ist aus dem Stand dieses Stammbaums vom {{date}} entstanden. Was seitdem nur dort geändert wurde, wird übernommen, auch Gelöschtes.",
       sources_one: "{{count, number}} Quelle kommt dazu.",
       sources_other: "{{count, number}} Quellen kommen dazu.",
@@ -122,6 +134,7 @@ export default {
     tabs: {
       label: "Was die Datei bringt",
       ask: "Zu klären",
+      differs: "Abweichend",
       new: "Neu",
       changed: "Ergänzt",
       deleted: "Gelöscht",
@@ -143,6 +156,12 @@ export default {
       two: "Zwei Personen",
       noneOfThem: "Keine davon",
       all: "Überall „Dieselbe Person“ wählen",
+    },
+    differs: {
+      lead: "Hier kann nur eine Angabe gelten. Wenn du nichts auswählst, bleibt es wie hier. Die andere steht danach in einer Notiz, ein anderer Ortsname als weiterer Name.",
+      all: "Überall „In der Datei“ wählen",
+      allHere: "Überall „Hier“ wählen",
+      note: "Beim Import nicht ausgewählt: {{value}}",
     },
     search: "Personen suchen",
     assign: {
@@ -189,6 +208,7 @@ export default {
       first: "{{value}} an erster Stelle: {{name}}",
       name: "Name",
       changedInFile: "Nur in der Datei geändert",
+      changedOnBoth: "Hier und in der Datei geändert",
       keepHere: "Wie hier lassen",
       takeChange: "Änderung übernehmen",
       apart: "Zwei Personen",
@@ -235,6 +255,9 @@ export default {
       new_other: "{{count, number}} neue Personen sind dazugekommen.",
       changed_one: "{{count, number}} bekannte Person hat neue Angaben.",
       changed_other: "{{count, number}} bekannte Personen haben neue Angaben.",
+      records_one: "Ein Ort, eine Quelle oder ein Archiv ist ergänzt.",
+      records_other:
+        "{{count, number}} Orte, Quellen oder Archive sind ergänzt.",
       removed_one: "{{count, number}} Person wurde entfernt.",
       removed_other: "{{count, number}} Personen wurden entfernt.",
       nothing: "Der Stammbaum ist auf dem Stand der Datei.",

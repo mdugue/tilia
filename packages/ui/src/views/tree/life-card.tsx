@@ -19,7 +19,10 @@ import type { Journey } from "../../components/map/geo";
 import { JourneyStage } from "../../components/map/journey-stage";
 import type { JourneyVisit } from "../../components/map/journey-stage";
 import { Morph, MorphLink, TREE_PANEL_SLOT } from "../../components/morph";
-import { personMedia } from "../../components/panels/media-gallery";
+import {
+  personMedia,
+  useMediaTitle,
+} from "../../components/panels/media-gallery";
 import { useTranslation } from "../../i18n";
 import { motionTokens } from "../../lib/css-token";
 import { useLabels } from "../../lib/labels";
@@ -54,7 +57,7 @@ const MEDIA_SHOWN = 3;
 const RETURN_MS = 500;
 /** Where the card can stand; bottom left belongs to the zoom tools. */
 const CORNERS = ["bottom-end", "top-end", "top-start"] as const;
-export type Corner = (typeof CORNERS)[number];
+type Corner = (typeof CORNERS)[number];
 
 interface CardPlace {
   corner: Corner;
@@ -193,13 +196,13 @@ const MediaGlance = ({
   media: readonly MediaItem[];
 }) => {
   const { t } = useTranslation("persons");
+  const titleOf = useMediaTitle();
   const shown = media.slice(0, MEDIA_SHOWN);
   const more = media.length - shown.length;
   return (
     <ul className="m-0 flex list-none items-center gap-1.5 p-0">
       {shown.map((item) => {
-        const title =
-          item.title ?? item.originalName ?? t("panels.media.untitled");
+        const title = titleOf(item);
         return (
           <li key={item.id}>
             <MorphLink
@@ -258,8 +261,7 @@ const PersonGlance = ({
 }) => {
   // Where everybody is shown the picture needs the room (and on the map the
   // places are there already): here they are only named.
-  const picture = pictureOf(useRoute());
-  const small = showsEverybody(picture);
+  const small = showsEverybody(pictureOf(useRoute()));
   const mapped = journey.stops.length > 0 && !small;
   return (
     <>
@@ -318,16 +320,15 @@ const useGivesWay = (card: RefObject<HTMLElement | null>): void => {
         back(RETURN_MS);
       }
     };
-    surface?.addEventListener("pointerdown", down);
-    surface?.addEventListener("wheel", wheel, { passive: true });
-    globalThis.addEventListener("pointerup", up);
-    globalThis.addEventListener("pointercancel", up);
+    const stop = new AbortController();
+    const { signal } = stop;
+    surface?.addEventListener("pointerdown", down, { signal });
+    surface?.addEventListener("wheel", wheel, { passive: true, signal });
+    globalThis.addEventListener("pointerup", up, { signal });
+    globalThis.addEventListener("pointercancel", up, { signal });
     return () => {
       clearTimeout(timer);
-      surface?.removeEventListener("pointerdown", down);
-      surface?.removeEventListener("wheel", wheel);
-      globalThis.removeEventListener("pointerup", up);
-      globalThis.removeEventListener("pointercancel", up);
+      stop.abort();
     };
   }, [card]);
 };
@@ -675,7 +676,7 @@ export const LifeCard = ({
         ) : null}
         <TreeSheet
           onClose={onClose ?? closeOwn}
-          open={open ?? (openFor !== null && openFor === personId)}
+          open={open ?? openFor !== null}
         >
           {children ?? (personId ? <PersonPanel personId={personId} /> : null)}
         </TreeSheet>

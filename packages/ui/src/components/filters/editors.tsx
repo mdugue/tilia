@@ -52,7 +52,7 @@ interface EditorProps<Row, Field extends FilterField<Row>> {
  * Multi-select over the values of a field: typeahead, counts, and never
  * more than `VALUE_LIMIT` rows in the DOM however many values exist.
  */
-export const ValuesEditor = <Row,>({
+const ValuesEditor = <Row,>({
   field,
   context,
   autoFocus,
@@ -158,7 +158,7 @@ export const ValuesEditor = <Row,>({
 };
 
 /** Yes or no, each with the number of records it would leave. */
-export const FlagEditor = <Row,>({
+const FlagEditor = <Row,>({
   field,
   context,
   autoFocus,

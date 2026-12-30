@@ -148,7 +148,7 @@ export const personResearchLinks = (
 
 const OSM_ZOOM = 12;
 
-export const openStreetMapUrl = (lat: number, lng: number): string =>
+const openStreetMapUrl = (lat: number, lng: number): string =>
   `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=${OSM_ZOOM}/${lat}/${lng}`;
 
 export const govUrl = (govId: string): string =>

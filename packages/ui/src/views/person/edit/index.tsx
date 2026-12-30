@@ -23,6 +23,7 @@ import {
   createFromDraft,
   differsFrom,
   emptyDraft,
+  hasUnnamedEvent,
   patchDraft,
   changedFields,
 } from "./draft";
@@ -87,6 +88,12 @@ export const NewPersonView = () => {
       storing.current = false;
       setSaving(false);
       toast.error(t("edit.nothingYet"));
+      return;
+    }
+    if (hasUnnamedEvent(latest.current)) {
+      storing.current = false;
+      setSaving(false);
+      toast.error(t("edit.events.labelMissing"));
       return;
     }
     const savedId = await run(
@@ -159,10 +166,10 @@ export const NewPersonView = () => {
       <div className="flex flex-col">
         <NameSection autoFocus draft={draft} patch={patch} />
         <IdentitySection draft={draft} patch={patch} />
-        <VitalsSection draft={draft} patch={patch} stored={initial.vitals} />
+        <VitalsSection draft={draft} patch={patch} />
         <EventsSection draft={draft} patch={patch} />
         <MediaSection draft={draft} patch={patch} personId={null} />
-        <NotesSection draft={draft} patch={patch} personId={null} />
+        <NotesSection draft={draft} patch={patch} />
       </div>
     </EditFrame>
   );

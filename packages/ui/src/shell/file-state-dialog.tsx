@@ -53,20 +53,6 @@ const textOf = (
   });
 };
 
-/** The buttons, the main one last: importing keeps both. */
-const Actions = () => {
-  const { t } = useTranslation("transfer");
-  return (
-    <>
-      <DialogClose value="copy">{t("fileState.copy")}</DialogClose>
-      <DialogClose value="keep">{t("fileState.stay")}</DialogClose>
-      <DialogClose data-variant="solid" value="merge">
-        {t("fileState.merge")}
-      </DialogClose>
-    </>
-  );
-};
-
 /**
  * A project file of a tree that is open here, which went on apart from the
  * project since they parted (D-119, D-127): the one case that asks.
@@ -93,7 +79,12 @@ export const FileStateDialog = () => {
                 className="flex flex-wrap justify-end gap-2"
                 data-slot="form-actions"
               >
-                <Actions />
+                <DialogClose value="copy">{t("fileState.copy")}</DialogClose>
+                <DialogClose value="keep">{t("fileState.stay")}</DialogClose>
+                {/* The main one last: importing keeps both. */}
+                <DialogClose data-variant="solid" value="merge">
+                  {t("fileState.merge")}
+                </DialogClose>
               </div>
             </>
           ) : null

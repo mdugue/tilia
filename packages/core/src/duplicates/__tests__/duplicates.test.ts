@@ -351,6 +351,24 @@ describe("mergeRecords", () => {
     expect(after.placeChildren.get(lands.keepId)).toHaveLength(1);
   });
 
+  test("a note is left out only where the other says all its words", async () => {
+    const { ids, store } = await treeWith((tx) => {
+      const sourceId = addSource(tx, { title: "Taufen" });
+      return ["Nachtrag, Blatt 12", "Blatt 1", "nachtrag,"].map((note) =>
+        addCitation(tx, { note, page: "S. 3", sourceId })
+      );
+    });
+    const [keepId = "", ...otherIds] = ids;
+    const before = await store.snapshot();
+    await store.write((tx) => {
+      mergeRecords(tx, before, [{ keepId, kind: "citation", otherIds }], WORDS);
+    });
+    const { citations } = await store.snapshot();
+    expect([...citations.values()].map(({ note }) => note)).toEqual([
+      "Nachtrag, Blatt 12\n\nBlatt 1",
+    ]);
+  });
+
   test("the chosen value leads and the other is written down", async () => {
     const { ids, store } = await treeWith((tx) => {
       const archives = [

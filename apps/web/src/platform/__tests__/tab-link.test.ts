@@ -89,6 +89,7 @@ const createWorker = (tab: string, noPool: () => boolean = () => false) => {
   const errorListeners: Listener[] = [];
   const asked: WorkerRequest[] = [];
   const open = new Set<number>();
+  const copies = new Set<number>();
   let alive = true;
   const result = (request: WorkerRequest): unknown => {
     switch (request.type) {
@@ -98,13 +99,16 @@ const createWorker = (tab: string, noPool: () => boolean = () => false) => {
         }
         return { persistence: "opfs", reason: "" };
       }
-      case "open":
-      case "openCopy": {
+      case "open": {
         open.add(request.db);
         return null;
       }
+      case "openCopy": {
+        copies.add(request.db);
+        return null;
+      }
       case "query": {
-        if (!open.has(request.db)) {
+        if (!(open.has(request.db) || copies.has(request.db))) {
           throw new Error(`Database connection ${request.db} is not open.`);
         }
         return { columns: ["tab"], rows: [[tab]] };
@@ -169,14 +173,19 @@ const openTab = (
   browser: ReturnType<typeof createBrowser>,
   tab: string,
   {
+    locks = browser.locksOf(tab),
     noPool,
     shown = () => true,
-  }: { noPool?: () => boolean; shown?: () => boolean } = {}
+  }: {
+    locks?: LockPort;
+    noPool?: () => boolean;
+    shown?: () => boolean;
+  } = {}
 ) => {
   const worker = createWorker(tab, noPool);
   const link = createTabLink({
     channel: browser.channelOf(tab),
-    locks: browser.locksOf(tab),
+    locks,
     shown,
     tab,
     worker: worker.port,
@@ -236,6 +245,49 @@ test("media files are read in the tab's own worker", async () => {
   expect(first.worker.asked.map((request) => request.type)).not.toContain(
     "readFile"
   );
+});
+
+const openCopy = async (
+  rpc: ReturnType<typeof createRpcClient>,
+  db: number
+): Promise<void> => {
+  await rpc.call({ bytes: new Uint8Array([1]), db, type: "openCopy" });
+};
+
+test("a copy of a database outlives the tab that leads", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first");
+  await settle();
+  const second = openTab(browser, "second");
+  await openCopy(second.rpc, 5);
+
+  first.worker.die();
+  browser.close("first");
+  expect(await tabOf(second.rpc, 5)).toBe("second");
+  // What was done to the copy is not lost or done halfway either.
+  await second.rpc.call({ db: 5, statements: [], type: "batch" });
+});
+
+test("a copy stays open while its tab hands the pool on", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first", { shown: () => false });
+  await openCopy(first.rpc, 5);
+  const second = openTab(browser, "second");
+  await openTree(second.rpc, 7);
+
+  expect(await tabOf(second.rpc, 7)).toBe("second");
+  expect(await tabOf(first.rpc, 5)).toBe("first");
+});
+
+test("a tab whose worker did not load has the leader open its copies", async () => {
+  const browser = createBrowser();
+  openTab(browser, "first");
+  await settle();
+  const second = openTab(browser, "second");
+  await settle();
+  second.worker.crash();
+  await openCopy(second.rpc, 5);
+  expect(await tabOf(second.rpc, 5)).toBe("first");
 });
 
 test("when the leading tab closes, the next one takes the pool over", async () => {
@@ -342,6 +394,30 @@ test("a hidden leading tab hands the pool to a tab on screen", async () => {
   expect(first.worker.asked.map((request) => request.type)).toContain(
     "release"
   );
+});
+
+test("a tab still busy starting gets the pool of a hidden one too", async () => {
+  const browser = createBrowser();
+  openTab(browser, "first", { shown: () => false });
+  await settle();
+  const locks = browser.locksOf("second");
+  const second = openTab(browser, "second", {
+    // The answer that the lock is taken waits for the page to be free: the
+    // leader has long heard of this tab when it gets in line.
+    locks: {
+      ...locks,
+      acquire: async (wait, hold) => {
+        await locks.acquire(wait, async (granted) => {
+          await Bun.sleep(20);
+          await hold(granted);
+        });
+      },
+    },
+  });
+  await openTree(second.rpc, 7);
+  await Bun.sleep(300);
+
+  expect(await tabOf(second.rpc, 7)).toBe("second");
 });
 
 test("a hidden tab keeps leading while no other tab is on screen", async () => {

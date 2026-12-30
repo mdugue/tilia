@@ -19,7 +19,7 @@ import { Add, Fact, Facts } from "../../../components/record-field";
 import { RecordBlock, useEditing } from "../../../components/record-page";
 import { useLocale, useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
-import { newNameEntry, withPrimaryName } from "../edit/draft";
+import { holdsName, newNameEntry, withPrimaryName } from "../edit/draft";
 import type { NameEntry, PersonDraft } from "../edit/draft";
 import type { DraftProps } from "./kin";
 import { formLabel, formText } from "./name-forms";
@@ -50,7 +50,7 @@ interface Shown {
 
 /** A further name that was added and has nothing typed into it yet. */
 const isBlank = (entry: NameEntry): boolean =>
-  entry.id === null && !hasNameParts(entry);
+  entry.id === null && !holdsName(entry);
 
 /**
  * The entries of the line: parts of the primary name, then every further
@@ -108,8 +108,8 @@ const useItems = (
         part: "given",
         value: nameDraftLabel(entry) || t("edit.name.blank"),
       });
-      pushForms(entry);
     }
+    pushForms(entry);
   }
   return items;
 };

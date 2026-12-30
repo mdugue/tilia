@@ -10,6 +10,27 @@ const SPACES = /\s+/gu;
 export const norm = (value: string | null | undefined): string =>
   value ? value.trim().toLowerCase().replaceAll(SPACES, " ") : "";
 
+/** Every word of `said` stands in `text`; "Nr. 1" does not in "Nr. 12". */
+export const isSaidIn = (said: string, text: string): boolean =>
+  said === text || ` ${norm(text)} `.includes(` ${norm(said)} `);
+
+const PARAGRAPH = "\n\n";
+
+/** The texts below each other, each that says something new once. */
+export const joinedText = (
+  texts: readonly (string | null | undefined)[]
+): string | null => {
+  let kept: string[] = [];
+  for (const text of texts) {
+    const said = text?.trim();
+    if (said && !kept.some((other) => isSaidIn(said, other))) {
+      // One that says all of an earlier one takes its place.
+      kept = [...kept.filter((other) => !isSaidIn(other, said)), said];
+    }
+  }
+  return kept.length > 0 ? kept.join(PARAGRAPH) : null;
+};
+
 export const nameKey = (name: {
   type?: string | null;
   prefix?: string | null;

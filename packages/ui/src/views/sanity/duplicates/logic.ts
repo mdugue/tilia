@@ -15,6 +15,7 @@ import type {
   TreeSnapshot,
 } from "@urahn/core";
 
+import { labelOf } from "../../../components/filters/model";
 import type { FilterField } from "../../../components/filters/model";
 import { groupBy } from "../../../lib/group-by";
 import { searchKey, searchWords } from "../../../lib/search";
@@ -142,10 +143,7 @@ export const duplicateFields = (
     kind: "values",
     label,
     options: DUPLICATE_KINDS,
-    valueLabel: (value) => {
-      const kind = DUPLICATE_KINDS.find((known) => known === value);
-      return kind ? nameOfKind(kind) : value;
-    },
+    valueLabel: labelOf(DUPLICATE_KINDS, nameOfKind),
     valuesOf: (entry) => entry.kind,
   },
 ];

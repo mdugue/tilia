@@ -132,7 +132,7 @@ const within = (
  * two, so it never seems to end inside one of them; each end sits on its
  * own card.
  */
-export const threadArc = (
+const threadArc = (
   from: LayoutNode,
   to: LayoutNode,
   others: readonly LayoutNode[] = []

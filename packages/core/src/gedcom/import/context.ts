@@ -1,3 +1,5 @@
+import { fromGedcom } from "../../dates";
+import type { HistoricalDate } from "../../dates";
 import { uuidv7 } from "../../ids";
 import {
   citationLinks,
@@ -30,6 +32,7 @@ import { toExtension } from "../shared/extensions.ts";
 import { countKept } from "../shared/kept-nodes.ts";
 import { isOwnSubmitter } from "../shared/meta.ts";
 import { readStamp } from "../shared/stamps.ts";
+import { childValue } from "../syntax/index.ts";
 import type {
   GedcomDocument,
   GedcomNode,
@@ -76,6 +79,12 @@ export interface ResolvedMedia {
   isPicture?: boolean;
   /** False when the same bytes were already catalogued. */
   isNew: boolean;
+}
+
+/** An item whose file did not come along, with the identities it was given. */
+export interface MissingMedia extends ResolvedMedia {
+  missingPath: string;
+  uids: Set<string>;
 }
 
 /** One child-to-family link while both sides of it are being collected. */
@@ -151,7 +160,7 @@ export interface ImportContext {
   /** Structures read and still kept as written (`readAndKept`). */
   readAndKept: Set<GedcomNode>;
   /** Items for files that are named but did not come along, by path. */
-  missingMedia: Map<string, ResolvedMedia>;
+  missingMedia: Map<string, MissingMedia[]>;
   skippedMedia: number;
   /** The program that wrote the file (`HEAD.SOUR`), upper case. */
   sourceSystem: string;
@@ -178,6 +187,8 @@ export interface ImportContext {
   placeForm: PlaceType[];
   /** Citations by their complete GEDCOM structure. */
   citationIds: Map<string, string>;
+  /** Citations made by a use with answers, by their structure without QUAY. */
+  answeredCitations: Map<string, Row<typeof citations>>;
   inlineSourceIds: Map<string, string>;
   extraRecords: GedcomNode[];
   header: GedcomNode | null;
@@ -256,6 +267,7 @@ export const createContext = (
   splitNameIds: [],
   splitSurnamePrefixes: options.splitSurnamePrefixes ?? true,
   adoptionRefs: [],
+  answeredCitations: new Map(),
   childRefs: [],
   citationIds: new Map(),
   extraRecords: [],
@@ -295,6 +307,14 @@ export const createContext = (
 });
 
 export const newId = (): string => uuidv7();
+
+/** The date of a `DATE` with nothing below it but its `PHRASE`, else null. */
+export const plainDateOf = (date: GedcomNode): HistoricalDate | null =>
+  date.children.every(
+    (child) => child.tag === "PHRASE" && child.children.length === 0
+  )
+    ? fromGedcom(date.value ?? "", childValue(date, "PHRASE"))
+    : null;
 
 /** Whether Family Tree Maker wrote the file, whose habits are its own. */
 export const isFamilyTreeMaker = (ctx: ImportContext): boolean =>

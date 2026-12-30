@@ -1,4 +1,4 @@
-import { fromGedcom, toCanonical } from "../../dates";
+import { toCanonical } from "../../dates";
 import type {
   GedcomExtensionNode,
   NameForm,
@@ -24,6 +24,7 @@ import {
   isFamilyTreeMaker,
   newId,
   orNull,
+  plainDateOf,
   preserve,
   preserveShell,
   readExtension,
@@ -41,9 +42,17 @@ import { attachCitation } from "./sources.ts";
 
 type NameRow = Row<typeof personNames>;
 
-type NamePieces = Partial<
-  Record<"prefix" | "given" | "surname" | "suffix", string | null>
->;
+type PieceKey =
+  | "prefix"
+  | "given"
+  | "nickname"
+  | "surnamePrefix"
+  | "surname"
+  | "suffix"
+  | "callName"
+  | "language";
+
+type NamePieces = Partial<Record<PieceKey, string | null>>;
 
 /**
  * The order of a NAME value read together with the pieces the file names
@@ -63,16 +72,41 @@ const orderOf = (
   }
   // "Dr. /Nagy/ Imre" with `NPFX Dr.` and `GIVN Imre`: the family name
   // comes first, behind a title.
+  const afterSurname = [pieces.given, pieces.suffix].filter(Boolean).join(" ");
   if (
     !parsed.surnameFirst &&
-    pieces.given !== undefined &&
-    pieces.suffix === undefined &&
-    parsed.suffix === pieces.given &&
+    pieces.given &&
+    parsed.suffix === afterSurname &&
     parsed.given === (pieces.prefix ?? null)
   ) {
-    return { given: parsed.suffix, suffix: null, surnameFirst: true };
+    return {
+      given: pieces.given,
+      suffix: pieces.suffix ?? null,
+      surnameFirst: true,
+    };
   }
   return parsed;
+};
+
+/**
+ * The given names of a NAME value whose file names no `GIVN`: a title and a
+ * suffix it names as pieces ("Dr. /Müller/" with `NPFX Dr.`) are not theirs,
+ * nor is a "von" before the slash that it names as `SPFX`.
+ */
+const givenOf = (
+  given: string | null,
+  { prefix, suffix, surnamePrefix }: NamePieces
+): string | null => {
+  let words = ` ${given ?? ""} `;
+  if (prefix && words.startsWith(` ${prefix} `)) {
+    words = words.slice(prefix.length + 1);
+  }
+  for (const end of [surnamePrefix, suffix]) {
+    if (end && words.endsWith(` ${end} `)) {
+      words = words.slice(0, -(end.length + 1));
+    }
+  }
+  return words.trim() || null;
 };
 
 interface NameState {
@@ -85,36 +119,27 @@ interface NameState {
   variants: { node: GedcomNode; type: NameType }[];
   /** `TRAN`, `ROMN`, `FONE`: the name in other scripts. */
   forms: NameForm[];
+  hasType: boolean;
 }
 
-type PieceKey =
-  | "prefix"
-  | "given"
-  | "nickname"
-  | "surnamePrefix"
-  | "surname"
-  | "suffix"
-  | "callName"
-  | "language";
-
 const isPlainValue = (candidate: GedcomNode): boolean =>
-  candidate.value !== undefined && candidate.children.length === 0;
+  Boolean(candidate.value?.trim()) && candidate.children.length === 0;
+
+/** Some programs write every piece, also those a name does not have. */
+const isBlank = (candidate: GedcomNode): boolean =>
+  !candidate.value?.trim() && candidate.children.length === 0;
 
 const piece =
   (key: PieceKey): Handler<NameState> =>
   (_ctx, state, part) => {
+    if (isBlank(part)) {
+      return true;
+    }
     if (!isPlainValue(part) || state.row[key]) {
       return false;
     }
     state.row[key] = part.value?.trim();
-    if (
-      key === "prefix" ||
-      key === "given" ||
-      key === "surname" ||
-      key === "suffix"
-    ) {
-      state.pieces[key] = state.row[key];
-    }
+    state.pieces[key] = state.row[key];
     return true;
   };
 
@@ -132,9 +157,10 @@ const readType: Handler<NameState> = (ctx, state, type) => {
   const phrase = childValue(type, "PHRASE");
   const isOther = type.value?.toUpperCase() === "OTHER";
   const text = isOther && phrase ? phrase : type.value;
-  if (!text) {
+  if (!text || state.hasType) {
     return false;
   }
+  state.hasType = true;
   const known = decodeNameType(text);
   state.row.type = known ?? "other";
   if (foldLabel(text) !== known) {
@@ -195,7 +221,7 @@ const readForm =
     const order = orderOf(parsed, pieces);
     const fromMethod = read.method ? languageOfMethod(read.method) : undefined;
     const form: NameForm = {
-      given: pieces.given ?? order.given,
+      given: pieces.given ?? givenOf(order.given, pieces),
       language: read.language ?? fromMethod ?? null,
       nickname: pieces.nickname ?? null,
       prefix: pieces.prefix ?? null,
@@ -216,8 +242,8 @@ const readForm =
   };
 
 const readDate: Handler<NameState> = (_ctx, state, date) => {
-  const parsed = fromGedcom(date.value ?? "");
-  if (!parsed || state.row.dateValue || date.children.length > 0) {
+  const parsed = plainDateOf(date);
+  if (!parsed || state.row.dateValue) {
     return false;
   }
   state.row.dateValue = toCanonical(parsed);
@@ -295,7 +321,7 @@ const applyValue = (
   const { pieces, row } = state;
   const order = orderOf(parsed, pieces);
   row.surnameFirst = order.surnameFirst;
-  row.given = pieces.given ?? order.given;
+  row.given = pieces.given ?? givenOf(order.given, pieces);
   row.surname = pieces.surname ?? parsed.surname;
   row.suffix = pieces.suffix ?? order.suffix;
   // Not when the file names the pieces itself.
@@ -333,7 +359,16 @@ export const addNameVariant = (
 };
 
 const isEmptyName = (row: NameRow): boolean =>
-  !(row.given || row.surname || row.prefix || row.suffix || row.nickname);
+  !(
+    row.given ||
+    row.surname ||
+    row.prefix ||
+    row.suffix ||
+    row.nickname ||
+    row.callName ||
+    row.dateValue ||
+    row.forms
+  );
 
 /** Maps one NAME structure; the first name of a person is the primary. */
 export const mapName = (
@@ -348,6 +383,7 @@ export const mapName = (
     pieces: {},
     row: { id, personId: person.target.id, type: "birth" },
     forms: [],
+    hasType: false,
     target: { id, kind: "name" },
     variants: [],
   };

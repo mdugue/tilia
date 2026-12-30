@@ -9,7 +9,7 @@
 - Proven by `cargo test`: failing batch commits nothing and the connection stays usable, parameters stay with their statement, FTS5 works, export yields a valid file.
 - `db_query` returns rows as arrays, so duplicate column names survive; integers stay integers. Booleans, blobs and non-finite numbers are rejected.
 - `journal_mode = DELETE` (no `-wal` file): `exportBytes` reads `tree.sqlite` under the connection lock. `foreign_keys = ON`, as in the test adapter.
-- Only `<abs>/<Name>.urahn/tree.sqlite` can be opened; opening twice shares the connection, `close` closes it for all holders.
+- Only `<abs>/<Name>.urahn/tree.sqlite` can be opened; opening twice shares the connection. The command `db_close` closes it for all holders, so the app counts its open ports on a file and sends it with the last one.
 - fs scope: static for `$DOCUMENT/Urahn/**` and `$APPCONFIG/**`; dialogs grant picked paths until quit; `project_allow` grants a `*.urahn` folder by path (existing project, or newly created).
 - `deleteProject` deletes library folders; folders elsewhere are only forgotten (`<app config>/projects.json`).
 - `openFolder("create")` uses a save dialog (name and location in one step); it never overwrites an existing project.

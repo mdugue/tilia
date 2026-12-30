@@ -80,7 +80,7 @@ const LensPane = ({ actions, picture, rootId }: LensProps) => {
   const route = useRoute();
   switch (picture) {
     case "list": {
-      return route.view === "family" && route.group === "families" ? (
+      return isByFamilies(route) ? (
         <FamiliesList />
       ) : (
         <PersonsList rootId={rootId} />

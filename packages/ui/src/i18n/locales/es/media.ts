@@ -171,7 +171,6 @@ export default {
     y: "Arriba\u00A0%",
   },
   sections: {
-    details: "Descripción y transcripción",
     file: "Archivo",
   },
   title: "Multimedia",

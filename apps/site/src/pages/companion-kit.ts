@@ -278,13 +278,11 @@ export const toggleFigure = (
   options: {
     alt: string;
     legend: string;
-    start?: number;
     title?: string;
     drawingClass?: string;
   }
-): Markup => {
-  const start = options.start ?? 1;
-  return html`<figure class="term-figure companion toggle-fig">
+): Markup =>
+  html`<figure class="term-figure companion toggle-fig">
     ${options.title ? html`<p class="companion-title">${options.title}</p>` : null}
     <fieldset class="toggle-choice">
       <legend class="visually-hidden">${options.legend}</legend>
@@ -295,7 +293,7 @@ export const toggleFigure = (
               type="radio"
               name="toggle-${id}"
               value="${index + 1}"
-              ${index + 1 === start ? html`checked` : null}
+              ${index === 0 ? html`checked` : null}
             />
             <span>${choice}</span>
           </label>`
@@ -312,7 +310,6 @@ export const toggleFigure = (
       ${notes.map((note, index) => html`<span data-for="${index + 1}">${note}</span>`)}
     </figcaption>
   </figure>`;
-};
 
 /* ------------------------------------------------ Words that explain */
 

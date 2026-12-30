@@ -8,7 +8,7 @@ import type { Point } from "../glide";
  * each point has a counterpart to go to.
  */
 
-export interface BoxOutline extends Point {
+interface BoxOutline extends Point {
   height: number;
   width: number;
   radius: number;
@@ -71,6 +71,11 @@ export interface Seen {
 
 export const AS_IS: Seen = { dx: 0, dy: 0, k: 1 };
 
+export const seenPoint = ({ x, y }: Point, { dx, dy, k }: Seen): Point => ({
+  x: x * k + dx,
+  y: y * k + dy,
+});
+
 /** The room between two cards of the fan, on each side of one. */
 const GAP = 2;
 
@@ -78,16 +83,12 @@ const GAP = 2;
  * A box laid round the middle of the fan: what is across becomes the angle,
  * what is down the way to the middle. The disc in the middle is a circle.
  */
-const arcPoints = (shape: ArcShape, { dx, dy, k }: Seen): Point[] => {
+const arcPoints = (shape: ArcShape, seen: Seen): Point[] => {
   const { endAngle, innerRadius, outerRadius, startAngle } = shape;
-  const placed = (point: Point): Point => ({
-    x: point.x * k + dx,
-    y: point.y * k + dy,
-  });
   if (endAngle - startAngle > TURN * 0.99) {
     const flat = boxPoints({ height: 1, radius: 0, width: 1, x: 0, y: 0 });
     return flat.map((point) =>
-      placed(polar(outerRadius, Math.atan2(point.x, -point.y)))
+      seenPoint(polar(outerRadius, Math.atan2(point.x, -point.y)), seen)
     );
   }
   const middle = (innerRadius + outerRadius) / 2;
@@ -100,8 +101,9 @@ const arcPoints = (shape: ArcShape, { dx, dy, k }: Seen): Point[] => {
     y: 0,
   });
   return flat.map((point) =>
-    placed(
-      polar(middle - point.y, (startAngle + endAngle) / 2 + point.x / middle)
+    seenPoint(
+      polar(middle - point.y, (startAngle + endAngle) / 2 + point.x / middle),
+      seen
     )
   );
 };

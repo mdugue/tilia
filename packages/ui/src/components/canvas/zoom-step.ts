@@ -7,16 +7,19 @@ interface Zoom {
   zoomOut: () => void;
 }
 
-/** What a key does to the zoom, the same in map and time as on the canvas. */
+/**
+ * What a key does to the zoom, the same in map and time as on the canvas.
+ * Returns whether it did something.
+ */
 export const zoomByKey = (
   { fit, zoomIn, zoomOut }: Zoom,
   event: Pick<
     KeyboardEvent,
     "altKey" | "ctrlKey" | "key" | "metaKey" | "preventDefault"
   >
-): void => {
+): boolean => {
   if (event.ctrlKey || event.metaKey || event.altKey) {
-    return;
+    return false;
   }
   const run = {
     "+": zoomIn,
@@ -25,8 +28,10 @@ export const zoomByKey = (
     "=": zoomIn,
     _: zoomOut,
   }[event.key];
-  if (run) {
-    event.preventDefault();
-    run();
+  if (!run) {
+    return false;
   }
+  event.preventDefault();
+  run();
+  return true;
 };

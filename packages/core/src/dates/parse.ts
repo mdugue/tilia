@@ -1,17 +1,18 @@
 import { toJdn } from "./jdn";
 import { foldText } from "./months";
 import { parsePoint } from "./parse-point";
+import type { Reading } from "./parse-point";
 import type {
+  DateBody,
   DateLocale,
   DatePoint,
   DateQualifier,
   HistoricalDate,
 } from "./types";
 
-type DateBody = Exclude<HistoricalDate, { kind: "text" }>;
 type HeadParser = (
   tokens: readonly string[],
-  locale: DateLocale
+  reading: Reading
 ) => DateBody | null;
 
 const DEFAULT_LOCALE: DateLocale = "de";
@@ -213,12 +214,12 @@ const normalize = (text: string): string => {
 /** A dash range "1800-1810"; reversed ranges are not dates. */
 const parseDashRange = (
   tokens: readonly string[],
-  locale: DateLocale
+  reading: Reading
 ): { from: DatePoint; to: DatePoint } | null => {
   const parts = tokens.join(" ").split(DASH);
   for (const index of parts.keys()) {
-    const from = parsePoint(tokenize(parts.slice(0, index).join("-")), locale);
-    const to = parsePoint(tokenize(parts.slice(index).join("-")), locale);
+    const from = parsePoint(tokenize(parts.slice(0, index).join("-")), reading);
+    const to = parsePoint(tokenize(parts.slice(index).join("-")), reading);
     if (from && to && toJdn(from).min <= toJdn(to).max) {
       return { from, to };
     }
@@ -229,49 +230,49 @@ const parseDashRange = (
 const parsePair = (
   tokens: readonly string[],
   separators: Set<string>,
-  locale: DateLocale
+  reading: Reading
 ): { from: DatePoint; to: DatePoint } | null => {
   const separator = tokens.findIndex((token) => separators.has(token));
   if (separator === -1) {
     return null;
   }
-  const from = parsePoint(tokens.slice(0, separator), locale);
-  const to = parsePoint(tokens.slice(separator + 1), locale);
+  const from = parsePoint(tokens.slice(0, separator), reading);
+  const to = parsePoint(tokens.slice(separator + 1), reading);
   return from && to ? { from, to } : null;
 };
 
-const parseBetween: HeadParser = (tokens, locale) => {
+const parseBetween: HeadParser = (tokens, reading) => {
   const pair =
-    parsePair(tokens, AND_WORDS, locale) ?? parseDashRange(tokens, locale);
+    parsePair(tokens, AND_WORDS, reading) ?? parseDashRange(tokens, reading);
   return pair && { ...pair, kind: "between" };
 };
 
-const parseFrom: HeadParser = (tokens, locale) => {
+const parseFrom: HeadParser = (tokens, reading) => {
   const pair =
-    parsePair(tokens, TO_WORD_SET, locale) ?? parseDashRange(tokens, locale);
+    parsePair(tokens, TO_WORD_SET, reading) ?? parseDashRange(tokens, reading);
   if (pair) {
     return { ...pair, kind: "period" };
   }
-  const from = parsePoint(tokens, locale);
+  const from = parsePoint(tokens, reading);
   return from && { from, kind: "period" };
 };
 
-const parseTo: HeadParser = (tokens, locale) => {
-  const to = parsePoint(tokens, locale);
+const parseTo: HeadParser = (tokens, reading) => {
+  const to = parsePoint(tokens, reading);
   return to && { kind: "period", to };
 };
 
 const bounded =
   (kind: "before" | "after"): HeadParser =>
-  (tokens, locale) => {
-    const date = parsePoint(tokens, locale);
+  (tokens, reading) => {
+    const date = parsePoint(tokens, reading);
     return date && { date, kind };
   };
 
 const qualified =
   (qualifier: DateQualifier): HeadParser =>
-  (tokens, locale) => {
-    const date = parsePoint(tokens, locale);
+  (tokens, reading) => {
+    const date = parsePoint(tokens, reading);
     return date && { date, kind: "point", qualifier };
   };
 
@@ -294,24 +295,24 @@ for (const [qualifier, words] of QUALIFIER_WORDS) {
 }
 
 /** A date without a leading keyword: a point, "X bis Y" or "X-Y". */
-const parseBare: HeadParser = (tokens, locale) => {
-  const date = parsePoint(tokens, locale);
+const parseBare: HeadParser = (tokens, reading) => {
+  const date = parsePoint(tokens, reading);
   if (date) {
     return { date, kind: "point", qualifier: "EXACT" };
   }
-  const period = parsePair(tokens, TO_WORD_SET, locale);
+  const period = parsePair(tokens, TO_WORD_SET, reading);
   if (period) {
     return { ...period, kind: "period" };
   }
-  const range = parseDashRange(tokens, locale);
+  const range = parseDashRange(tokens, reading);
   return range && { ...range, kind: "between" };
 };
 
-const parseBody = (body: string, locale: DateLocale): DateBody | null => {
+const parseBody = (body: string, reading: Reading): DateBody | null => {
   const tokens = tokenize(normalize(body));
   const [head = "", ...rest] = tokens;
   const parser = HEAD_PARSERS.get(head);
-  return parser ? parser(rest, locale) : parseBare(tokens, locale);
+  return parser ? parser(rest, reading) : parseBare(tokens, reading);
 };
 
 /**
@@ -349,17 +350,17 @@ const findPhraseStart = (text: string): number => {
  */
 export const parseDate = (
   input: string,
-  options?: { locale?: DateLocale }
+  options?: Partial<Reading>
 ): HistoricalDate | null => {
   const text = input.trim();
   if (text === "") {
     return null;
   }
   const fallback: HistoricalDate = { kind: "text", text };
-  const locale = options?.locale ?? DEFAULT_LOCALE;
+  const reading = { ...options, locale: options?.locale ?? DEFAULT_LOCALE };
   const open = findPhraseStart(text);
   if (open === -1) {
-    return parseBody(text, locale) ?? fallback;
+    return parseBody(text, reading) ?? fallback;
   }
   if (!text.endsWith(")")) {
     return fallback;
@@ -368,6 +369,37 @@ export const parseDate = (
   if (open === 0) {
     return { kind: "text", text: phrase };
   }
-  const body = parseBody(text.slice(0, open), locale);
+  const body = parseBody(text.slice(0, open), reading);
   return body ? { ...body, phrase } : fallback;
+};
+
+const TRAILING_DOTS = /[.\s]+$/u;
+const LEAP_YEAR = "2000";
+/** What stands between a day and its year: "12.5.2000", "5. Mai 2000". */
+const YEAR_JOINTS = [".", " ", "/"] as const;
+
+/**
+ * The day a text names without its year ("12.5.", "5. Mai", "May 5"), else
+ * `null`. Such a date is kept as text: neither GEDCOM nor anything that sorts
+ * or counts can use it, but whoever types it can be told it was understood.
+ */
+export const dayWithoutYear = (
+  input: string,
+  options?: { locale?: DateLocale }
+): { day: number; month: number } | null => {
+  const text = input.trim().replace(TRAILING_DOTS, "");
+  for (const joint of YEAR_JOINTS) {
+    const date = parseDate(`${text}${joint}${LEAP_YEAR}`, options);
+    if (date?.kind === "point" && date.qualifier === "EXACT") {
+      const { calendar, day, month } = date.date;
+      if (
+        calendar === "GREGORIAN" &&
+        day !== undefined &&
+        month !== undefined
+      ) {
+        return { day, month };
+      }
+    }
+  }
+  return null;
 };

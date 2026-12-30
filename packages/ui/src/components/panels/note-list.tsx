@@ -8,7 +8,8 @@ import { useLocale, useTranslation } from "../../i18n";
 import { formatDay } from "../../lib/format-day";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
-import { useSteppedChange } from "../../state/draft-steps";
+import { asOneStep, useSteppedChange } from "../../state/draft-steps";
+import { useHandOver } from "../hand-over";
 import { GoneRow, useGone, useRowState } from "../record-field";
 import { createNoteSaver } from "./note-saver";
 import type { Target } from "./target";
@@ -24,8 +25,6 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
   const { t } = useTranslation("persons");
   const locale = useLocale();
   const [body, setBody] = useState(note.body);
-  // Typing is a step of the page's draft, so Cmd/Ctrl+Z takes it back.
-  const type = useSteppedChange(body, setBody);
   const [synced, setSynced] = useState(note.body);
   // Follow outside changes such as undo.
   if (note.body !== synced) {
@@ -44,6 +43,12 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
       ),
     [note.id]
   );
+  // Typing is a step of the page's draft, so Cmd/Ctrl+Z takes it back. What
+  // a step brings back is not stored yet, whatever was stored before.
+  const type = useSteppedChange(body, (next) => {
+    saver.edited();
+    setBody(next);
+  });
 
   const save = async () => {
     if (body.trim() === "") {
@@ -54,6 +59,8 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
       await saver.save(body);
     }
   };
+
+  const handOver = useHandOver(save);
 
   // The removed note stays in sight, struck through, until the page saves.
   const remove = async () => {
@@ -70,11 +77,8 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
         className="record-value"
         data-changed={dirty ? "" : undefined}
         data-look="prose"
-        onBlur={() => {
-          void save();
-        }}
+        onBlur={handOver}
         onValueChange={(next: string) => {
-          saver.edited();
           type("body", () => next);
         }}
         rows={1}
@@ -116,7 +120,6 @@ const NoteText = ({ note }: { note: ResearchNote }) => {
 const AddNote = ({ target }: { target: Target }) => {
   const { t } = useTranslation("persons");
   const [body, setBody] = useState("");
-  const type = useSteppedChange(body, setBody);
   const saver = useMemo(
     () =>
       createNoteSaver(
@@ -127,30 +130,38 @@ const AddNote = ({ target }: { target: Target }) => {
       ),
     [target.id, target.kind]
   );
-  const submit = async () => {
-    const stored = body.trim();
-    if (await saver.save(body)) {
-      // Leave alone what was typed while the note was being stored.
-      setBody((current) => (current.trim() === stored ? "" : current));
+  const type = useSteppedChange(body, (next) => {
+    // Emptied once its text is stored: until it is drawn so, the field may
+    // hand over the same words again.
+    if (next !== "") {
+      saver.edited();
     }
+    setBody(next);
+  });
+  // The note and the emptied field are one step: taken back, the text is
+  // in the field again, and done again it is not in both places.
+  const submit = async () => {
+    await asOneStep(async () => {
+      if (await saver.save(body)) {
+        type(null, () => "");
+      }
+    });
   };
+  const handOver = useHandOver(submit);
   return (
     <Textarea
       aria-label={t("panels.notes.new")}
       autoResize
       className="record-value"
       data-look="prose"
-      onBlur={() => {
-        void submit();
-      }}
+      onBlur={handOver}
       onKeyDown={(event) => {
         if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
           event.preventDefault();
-          void submit();
+          handOver();
         }
       }}
       onValueChange={(next: string) => {
-        saver.edited();
         type("body", () => next);
       }}
       placeholder={t("panels.notes.placeholder")}
@@ -168,9 +179,10 @@ interface NoteListProps {
 
 /**
  * Research notes on one record, edited in place while its page is edited.
- * A field hands its text to the page's draft when it is left, and Save and
- * Cancel leave it first (`settleFields`). A field never writes on its way
- * out: by then the draft is closed, and the text would be stored at once.
+ * A field hands its text to the page's draft when it is left, and the page
+ * asks it first before it saves or drops the draft (`useHandOver`). A field
+ * never writes on its way out: by then the draft is closed, and the text
+ * would be stored at once.
  */
 export const NoteList = ({ target, readOnly = false }: NoteListProps) => {
   const snapshot = useSnapshot();

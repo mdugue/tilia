@@ -99,7 +99,7 @@ const FRAME_LINE = /^\s+at \S|^[^\s@]*@\S+:\d+:\d+$/u;
  */
 export const stackFrames = (error: Error): string[] => {
   const stack = error.stack ?? "";
-  const header = error.message ? `${error.name}: ${error.message}` : error.name;
+  const header = String(error);
   const rest = stack.startsWith(header) ? stack.slice(header.length) : stack;
   return rest.split("\n").filter((line) => FRAME_LINE.test(line));
 };

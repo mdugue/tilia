@@ -49,6 +49,7 @@ import { RegisterOptions } from "../../components/register-options";
 import { BandTicks, bandAxis, YearBand } from "../../components/year-band";
 import type { BandAxis } from "../../components/year-band";
 import { useLocale, useTranslation } from "../../i18n";
+import type { Locale } from "../../i18n";
 import { yearsText } from "../../lib/event-year";
 import { foundRows } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
@@ -370,7 +371,7 @@ const placeName = (node: PlaceNode): string => node.name;
 
 const placeColumns = (
   t: TFunction<"places">,
-  locale: string
+  locale: Locale
 ): DataTableColumn<PlaceNode>[] => [
   {
     cell: (node) => (
@@ -404,7 +405,7 @@ const placeColumns = (
   },
   {
     cell: (node) => (
-      <span className="tabular-nums">{yearsText(node.years)}</span>
+      <span className="tabular-nums">{yearsText(node.years, locale)}</span>
     ),
     header: t("fields.years"),
     hideOnMobile: true,

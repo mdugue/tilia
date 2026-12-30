@@ -672,7 +672,7 @@ const Numbers = () => {
                 <Row
                   about={aboutPerson(figures.earliest.personId, "earliest")}
                   label={t("numbers.earliest")}
-                  value={String(figures.earliest.year)}
+                  value={labels.year(figures.earliest.year)}
                 />
               ) : null}
               {figures.longestLife ? (

@@ -2996,11 +2996,6 @@ html[data-os] .gloss-list {
   font-weight: 600;
 }
 
-.mini-calendar .day-gone {
-  color: var(--muted);
-  text-decoration: line-through;
-}
-
 .prose .mini-calendar-gone {
   margin: 0.5rem 0 0;
   color: var(--muted);

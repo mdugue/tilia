@@ -7,7 +7,7 @@ import { countKeys, groupsOf, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
 import { inTimeOrder, periodsOf } from "./periods";
-import type { Periods, PosterPeriod } from "./periods";
+import type { Periods, PosterPeriod, PeriodWords } from "./periods";
 import { ancestorsOf, familyOf, namesOf } from "./rings";
 import type { Descent, Family, Names, NameWords } from "./rings";
 import { lineageFinder, stemFinder } from "./sun";
@@ -143,7 +143,7 @@ export interface TimelineLayout {
 }
 
 export interface TimelineWords
-  extends NameWords, Pick<SunWords, "century" | "unknown"> {
+  extends NameWords, PeriodWords, Pick<SunWords, "unknown"> {
   /** How wide a text is in the poster's font, in font heights. */
   width: Measure;
   /** The years of a life as printed after its name. */
@@ -270,10 +270,7 @@ const livesOf = (
     }
     const death = died.get(id);
     // Someone with a death recorded, even without a year, is not living.
-    const living =
-      deathOf(snapshot, id) === undefined &&
-      death === undefined &&
-      born + OLDEST > now;
+    const living = deathOf(snapshot, id) === undefined && born + OLDEST > now;
     const end = death ?? (living ? now : born + GUESSED_LIFE);
     lives.push({
       born,
@@ -305,6 +302,24 @@ const sideKeys = (family: Family, rootId: string): Map<string, string> => {
     }
   }
   return keys;
+};
+
+/**
+ * Who married into the families shown: on a poster of descendants everyone
+ * who is none of them, whatever the tree knows of their own parents; else
+ * whoever has no parents in the tree.
+ */
+const marriedInto = (
+  family: Family,
+  part: TimelinePart,
+  rootId: string
+): ((id: string) => boolean) => {
+  if (part === "descendants") {
+    const line = descendantsFrom(family, rootId);
+    return (id) => !line.has(id);
+  }
+  return (id) =>
+    id !== rootId && !(family.father.has(id) || family.mother.has(id));
 };
 
 /** Each descendant goes by the child of the root they descend from. */
@@ -372,13 +387,13 @@ const keysOf = (
   words: TimelineWords,
   names: Names
 ): { keyOf: Map<string, string | null>; labelOf: (key: string) => string } => {
-  const keyOf = new Map<string, string | null>();
   if (part === "ancestors") {
-    for (const [id, key] of sideKeys(family, rootId)) {
-      keyOf.set(id, key);
-    }
-    return { keyOf, labelOf: (key) => words.side(names.full(key)) };
+    return {
+      keyOf: sideKeys(family, rootId),
+      labelOf: (key) => words.side(names.full(key)),
+    };
   }
+  const keyOf = new Map<string, string | null>();
   const branches = branchKeys(family, rootId);
   const own =
     part === "descendants"
@@ -390,8 +405,7 @@ const keysOf = (
   if (part === "descendants") {
     // Who married in takes the branch of their partner.
     const inSet = new Set(ids);
-    const marriedIn = (id: string) =>
-      id !== rootId && !(family.father.has(id) || family.mother.has(id));
+    const marriedIn = marriedInto(family, part, rootId);
     for (const id of ids) {
       if (marriedIn(id)) {
         const partner = (family.partners.get(id) ?? []).find(
@@ -1081,11 +1095,11 @@ const bornIn = (
   part: TimelinePart,
   how: TimelineChoice["colouring"],
   snapshot: TreeSnapshot,
-  words: Pick<TimelineWords, "century">,
+  words: PeriodWords,
   period: TimelineChoice["period"] = "auto"
 ) =>
   part === "everyone" && how === "born"
-    ? periodsOf(snapshot, period, words.century)
+    ? periodsOf(snapshot, period, words)
     : null;
 
 export const layoutTimeline = (
@@ -1107,6 +1121,7 @@ export const layoutTimeline = (
   // Following both, no parent's row comes first when a child is placed.
   const placing: Family = both ? { ...family, line: new Map() } : family;
   const names = namesOf(snapshot, words);
+  const marriedIn = marriedInto(family, part, rootId);
   const lives = livesOf(snapshot, family, ids, now);
   // Everyone with a person chosen: that person's ancestors and descendants
   // stand out; otherwise the person's ancestors are set bold.
@@ -1143,9 +1158,7 @@ export const layoutTimeline = (
           ...(pair ? { pair } : {}),
           fadeIn: life.fadeIn,
           fadeOut: life.fadeOut,
-          married:
-            life.id !== rootId &&
-            !(family.father.has(life.id) || family.mother.has(life.id)),
+          married: marriedIn(life.id),
           personId: life.id,
           reach: Math.max(
             xOf(life.end),

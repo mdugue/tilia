@@ -224,7 +224,7 @@ export const useSubjectOf = (): ((
 };
 
 /** What a design is called: its name, else what it shows and of whom. */
-export const useDesignName = (): ((
+const useDesignName = (): ((
   design: Design,
   name?: string | null
 ) => string) => {

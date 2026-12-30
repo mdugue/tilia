@@ -109,28 +109,20 @@ const OVERSCAN = 12;
 
 const ALIGN_CLASS = { end: "text-end", start: "text-start" } as const;
 
-interface Gap {
-  height: number;
-}
-
 /** Spacer heights between (and around) the rendered rows. */
 const gapsOf = (
   items: readonly VirtualItem[],
   totalEnd: number
-): { before: Map<number, Gap>; after: Gap | null } => {
-  const before = new Map<number, Gap>();
+): { before: Map<number, number>; after: number } => {
+  const before = new Map<number, number>();
   let cursor = 0;
   for (const item of items) {
     if (item.start > cursor) {
-      before.set(item.index, { height: item.start - cursor });
+      before.set(item.index, item.start - cursor);
     }
     cursor = item.start + item.size;
   }
-  const rest = totalEnd - cursor;
-  return {
-    after: rest > 0 ? { height: rest } : null,
-    before,
-  };
+  return { after: totalEnd - cursor, before };
 };
 
 const SpacerRow = ({ height, span }: { height: number; span: number }) => (
@@ -193,22 +185,12 @@ const HeaderCell = <Row,>({ column, sort, onSort }: HeaderCellProps<Row>) => {
   );
 };
 
-interface BodyProps<Row> {
-  label: string;
-  rows: readonly Row[];
-  columns: readonly DataTableColumn<Row>[];
-  rowId: (row: Row) => string;
-  onRowContextMenu?: (row: Row, event: MouseEvent<HTMLElement>) => void;
-  selectedId?: string | null;
-  /** Whether the list moves to the selected row; it is marked in any case. */
-  reveal?: boolean;
+interface BodyProps<Row> extends Omit<
+  DataTableProps<Row>,
+  "defaultSort" | "empty" | "onOrder" | "rank"
+> {
   sort: SortState | null;
   onSort: (columnId: string) => void;
-  minWidth?: string;
-  mobileRowHeight?: number;
-  section: ListSection;
-  glideKey: unknown;
-  findText?: (row: Row) => string;
 }
 
 interface RowCellProps<Row> {
@@ -384,9 +366,7 @@ const DesktopTable = <Row,>({
             const href = formatRoute(recordRoute(section, id));
             return (
               <Fragment key={id}>
-                {gap ? (
-                  <SpacerRow height={gap.height} span={columns.length} />
-                ) : null}
+                {gap ? <SpacerRow height={gap} span={columns.length} /> : null}
                 <Morph at={at} part="surface">
                   <tr
                     aria-current={id === selectedId ? "true" : undefined}
@@ -421,8 +401,8 @@ const DesktopTable = <Row,>({
               </Fragment>
             );
           })}
-          {gaps.after ? (
-            <SpacerRow height={gaps.after.height} span={columns.length} />
+          {gaps.after > 0 ? (
+            <SpacerRow height={gaps.after} span={columns.length} />
           ) : null}
         </tbody>
       </table>
@@ -560,23 +540,14 @@ const MobileList = <Row,>({
  * (arrows, Home/End, Page keys, Enter), and a two-line list on phones.
  */
 export const DataTable = <Row,>({
-  label,
-  rows,
-  columns,
-  rowId,
-  onRowContextMenu,
-  selectedId,
-  reveal,
   defaultSort,
   empty,
-  minWidth,
+  glideKey,
   onOrder,
   rank,
-  section,
-  glideKey,
-  findText,
-  mobileRowHeight,
+  ...body
 }: DataTableProps<Row>) => {
+  const { columns, rows } = body;
   const locale = useLocale();
   const isMobile = useIsMobile();
   const [sort, setSort] = useState<SortState | null>(defaultSort ?? null);
@@ -599,20 +570,11 @@ export const DataTable = <Row,>({
         <div className="urahn-scroll min-h-0 flex-1">{empty}</div>
       ) : (
         <Body
-          columns={columns}
-          findText={findText}
+          {...body}
           // A new sort glides as a new filter does.
           glideKey={[glideKey, sort]}
-          label={label}
-          mobileRowHeight={mobileRowHeight}
-          minWidth={minWidth}
-          section={section}
-          onRowContextMenu={onRowContextMenu}
           onSort={onSort}
-          rowId={rowId}
           rows={sorted}
-          reveal={reveal}
-          selectedId={selectedId}
           sort={sort}
         />
       )}

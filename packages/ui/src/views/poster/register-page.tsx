@@ -50,7 +50,9 @@ export const useRegister = (
       .toSorted((a, b) => collator.compare(a.name, b.name));
     const letters: Letter[] = [];
     for (const line of lines) {
-      const letter = (line.name[0] ?? "").toLocaleUpperCase(locale);
+      // A whole sign: some Chinese and Japanese names begin with two code units.
+      const [first = ""] = line.name;
+      const letter = first.toLocaleUpperCase(locale);
       const last = letters.at(-1);
       if (last && collator.compare(last.letter, letter) === 0) {
         last.lines.push(line);

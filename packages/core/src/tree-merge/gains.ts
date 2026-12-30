@@ -36,6 +36,17 @@ const isEmpty = (gains: PersonGains): boolean =>
   gains.citations + gains.notes + gains.media === 0 &&
   gains.names.length + gains.events.length + gains.relatives.length === 0;
 
+/** The rows a patch gives more than the place of the first of its kind. */
+const rowsWithDetails = (
+  kind: TargetKind,
+  patches: ReadonlyMap<string, object>
+): { kind: TargetKind; id: string }[] =>
+  [...patches].flatMap(([id, patch]) =>
+    Object.keys(patch).some((column) => column !== "isPrimary")
+      ? [{ id, kind }]
+      : []
+  );
+
 /** The members of a family, those here to begin with. */
 const membersOf = (
   index: Map<string, Set<string>>,
@@ -243,9 +254,19 @@ class Gains {
         this.of(personId).isPatched = true;
       }
     }
-    for (const [nameId, patch] of this.plan.namePatches) {
-      const personId = this.here.names.get(nameId)?.personId;
-      if (personId && "forms" in patch) {
+    const detailed = [
+      ...this.plan.fillings.flatMap(({ at }) => at),
+      ...rowsWithDetails("name", this.plan.namePatches),
+      ...rowsWithDetails("event", this.plan.eventPatches),
+      ...rowsWithDetails("family_child", this.plan.childPatches),
+    ];
+    for (const { id, kind } of detailed) {
+      for (const personId of this.personsAt(kind, id)) {
+        this.of(personId).isPatched = true;
+      }
+    }
+    for (const [familyId, patch] of this.plan.familyPatches) {
+      for (const personId of "type" in patch ? this.partnersIn(familyId) : []) {
         this.of(personId).isPatched = true;
       }
     }

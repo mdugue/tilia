@@ -93,7 +93,7 @@ export const SearchField = ({
   );
 };
 
-export interface SelectOption<Value extends string> {
+interface SelectOption<Value extends string> {
   value: Value;
   label: string;
 }
@@ -191,16 +191,14 @@ interface TextAreaFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  className?: string;
 }
 
 export const TextAreaField = ({
   label,
   value,
   onChange,
-  className,
 }: TextAreaFieldProps) => (
-  <Field className={className}>
+  <Field>
     <FieldLabel>{label}</FieldLabel>
     <Textarea
       autoResize

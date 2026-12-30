@@ -16,7 +16,7 @@ import {
   WorkerProblemError,
 } from "./protocol";
 import type { InitResult, ResponseEnvelope, WorkerRequest } from "./protocol";
-import { runQuery } from "./query";
+import { bindOf, runQuery } from "./query";
 
 interface Engine {
   sqlite3: Sqlite3Static;
@@ -27,6 +27,8 @@ interface Engine {
 
 interface Connection {
   db: Database;
+  /** Whether it holds files of the pool, which cannot move meanwhile. */
+  inPool: boolean;
   /** Set for memory-fallback project files: serialised back on close. */
   memoryFile: string | null;
 }
@@ -269,6 +271,7 @@ const open = async (id: number, file: string): Promise<null> => {
     await reservePoolCapacity(engine.pool);
     register(id, {
       db: new engine.pool.OpfsSAHPoolDb(file),
+      inPool: true,
       memoryFile: null,
     });
     return null;
@@ -279,14 +282,15 @@ const open = async (id: number, file: string): Promise<null> => {
   };
   shared.users += 1;
   memoryOpen.set(file, shared);
-  register(id, { db: shared.db, memoryFile: file });
+  register(id, { db: shared.db, inPool: false, memoryFile: file });
   return null;
 };
 
 /**
  * Lets go of the pool so that another tab can lead: closes every
- * connection, which the tabs then open again there. `false` where that
- * would lose something: databases in memory.
+ * connection to it, which the tabs then open again there. `false` where
+ * that would lose something: project databases in memory. A copy stays with
+ * its tab (`openCopy`).
  */
 const release = async (): Promise<boolean> => {
   if (!enginePromise) {
@@ -296,10 +300,12 @@ const release = async (): Promise<boolean> => {
   if (!pool) {
     return false;
   }
-  for (const connection of connections.values()) {
-    connection.db.close();
+  for (const [id, { db, inPool }] of connections) {
+    if (inPool) {
+      db.close();
+      connections.delete(id);
+    }
   }
-  connections.clear();
   if (!pool.isPaused()) {
     pool.pauseVfs();
   }
@@ -349,10 +355,7 @@ const runBatch = (db: Database, statements: readonly SqlStatement[]): null => {
   db.exec("BEGIN IMMEDIATE");
   try {
     for (const statement of statements) {
-      db.exec({
-        bind: statement.params ? [...statement.params] : undefined,
-        sql: statement.sql,
-      });
+      db.exec({ bind: bindOf(statement), sql: statement.sql });
     }
     db.exec("COMMIT");
   } catch (error) {
@@ -368,22 +371,17 @@ const close = async (id: number): Promise<null> => {
     return null;
   }
   connections.delete(id);
-  const shared =
-    connection.memoryFile === null
-      ? undefined
-      : memoryOpen.get(connection.memoryFile);
-  if (shared && connection.memoryFile !== null) {
+  const { db, memoryFile } = connection;
+  const shared = memoryFile === null ? undefined : memoryOpen.get(memoryFile);
+  if (shared && memoryFile !== null) {
     shared.users -= 1;
     if (shared.users > 0) {
       return null;
     }
-    memoryOpen.delete(connection.memoryFile);
-    memoryFiles.set(
-      connection.memoryFile,
-      exportDatabase(await getSqlite(), connection.db)
-    );
+    memoryOpen.delete(memoryFile);
+    memoryFiles.set(memoryFile, exportDatabase(await getSqlite(), db));
   }
-  connection.db.close();
+  db.close();
   return null;
 };
 
@@ -445,6 +443,7 @@ const openCopy = async (id: number, bytes: Uint8Array): Promise<null> => {
   assertFree(id);
   register(id, {
     db: openMemoryDatabase(await getSqlite(), bytes),
+    inPool: false,
     memoryFile: null,
   });
   return null;

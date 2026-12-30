@@ -3,7 +3,6 @@ import {
   addName,
   addNote,
   addPerson,
-  dateToColumns,
   deleteEvent,
   deleteName,
   familyChildren,
@@ -39,21 +38,24 @@ import type {
   Tx,
 } from "@urahn/core";
 
+import { UNION_TYPES } from "../../../components/editors/event-draft";
 import {
   draftFromName,
   emptyNameDraft,
   hasNameParts,
+  isCallNameConsistent,
 } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
 import { personCrop } from "../../../lib/face-frame";
 import { kindOfItem } from "../../media/logic";
+import { firstDayOf, isBefore, lastDayOf } from "../days";
 
 /** The two events every life has; everything else is in the event list. */
 export const VITAL_TYPES = ["birth", "death"] as const;
 export type VitalType = (typeof VITAL_TYPES)[number];
 
 export const LIVING_VALUES = ["living", "deceased", "unknown"] as const;
-export type LivingValue = (typeof LIVING_VALUES)[number];
+type LivingValue = (typeof LIVING_VALUES)[number];
 
 const LIVING_FLAG: Record<LivingValue, boolean | null> = {
   deceased: false,
@@ -102,13 +104,13 @@ export interface EventAddition extends EventFields {
 }
 
 /** A file that is in the project but not linked to the person yet. */
-export interface MediaAddition {
+interface MediaAddition {
   key: string;
   mediaId: string;
   caption: string;
 }
 
-export interface NoteAddition {
+interface NoteAddition {
   key: string;
   body: string;
 }
@@ -136,6 +138,7 @@ export interface PersonDraft {
   addedEvents: EventAddition[];
   /** Edited events beyond birth and death, keyed by event. */
   eventEdits: Record<string, EventFields>;
+  /** Events to remove, the stored birth or death among them. */
   removedEvents: string[];
   /** The media item shown as the person's face. */
   portraitId: string | null;
@@ -186,6 +189,12 @@ const emptyVital = (): VitalDraft => ({
   placeId: null,
 });
 
+/** A vital row with nothing in it, still the row of its event. */
+export const clearedVital = ({ eventId }: VitalDraft): VitalDraft => ({
+  ...emptyVital(),
+  eventId,
+});
+
 export const newNameEntry = (isFirst: boolean): NameEntry => ({
   ...emptyNameDraft(isFirst),
   id: null,
@@ -215,7 +224,11 @@ export const emptyDraft = (): PersonDraft => ({
   vitals: { birth: emptyVital(), death: emptyVital() },
 });
 
-/** The event a vital row edits: the preferred one of exactly that type. */
+/**
+ * The event a vital row edits: the preferred one of exactly that type. A
+ * "did not die" is none: it has a row of its own, and a date typed here
+ * makes a new event beside it.
+ */
 export const vitalEventOf = (
   snapshot: TreeSnapshot,
   personId: string,
@@ -302,19 +315,11 @@ export const isVitalEmpty = (vital: VitalDraft): boolean =>
   vital.cause.trim() === "";
 
 /** True when the death (or burial) is dated before the birth. */
-export const diesBeforeBirth = (draft: PersonDraft): boolean => {
-  const born = draft.vitals.birth.date;
-  const died = draft.vitals.death.date;
-  if (!(born && died)) {
-    return false;
-  }
-  const from = dateToColumns(born).dateSortMin;
-  const until = dateToColumns(died).dateSortMax;
-  return from !== null && until !== null && until < from;
-};
+export const diesBeforeBirth = ({ vitals }: PersonDraft): boolean =>
+  isBefore(lastDayOf(vitals.death.date), firstDayOf(vitals.birth.date));
 
 /** Writes to the records attached to a person: media links and notes. */
-export type RecordOp =
+type RecordOp =
   | {
       op: "add-media-link";
       mediaId: string;
@@ -345,7 +350,7 @@ const isRecordOp = (op: DraftOp): op is RecordOp => RECORD_OPS.has(op.op);
 export type DraftOp = PersonOp | RecordOp;
 
 /** Writes to the person, its names, vital events and family links. */
-export type PersonOp =
+type PersonOp =
   | {
       op: "update-person";
       patch: {
@@ -424,19 +429,29 @@ const sameFields = (stored: PersonName, fields: NameFields): boolean =>
     (fields.date ? toCanonical(fields.date) : null) &&
   JSON.stringify(stored.forms ?? null) === JSON.stringify(fields.forms);
 
+/** Whether anything is written in a name, be it only in another script. */
+export const holdsName = (entry: NameDraft): boolean =>
+  hasNameParts(entry) || cleanForms(entry.forms) !== null;
+
 /**
  * The entries that end up stored, primary first: named ones, plus a stored
- * primary name even when it was emptied (the person then has no name).
+ * primary name even when it was emptied (the person then has no name). A
+ * file may bring a further name that is nothing but a citation or a note:
+ * nobody emptied that one, so it stays.
  */
 const effectiveNames = (
   draft: PersonDraft,
-  storedIds: ReadonlySet<string> | null
+  stored: ReadonlyMap<string, PersonName> | null
 ): NameEntry[] => {
   const kept = draft.names.filter((entry) => {
-    if (entry.id && storedIds && !storedIds.has(entry.id)) {
+    const name = entry.id ? stored?.get(entry.id) : undefined;
+    if (entry.id && stored && !name) {
       return false;
     }
-    return hasNameParts(entry) || (entry.id !== null && entry.isPrimary);
+    const wasEmpty = name !== undefined && !holdsName(draftFromName(name));
+    return (
+      holdsName(entry) || wasEmpty || (entry.id !== null && entry.isPrimary)
+    );
   });
   const primary = kept.find((entry) => entry.isPrimary) ?? kept[0];
   return primary
@@ -468,7 +483,7 @@ const planNames = (
 ): DraftOp[] => {
   const stored = snapshot.namesByPerson.get(personId) ?? [];
   const byId = new Map(stored.map((name) => [name.id, name]));
-  const entries = effectiveNames(draft, new Set(byId.keys()));
+  const entries = effectiveNames(draft, byId);
   const reordered = isReordered(stored, entries);
   const nextOrder = Math.max(
     stored.length,
@@ -537,7 +552,7 @@ const newVitalEvent = (
   cause: text(vital.cause),
   date: vital.date,
   description: text(vital.description),
-  isPrimary: type === "birth" || type === "death",
+  isPrimary: true,
   placeId: vital.placeId,
   type,
 });
@@ -552,12 +567,64 @@ export const addVitalEvent = (
   addEvent(tx, { ...newVitalEvent(type, vital), principalId: personId });
 };
 
+/**
+ * Whether an event holds more than its row shows as fields: other people,
+ * the age it names, citations, files, notes, a place's address, GEDCOM
+ * structures that are only kept.
+ */
+const holdsMore = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  event: LifeEvent
+): boolean => {
+  const key = targetKey("event", event.id);
+  const attached = [
+    snapshot.citationLinksByTarget,
+    snapshot.mediaLinksByTarget,
+    snapshot.notesByTarget,
+  ].some((byTarget) => (byTarget.get(key)?.length ?? 0) > 0);
+  return (
+    attached ||
+    Boolean(event.value || event.address || event.agency) ||
+    (event.extensions?.length ?? 0) > 0 ||
+    (snapshot.participantsByEvent.get(event.id) ?? []).some(
+      ({ age, personId: id }) => id !== personId || Boolean(age)
+    )
+  );
+};
+
+/**
+ * Whether saving takes a stored birth or death away: it was removed, or
+ * all it held was emptied. An emptied one keeps what else hangs on it, and
+ * one that never held a date ("1 DEAT Y") goes only when it is removed.
+ */
+export const removesVital = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  draft: PersonDraft,
+  type: VitalType
+): boolean => {
+  const vital = draft.vitals[type];
+  const event = vitalEventOf(snapshot, personId, type);
+  if (!event || event.id !== vital.eventId || !isVitalEmpty(vital)) {
+    return false;
+  }
+  return (
+    draft.removedEvents.includes(event.id) ||
+    !(
+      isVitalEmpty(vitalFromEvent(event)) ||
+      holdsMore(snapshot, personId, event)
+    )
+  );
+};
+
 const planVital = (
   snapshot: TreeSnapshot,
   personId: string,
   type: VitalType,
-  vital: VitalDraft
+  draft: PersonDraft
 ): DraftOp[] => {
+  const vital = draft.vitals[type];
   const event = vitalEventOf(snapshot, personId, type);
   if ((event?.id ?? null) !== vital.eventId) {
     // The stored event changed beside the draft; never write over it.
@@ -568,13 +635,13 @@ const planVital = (
       ? []
       : [{ input: newVitalEvent(type, vital), op: "add-event" }];
   }
-  const patch = vitalPatch(event, vital);
-  if (Object.keys(patch).length === 0) {
-    return [];
+  if (removesVital(snapshot, personId, draft, type)) {
+    return [{ eventId: event.id, op: "delete-event" }];
   }
-  return isVitalEmpty(vital)
-    ? [{ eventId: event.id, op: "delete-event" }]
-    : [{ eventId: event.id, op: "update-event", patch }];
+  const patch = vitalPatch(event, vital);
+  return Object.keys(patch).length > 0
+    ? [{ eventId: event.id, op: "update-event", patch }]
+    : [];
 };
 
 export const newEvent = (type: EventType): EventAddition => ({
@@ -717,6 +784,13 @@ export const hasUnnamedEvent = (
   return [...draft.addedEvents, ...touched].some(isUnnamed);
 };
 
+/** Not suggested for one person: they have rows, or belong to a couple. */
+const NOT_SUGGESTED: ReadonlySet<EventType> = new Set([
+  ...VITAL_TYPES,
+  ...UNION_TYPES,
+  "custom",
+]);
+
 /** Rites and endings that happen once; a second one is not suggested. */
 const ONCE_TYPES: ReadonlySet<EventType> = new Set([
   "baptism",
@@ -753,8 +827,7 @@ export const suggestedEventTypes = (
 ): EventType[] => {
   const counts = new Map<EventType, number>();
   for (const event of snapshot.events.values()) {
-    const personal = !event.familyId && event.type !== "custom";
-    if (personal && event.type !== "birth" && event.type !== "death") {
+    if (!(event.familyId || NOT_SUGGESTED.has(event.type))) {
       counts.set(event.type, (counts.get(event.type) ?? 0) + 1);
     }
   }
@@ -811,6 +884,16 @@ const newMediaOf = (
   });
 };
 
+/** The first of these files that is a picture. */
+export const firstImageOf = (
+  snapshot: TreeSnapshot,
+  mediaIds: readonly string[]
+): string | undefined =>
+  mediaIds.find((id) => {
+    const item = snapshot.media.get(id);
+    return item !== undefined && kindOfItem(item) === "image";
+  });
+
 /**
  * Files that were taken in, as part of the draft: those the person does
  * not show yet join the added ones, and the first picture becomes the
@@ -836,16 +919,12 @@ export const withAddedMedia = (
   if (fresh.length === 0) {
     return {};
   }
-  const firstImage = fresh.find((id) => {
-    const item = snapshot.media.get(id);
-    return item !== undefined && kindOfItem(item) === "image";
-  });
   return {
     addedMedia: [
       ...draft.addedMedia,
       ...fresh.map((mediaId) => ({ caption: "", key: mediaId, mediaId })),
     ],
-    portraitId: draft.portraitId ?? firstImage ?? null,
+    portraitId: draft.portraitId ?? firstImageOf(snapshot, fresh) ?? null,
   };
 };
 
@@ -1028,9 +1107,7 @@ export const planDraft = (
 ): DraftOp[] => [
   ...planPerson(snapshot, personId, draft),
   ...planNames(snapshot, personId, draft),
-  ...VITAL_TYPES.flatMap((type) =>
-    planVital(snapshot, personId, type, draft.vitals[type])
-  ),
+  ...VITAL_TYPES.flatMap((type) => planVital(snapshot, personId, type, draft)),
   ...planEvents(snapshot, personId, draft),
   ...planFamily(snapshot, personId, draft),
   ...planMedia(snapshot, personId, draft),
@@ -1210,7 +1287,8 @@ export const differsFrom = (
 /**
  * Moves a name to the front and makes it the primary one. Call name and
  * nickname belong to the primary name, so they move along when the new
- * primary has none of its own.
+ * primary has none of its own. A call name that is none of its given names
+ * stays where it is: whoever is Petra now is not called Peter.
  */
 export const withPrimaryName = (
   names: readonly NameEntry[],
@@ -1221,8 +1299,12 @@ export const withPrimaryName = (
     return [...names];
   }
   const previous = names.find((entry) => entry.isPrimary && entry.key !== key);
+  const fits =
+    target.given.trim() === "" ||
+    isCallNameConsistent({ ...target, callName: previous?.callName ?? "" });
   const moves = {
-    callName: target.callName.trim() === "" && previous?.callName.trim() !== "",
+    callName:
+      fits && target.callName.trim() === "" && previous?.callName.trim() !== "",
     nickname: target.nickname.trim() === "" && previous?.nickname.trim() !== "",
   };
   const promoted = {

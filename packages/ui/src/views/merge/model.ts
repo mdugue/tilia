@@ -9,7 +9,7 @@ import {
   recordKey,
 } from "@urahn/core";
 import type {
-  FileSourceInput,
+  Conflict,
   IncomingTree,
   MergePlan,
   NewBranch,
@@ -22,6 +22,7 @@ import type {
 import { mergeOptionsFor, pairingFor } from "../../state/merging";
 import type {
   MergeAnswers,
+  MergeTexts,
   Merging,
   Pairing,
   SharedBase,
@@ -54,8 +55,19 @@ export interface KnownPerson {
   gains: PersonGains | null;
   removals: { names: string[]; events: string[] } | null;
   differences: Difference[];
-  /** Changed only in the file (D-115), and whether the change is taken. */
-  change: { isTaken: boolean } | null;
+  /**
+   * Changed in the file since the last common state (D-115), perhaps here
+   * too, and whether that is taken.
+   */
+  change: { isTaken: boolean; isOnBoth: boolean } | null;
+}
+
+/** A person, a union or a record here that only one side can be right about. */
+export interface DifferingRecord {
+  key: string;
+  conflicts: Conflict[];
+  /** The persons here it is about, none for a place or a source. */
+  personIds: string[];
 }
 
 /** New persons who belong together; a search leaves some of them. */
@@ -69,6 +81,7 @@ export interface MergeModel {
   pairs: readonly PersonPair[];
   plan: MergePlan;
   questions: Question[];
+  differing: DifferingRecord[];
   /** Persons the user said are someone here, without being asked. */
   assigned: (PersonPair & { xref: string })[];
   branches: ListedBranch[];
@@ -83,6 +96,8 @@ export interface MergeModel {
   deletedIds: string[];
   onlyHere: number;
   sourcesAdded: number;
+  /** Something comes in or changes that is about no person here. */
+  hasOtherNews: boolean;
   stayDeleted: number;
 }
 
@@ -125,10 +140,10 @@ const differencesOf = (
   incoming: TreeSnapshot,
   personId: string,
   gains: PersonGains,
-  plan: MergePlan
+  /** The names and events here that the import removes. */
+  gone: ReadonlySet<string>
 ): Difference[] => {
   const differences: Difference[] = [];
-  const gone = new Set([...plan.removals.names, ...plan.removals.events]);
   const nameHere = primaryName(here, personId);
   const nameThere = gains.names
     .map((id) => incoming.names.get(id))
@@ -159,6 +174,33 @@ const differencesOf = (
   return differences;
 };
 
+const personsIn = (here: TreeSnapshot, conflict: Conflict): string[] => {
+  if (conflict.kind === "relation") {
+    return [conflict.hereId, conflict.parentId];
+  }
+  if (conflict.kind === "union") {
+    return (here.partnersByFamily.get(conflict.hereId) ?? []).map(
+      ({ personId }) => personId
+    );
+  }
+  return conflict.kind === "sex" ? [conflict.hereId] : [];
+};
+
+const differingOf = (
+  here: TreeSnapshot,
+  conflicts: readonly Conflict[]
+): DifferingRecord[] => {
+  const records = new Map<string, DifferingRecord>();
+  for (const conflict of conflicts) {
+    const key = conflict.hereId;
+    const record = records.get(key) ?? { conflicts: [], key, personIds: [] };
+    record.conflicts.push(conflict);
+    record.personIds.push(...personsIn(here, conflict));
+    records.set(key, record);
+  }
+  return [...records.values()];
+};
+
 const hasNews = ({ change, gains, removals }: KnownPerson): boolean =>
   gains !== null || removals !== null || change !== null;
 
@@ -169,7 +211,7 @@ export const mergeModelOf = (
   shared: SharedBase | null,
   /** Before the user said anything, and with the answers. */
   { first, now }: { first: Reading; now: Reading },
-  fileSource: FileSourceInput
+  texts: MergeTexts
 ): MergeModel => {
   const comparison = shared?.comparison ?? null;
   const theirs = incoming.snapshot;
@@ -177,13 +219,7 @@ export const mergeModelOf = (
   const plan = planMerge(
     here,
     incoming,
-    mergeOptionsFor(
-      incoming,
-      { answers, citeFile },
-      pairs,
-      comparison,
-      fileSource
-    )
+    mergeOptionsFor(incoming, { answers, citeFile }, pairs, comparison, texts)
   );
   const gains = gainsOf(here, plan);
   const hereOf = new Map(pairs.map((pair) => [pair.incomingId, pair.hereId]));
@@ -219,19 +255,27 @@ export const mergeModelOf = (
       : [];
   });
 
+  const gone = new Set([...plan.removals.names, ...plan.removals.events]);
   const knownOf = (pair: PersonPair): KnownPerson => {
     const person = here.persons.get(pair.hereId);
     const gained = gains.get(pair.hereId) ?? null;
-    const isChanged =
-      person && comparison?.theirs.has(recordKey("person", person));
+    const key = person ? recordKey("person", person) : "";
+    const removals = plan.removedFrom.get(pair.hereId) ?? null;
+    const isTaken = !answers.keep.has(pair.hereId);
+    // Of one changed on both sides there is only something to say where the
+    // file's part of it does something here.
+    const isOnBoth =
+      comparison?.both.has(key) === true &&
+      !(isTaken && gained === null && removals === null);
+    const isChanged = isOnBoth || comparison?.theirs.has(key) === true;
     return {
-      change: isChanged ? { isTaken: !answers.keep.has(pair.hereId) } : null,
+      change: isChanged ? { isOnBoth, isTaken } : null,
       differences: gained
-        ? differencesOf(here, theirs, pair.hereId, gained, plan)
+        ? differencesOf(here, theirs, pair.hereId, gained, gone)
         : [],
       gains: gained,
       pair,
-      removals: plan.removedFrom.get(pair.hereId) ?? null,
+      removals,
       xref: xrefOf(pair.incomingId),
     };
   };
@@ -298,6 +342,14 @@ export const mergeModelOf = (
       )
       .map(({ pair }) => pair.hereId),
     deletedIds,
+    differing: differingOf(here, plan.conflicts),
+    hasOtherNews:
+      plan.recordsChanged.size +
+        plan.rows.sources.length +
+        plan.rows.places.length +
+        plan.rows.repositories.length +
+        plan.removals.families.length >
+      0,
     known: inOrder([...changed, ...setApart]),
     newCount: plan.rows.persons.filter(({ id }) => !openById.has(id)).length,
     // Nobody a question is open about: the file may have them.

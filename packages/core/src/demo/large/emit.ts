@@ -1,3 +1,4 @@
+import { groupBy } from "../../collections";
 import type { HistoricalDate } from "../../dates";
 import type { ParticipantInput } from "../../store/commands";
 import type { DemoBuilder } from "../kit/builder";
@@ -22,7 +23,7 @@ import type { Culture, DemoCatalog, PersonInfo } from "../model";
 import { anglicise, angliciseGiven, latinise, pickOccupation } from "./names";
 import { placeIdOf } from "./places";
 import type { PlaceIds } from "./places";
-import { DEMO_TODAY } from "./simulate";
+import { DEMO_TODAY, livesUntil } from "./simulate";
 import type { SimFamily, SimPerson, SimResult } from "./simulate";
 import { findVillage, usesJulian } from "./villages";
 
@@ -216,8 +217,9 @@ const MIDWIVES = [
 
 const isSponsorAt = (person: SimPerson, day: number): boolean => {
   const age = ageAt(person.birth, day);
-  const alive = person.death === null || person.death > day;
-  return alive && age >= MIN_SPONSOR_AGE && age <= MAX_SPONSOR_AGE;
+  return (
+    livesUntil(person, day) && age >= MIN_SPONSOR_AGE && age <= MAX_SPONSOR_AGE
+  );
 };
 
 /** Adults of the village at that day, relatives of the parents first. */
@@ -526,8 +528,10 @@ const emitMilitary = (context: EmitContext, person: SimPerson): void => {
   for (const campaign of CAMPAIGNS) {
     const start = jdnOf(campaign.from, 8, 1);
     const age = ageAt(person.birth, start);
-    const alive = person.death === null || person.death > start;
-    const serves = alive && age >= SERVICE_AGES[0] && age <= SERVICE_AGES[1];
+    const serves =
+      livesUntil(person, start) &&
+      age >= SERVICE_AGES[0] &&
+      age <= SERVICE_AGES[1];
     const forced =
       person.fallen !== undefined &&
       person.death !== null &&
@@ -610,8 +614,7 @@ const fatherWitness = (
   detail: string
 ): ParticipantInput[] => {
   const father = context.byId.get(child.fatherId ?? "");
-  const alive = father && (father.death === null || father.death > day);
-  return alive
+  return father && livesUntil(father, day)
     ? [{ personId: father.id, role: "witness", roleDetail: detail }]
     : [];
 };
@@ -692,9 +695,7 @@ const emitEmigration = (context: EmitContext, family: SimFamily): void => {
       personIds: [person.id],
     });
   }
-  const survives =
-    family.husband.death === null || family.husband.death > arrival;
-  if (survives) {
+  if (livesUntil(family.husband, arrival)) {
     builder.addEvent({
       date: exactDay(arrival),
       placeId: placeIdOf(places, ARRIVAL[emigration.to.key] ?? family.home),
@@ -717,11 +718,9 @@ const emitAmericanLife = (context: EmitContext, family: SimFamily): void => {
   const naturalized =
     from +
     yearsToDays(rng.int(NATURALIZATION_YEARS[0], NATURALIZATION_YEARS[1]));
-  const alive = (day: number): boolean =>
-    husband.death === null || husband.death > day;
   if (
     family.emigration &&
-    alive(naturalized) &&
+    livesUntil(husband, naturalized) &&
     rng.chance(NATURALIZATION_CHANCE)
   ) {
     builder.addEvent({
@@ -736,7 +735,7 @@ const emitAmericanLife = (context: EmitContext, family: SimFamily): void => {
     const day = jdnOf(year, 6, 1);
     if (
       day > from &&
-      alive(day) &&
+      livesUntil(husband, day) &&
       day < DEMO_TODAY &&
       counted < CENSUS_LIMIT
     ) {
@@ -819,19 +818,6 @@ const emitFamily = (context: EmitContext, family: SimFamily): void => {
   });
 };
 
-const indexNeighbours = (sim: SimResult): Map<string, SimPerson[]> => {
-  const result = new Map<string, SimPerson[]>();
-  for (const person of sim.persons) {
-    const list = result.get(person.birthPlace);
-    if (list) {
-      list.push(person);
-    } else {
-      result.set(person.birthPlace, [person]);
-    }
-  }
-  return result;
-};
-
 /** Writes all simulated persons and families through the builder. */
 export const emitMass = (
   input: Omit<EmitContext, "byId" | "neighbours">,
@@ -842,7 +828,7 @@ export const emitMass = (
     byId: new Map(
       [...seeds, ...input.sim.persons].map((person) => [person.id, person])
     ),
-    neighbours: indexNeighbours(input.sim),
+    neighbours: groupBy(input.sim.persons, (person) => person.birthPlace),
   };
   for (const person of input.sim.persons) {
     emitPerson(context, person);

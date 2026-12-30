@@ -18,7 +18,7 @@ const SPECIAL_LETTERS: readonly (readonly [string, string])[] = [
  * Lower-cases and strips diacritics (ä -> a, é -> e, ß -> ss). Everything that
  * is not a letter is left untouched.
  */
-export const foldDiacritics = (text: string): string => {
+const foldDiacritics = (text: string): string => {
   let folded = text.toLowerCase();
   for (const [letter, replacement] of SPECIAL_LETTERS) {
     folded = folded.replaceAll(letter, replacement);

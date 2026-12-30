@@ -248,4 +248,11 @@ describe("switching the language", () => {
       );
     }
   });
+
+  test("the language chosen last wins over one that loads longer", async () => {
+    await initI18n("de");
+    i18n.removeResourceBundle("fr", "common");
+    await Promise.all([setLocale("fr"), setLocale("de")]);
+    expect(i18n.language).toBe("de");
+  });
 });

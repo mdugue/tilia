@@ -350,6 +350,13 @@ describe("with the directory that comes with the app", () => {
     expect(groupsOf(lookUp(snapshot))).toEqual({ Böhmen: "choice" });
   });
 
+  test("a country taken in the same step is not the town of a district", async () => {
+    // The directory has no position for the town of this district.
+    expect(await completed(["Tschechien"], ["Neuerlaa"])).toContain(
+      "Neuerlaa, Erlaa, Wien, Österreich (district)"
+    );
+  });
+
   test("a state that is one town is not made around it", async () => {
     expect(await completed(["Praha"], ["Luxemburg-Stadt"])).toContain(
       "Praha, Tschechien (city)"

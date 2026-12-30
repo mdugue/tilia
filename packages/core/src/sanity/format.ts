@@ -1,3 +1,4 @@
+import { formatYear, formatYearSpan } from "../dates/years";
 import { displayName } from "../snapshot/selectors";
 import type { TreeSnapshot } from "../snapshot/types";
 import { eventTypeLabel } from "./labels";
@@ -34,7 +35,7 @@ const GERMAN: Record<SanityCode, Template> = {
     title: "Taufe vor der Geburt",
   }),
   birth_after_death: (a) => ({
-    detail: `Für ${name(a, 0)} ist die Geburt ${a.num("birthYear")} eingetragen, der Tod aber schon ${a.num("deathYear")}.`,
+    detail: `Für ${name(a, 0)} ist die Geburt ${a.year("birthYear")} eingetragen, der Tod aber schon ${a.year("deathYear")}.`,
     title: "Geburt nach dem Tod",
   }),
   burial_before_death: (a) => ({
@@ -42,15 +43,15 @@ const GERMAN: Record<SanityCode, Template> = {
     title: "Bestattung vor dem Tod",
   }),
   child_after_father_death: (a) => ({
-    detail: `${name(a, 0)} wurde ${a.num("childYear")} geboren, mehr als zehn Monate nach dem Tod des Vaters ${name(a, 1)} (${a.num("deathYear")}).`,
+    detail: `${name(a, 0)} wurde ${a.year("childYear")} geboren, mehr als zehn Monate nach dem Tod des Vaters ${name(a, 1)} (${a.year("deathYear")}).`,
     title: "Geburt lange nach dem Tod des Vaters",
   }),
   child_after_mother_death: (a) => ({
-    detail: `${name(a, 0)} wurde ${a.num("childYear")} geboren, der Tod der Mutter ${name(a, 1)} ist aber schon für ${a.num("deathYear")} eingetragen.`,
+    detail: `${name(a, 0)} wurde ${a.year("childYear")} geboren, der Tod der Mutter ${name(a, 1)} ist aber schon für ${a.year("deathYear")} eingetragen.`,
     title: "Geburt nach dem Tod der Mutter",
   }),
   child_before_parent_birth: (a) => ({
-    detail: `${name(a, 0)} (geboren ${a.num("childYear")}) ist älter als der Elternteil ${name(a, 1)} (geboren ${a.num("parentYear")}).`,
+    detail: `${name(a, 0)} (geboren ${a.year("childYear")}) ist älter als der Elternteil ${name(a, 1)} (geboren ${a.year("parentYear")}).`,
     title: "Kind älter als Elternteil",
   }),
   cycle_in_ancestry: (a) => ({
@@ -58,7 +59,7 @@ const GERMAN: Record<SanityCode, Template> = {
     title: "Abstammung im Kreis",
   }),
   duplicate_candidate: (a) => ({
-    detail: `${name(a, 0)} (${geboren(a.text("birthYears"))}) und ${name(a, 1)} (${geboren(a.text("otherBirthYears"))}) könnten dieselbe Person sein.`,
+    detail: `${name(a, 0)} (${geboren(a.years("birth"))}) und ${name(a, 1)} (${geboren(a.years("otherBirth"))}) könnten dieselbe Person sein.`,
     title: "Mögliches Duplikat",
   }),
   duplicate_family: (a) => ({
@@ -66,11 +67,11 @@ const GERMAN: Record<SanityCode, Template> = {
     title: "Doppelte Familie",
   }),
   event_after_death: (a) => ({
-    detail: `${a.event} (${a.num("eventYear")}) von ${name(a, 0)} liegt nach dem Tod (${a.num("deathYear")}).`,
+    detail: `${a.event} (${a.year("eventYear")}) von ${name(a, 0)} liegt nach dem Tod (${a.year("deathYear")}).`,
     title: `${a.event} nach dem Tod`,
   }),
   event_before_birth: (a) => ({
-    detail: `${a.event} (${a.num("eventYear")}) von ${name(a, 0)} liegt vor der Geburt (${a.num("birthYear")}).`,
+    detail: `${a.event} (${a.year("eventYear")}) von ${name(a, 0)} liegt vor der Geburt (${a.year("birthYear")}).`,
     title: `${a.event} vor der Geburt`,
   }),
   event_no_source: (a) => ({
@@ -82,11 +83,11 @@ const GERMAN: Record<SanityCode, Template> = {
     title: `Vater mit ${jahren(a.num("age"))}`,
   }),
   marriage_after_death: (a) => ({
-    detail: `Die Heirat von ${name(a, 0)} (${a.num("marriageYear")}) liegt nach dem Tod (${a.num("deathYear")}).`,
+    detail: `Die Heirat von ${name(a, 0)} (${a.year("marriageYear")}) liegt nach dem Tod (${a.year("deathYear")}).`,
     title: "Heirat nach dem Tod",
   }),
   marriage_before_birth: (a) => ({
-    detail: `Die Heirat von ${name(a, 0)} (${a.num("marriageYear")}) liegt vor der Geburt (${a.num("birthYear")}).`,
+    detail: `Die Heirat von ${name(a, 0)} (${a.year("marriageYear")}) liegt vor der Geburt (${a.year("birthYear")}).`,
     title: "Heirat vor der Geburt",
   }),
   marriage_too_young: (a) => ({
@@ -120,7 +121,7 @@ const GERMAN: Record<SanityCode, Template> = {
     title: `Altersunterschied von ${jahren(a.num("years"))}`,
   }),
   probably_dead_no_death: (a) => ({
-    detail: `${name(a, 0)} wurde ${a.num("birthYear")} geboren und wäre heute mindestens ${jahre(a.num("age"))} alt. Ein Tod ist nicht eingetragen.`,
+    detail: `${name(a, 0)} wurde ${a.year("birthYear")} geboren und wäre heute mindestens ${jahre(a.num("age"))} alt. Ein Tod ist nicht eingetragen.`,
     title: "Vermutlich verstorben",
   }),
   sibling_too_close: (a) => ({
@@ -143,7 +144,7 @@ const ENGLISH: Record<SanityCode, Template> = {
     title: "Baptism before birth",
   }),
   birth_after_death: (a) => ({
-    detail: `${name(a, 0)} is recorded as born in ${a.num("birthYear")} but died in ${a.num("deathYear")}.`,
+    detail: `${name(a, 0)} is recorded as born in ${a.year("birthYear")} but died in ${a.year("deathYear")}.`,
     title: "Birth after death",
   }),
   burial_before_death: (a) => ({
@@ -151,15 +152,15 @@ const ENGLISH: Record<SanityCode, Template> = {
     title: "Burial before death",
   }),
   child_after_father_death: (a) => ({
-    detail: `${name(a, 0)} was born in ${a.num("childYear")}, more than ten months after the death of the father ${name(a, 1)} (${a.num("deathYear")}).`,
+    detail: `${name(a, 0)} was born in ${a.year("childYear")}, more than ten months after the death of the father ${name(a, 1)} (${a.year("deathYear")}).`,
     title: "Born long after the father’s death",
   }),
   child_after_mother_death: (a) => ({
-    detail: `${name(a, 0)} was born in ${a.num("childYear")}, but the mother ${name(a, 1)} had died in ${a.num("deathYear")}.`,
+    detail: `${name(a, 0)} was born in ${a.year("childYear")}, but the mother ${name(a, 1)} had died in ${a.year("deathYear")}.`,
     title: "Born after the mother’s death",
   }),
   child_before_parent_birth: (a) => ({
-    detail: `${name(a, 0)} (born ${a.num("childYear")}) was born before the parent ${name(a, 1)} (born ${a.num("parentYear")}).`,
+    detail: `${name(a, 0)} (born ${a.year("childYear")}) was born before the parent ${name(a, 1)} (born ${a.year("parentYear")}).`,
     title: "Child older than parent",
   }),
   cycle_in_ancestry: (a) => ({
@@ -167,7 +168,7 @@ const ENGLISH: Record<SanityCode, Template> = {
     title: "Circular ancestry",
   }),
   duplicate_candidate: (a) => ({
-    detail: `${name(a, 0)} (${born(a.text("birthYears"))}) and ${name(a, 1)} (${born(a.text("otherBirthYears"))}) may be the same person.`,
+    detail: `${name(a, 0)} (${born(a.years("birth"))}) and ${name(a, 1)} (${born(a.years("otherBirth"))}) may be the same person.`,
     title: "Possible duplicate",
   }),
   duplicate_family: (a) => ({
@@ -175,11 +176,11 @@ const ENGLISH: Record<SanityCode, Template> = {
     title: "Duplicate family",
   }),
   event_after_death: (a) => ({
-    detail: `${a.event} (${a.num("eventYear")}) of ${name(a, 0)} is after the death (${a.num("deathYear")}).`,
+    detail: `${a.event} (${a.year("eventYear")}) of ${name(a, 0)} is after the death (${a.year("deathYear")}).`,
     title: `${a.event} after death`,
   }),
   event_before_birth: (a) => ({
-    detail: `${a.event} (${a.num("eventYear")}) of ${name(a, 0)} is before the birth (${a.num("birthYear")}).`,
+    detail: `${a.event} (${a.year("eventYear")}) of ${name(a, 0)} is before the birth (${a.year("birthYear")}).`,
     title: `${a.event} before birth`,
   }),
   event_no_source: (a) => ({
@@ -191,11 +192,11 @@ const ENGLISH: Record<SanityCode, Template> = {
     title: `Father aged ${a.num("age")}`,
   }),
   marriage_after_death: (a) => ({
-    detail: `The marriage of ${name(a, 0)} (${a.num("marriageYear")}) is after the death (${a.num("deathYear")}).`,
+    detail: `The marriage of ${name(a, 0)} (${a.year("marriageYear")}) is after the death (${a.year("deathYear")}).`,
     title: "Marriage after death",
   }),
   marriage_before_birth: (a) => ({
-    detail: `The marriage of ${name(a, 0)} (${a.num("marriageYear")}) is before the birth (${a.num("birthYear")}).`,
+    detail: `The marriage of ${name(a, 0)} (${a.year("marriageYear")}) is before the birth (${a.year("birthYear")}).`,
     title: "Marriage before birth",
   }),
   marriage_too_young: (a) => ({
@@ -229,7 +230,7 @@ const ENGLISH: Record<SanityCode, Template> = {
     title: `Age gap of ${years(a.num("years"))}`,
   }),
   probably_dead_no_death: (a) => ({
-    detail: `${name(a, 0)} was born in ${a.num("birthYear")} and would be at least ${years(a.num("age"))} old today. No death is recorded.`,
+    detail: `${name(a, 0)} was born in ${a.year("birthYear")} and would be at least ${years(a.num("age"))} old today. No death is recorded.`,
     title: "Probably deceased",
   }),
   sibling_too_close: (a) => ({
@@ -258,17 +259,42 @@ const UNNAMED: Record<SanityLocale, string> = {
   pt: portuguese.unnamed,
 };
 
+/** A sentence that ends with an era ("44 v. Chr.") has its full stop. */
+const DOUBLED_STOP = /\.\.$/u;
+
+const yearsText = (
+  from: number | null,
+  to: number | null,
+  locale: SanityLocale
+): string => {
+  if (from !== null && to !== null) {
+    return formatYearSpan(from, to, locale);
+  }
+  if (from !== null) {
+    return `≥ ${formatYear(from, locale)}`;
+  }
+  return to === null ? "" : `≤ ${formatYear(to, locale)}`;
+};
+
 /** Fully localised title and one-sentence detail of an issue. */
 export const formatSanityIssue = (
   issue: SanityIssue,
   snapshot: TreeSnapshot,
   locale: SanityLocale
-): SanityMessage =>
-  TEMPLATES[locale][issue.code]({
+): SanityMessage => {
+  const numberOf = (key: string): number | null => {
+    const value = issue.params[key];
+    return value === undefined ? null : Number(value);
+  };
+  const { detail, title } = TEMPLATES[locale][issue.code]({
     event: eventTypeLabel(issue.params.eventType, locale),
     names: issue.personIds.map(
       (personId) => displayName(snapshot, personId) || UNNAMED[locale]
     ),
-    num: (key) => Number(issue.params[key] ?? 0),
-    text: (key) => String(issue.params[key] ?? ""),
+    num: (key) => numberOf(key) ?? 0,
+    year: (key) => formatYear(numberOf(key) ?? 0, locale),
+    years: (key) =>
+      yearsText(numberOf(`${key}From`), numberOf(`${key}To`), locale),
   });
+  return { detail: detail.replace(DOUBLED_STOP, "."), title };
+};

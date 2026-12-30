@@ -1,3 +1,4 @@
+import { dateToColumns, parseDate } from "../../dates";
 import type {
   EventType,
   FamilyType,
@@ -50,8 +51,8 @@ export interface EventInput {
   type: EventType;
   personId?: string;
   familyId?: string;
-  /** Exact JDN, a range, or nothing for an undated event. */
-  date?: number | DateRange;
+  /** Exact JDN, a range, words, or nothing for an undated event. */
+  date?: number | DateRange | string;
   role?: ParticipantRole;
   isNegated?: boolean;
   isPrimary?: boolean;
@@ -100,11 +101,19 @@ const emptyRows = (): TreeRows => ({
   sources: [],
 });
 
-const toRange = (date: EventInput["date"]): DateRange | null => {
-  if (date === undefined) {
-    return null;
+const dateColumnsOf = (
+  date: EventInput["date"]
+): ReturnType<typeof dateToColumns> => {
+  if (date === undefined || typeof date === "string") {
+    return dateToColumns(parseDate(date ?? ""));
   }
-  return typeof date === "number" ? { max: date, min: date } : date;
+  const { max, min } =
+    typeof date === "number" ? { max: date, min: date } : date;
+  return {
+    dateSortMax: max,
+    dateSortMin: min,
+    dateValue: `jdn:${min}-${max}`,
+  };
 };
 
 const addName = (rows: TreeRows, personId: string, input: PersonInput) => {
@@ -138,16 +147,13 @@ const addName = (rows: TreeRows, personId: string, input: PersonInput) => {
 
 const addEvent = (rows: TreeRows, input: EventInput) => {
   const id = input.id ?? `event-${rows.events.length + 1}`;
-  const range = toRange(input.date);
   rows.events.push({
     ...base(id),
     address: null,
     agency: null,
     cause: null,
     customLabel: null,
-    dateSortMax: range?.max ?? null,
-    dateSortMin: range?.min ?? null,
-    dateValue: range ? `jdn:${range.min}-${range.max}` : null,
+    ...dateColumnsOf(input.date),
     description: null,
     extensions: null,
     familyId: input.familyId ?? null,

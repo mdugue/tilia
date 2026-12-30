@@ -2,6 +2,7 @@ import {
   displayName,
   firstGivenName,
   formatDate,
+  formatYear,
   fromCanonical,
   placeLabel,
   primaryName,
@@ -50,16 +51,26 @@ export const whenAndWhere = (
 /**
  * Event title: the type label, or the custom label when set. The kind of
  * the union picks its words where it has some of its own, a civil union
- * for its marriage and divorce (D-113, i18next context).
+ * for its marriage and divorce (D-113, i18next context). An event recorded
+ * as not having happened (GEDCOM `NO MARR`) says so.
  */
 export const eventTitle = (
-  event: Pick<LifeEvent, "type" | "customLabel">,
-  translate: (key: string, options: { context?: string }) => string,
+  event: Pick<LifeEvent, "type" | "customLabel"> &
+    Partial<Pick<LifeEvent, "isNegated">>,
+  translate: (
+    key: string,
+    options: { context?: string; event?: string }
+  ) => string,
   familyType?: FamilyType
-): string =>
-  event.type === "custom" && event.customLabel
-    ? event.customLabel
-    : translate(`domain:eventType.${event.type}`, { context: familyType });
+): string => {
+  const title =
+    event.type === "custom" && event.customLabel
+      ? event.customLabel
+      : translate(`domain:eventType.${event.type}`, { context: familyType });
+  return event.isNegated
+    ? translate("domain:eventNegated", { event: title })
+    : title;
+};
 
 /** The type of the family an event belongs to, for its wording. */
 export const familyTypeOfEvent = (
@@ -120,6 +131,9 @@ export const useLabels = () => {
         placeLabel(snapshot, placeId, maxLevels),
       shortPlace: (placeId: string | null | undefined) =>
         shortPlaceLabel(snapshot, placeId),
+      /** A year as it is said: "1743", "44 v. Chr."; "" where none is known. */
+      year: (year: number | null) =>
+        year === null ? "" : formatYear(year, locale),
     }),
     [snapshot, locale, t]
   );

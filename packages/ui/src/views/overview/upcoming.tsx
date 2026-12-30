@@ -9,6 +9,7 @@ import { useMemo } from "react";
 import { Section } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
+import { formatDayOfYear } from "../../lib/format-day";
 import { useSnapshot } from "../../state/app";
 
 /** How far ahead the overview looks. */
@@ -16,17 +17,9 @@ const UPCOMING_DAYS = 30;
 /** How many dates the overview names. */
 const MAX_ROWS = 4;
 
-/** A leap year, so that 29 February can be named too. */
-const ANY_YEAR = 2000;
-
 const useWhen = () => {
   const { t } = useTranslation("shell");
   const locale = useLocale();
-  const format = new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
   return (anniversary: Anniversary): string => {
     if (anniversary.inDays === 0) {
       return t("overview.upcoming.today");
@@ -34,9 +27,7 @@ const useWhen = () => {
     if (anniversary.inDays === 1) {
       return t("overview.upcoming.tomorrow");
     }
-    return format.format(
-      Date.UTC(ANY_YEAR, anniversary.month - 1, anniversary.day)
-    );
+    return formatDayOfYear(anniversary, locale, "short");
   };
 };
 

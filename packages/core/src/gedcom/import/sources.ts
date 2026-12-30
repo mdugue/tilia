@@ -1,4 +1,4 @@
-import { dateToColumns, fromGedcom } from "../../dates";
+import { dateToColumns } from "../../dates";
 import { CITATION_SOURCE_KINDS, INFORMANT_KINDS } from "../../schema";
 import type {
   CitationSourceKind,
@@ -14,12 +14,18 @@ import {
   decodeTranscriptionStatus,
   encodeSourceType,
 } from "../shared/vocabulary.ts";
-import { childValue, findChild, pathValue } from "../syntax/index.ts";
+import {
+  findChild,
+  findChildren,
+  pathValue,
+  VOID_POINTER,
+} from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
   dispatch,
   newId,
   orNull,
+  plainDateOf,
   preserve,
   preserveShell,
   readAndKept,
@@ -43,7 +49,6 @@ const UNTITLED_SOURCE = "Ohne Titel";
 const UNNAMED_REPOSITORY = "Unbenanntes Archiv";
 const ADDRESS_SEPARATOR = ", ";
 const MAX_QUALITY = 3;
-const VOID_POINTER = "@VOID@";
 
 interface RecordState<R> {
   row: R;
@@ -53,12 +58,20 @@ interface RecordState<R> {
 
 /** A handler that copies a plain value into an empty text column. */
 const textField =
-  <R>(set: (row: R, value: string) => boolean): Handler<RecordState<R>> =>
-  (_ctx, state, field) =>
-    field.value !== undefined &&
-    field.pointer === undefined &&
-    field.children.length === 0 &&
-    set(state.row, field.value);
+  <K extends string>(
+    key: K
+  ): Handler<{ row: Partial<Record<K, string | null>> }> =>
+  (_ctx, { row }, field) => {
+    const isPlain =
+      field.value !== undefined &&
+      field.pointer === undefined &&
+      field.children.length === 0;
+    if (!isPlain || row[key]) {
+      return false;
+    }
+    row[key] = field.value;
+    return true;
+  };
 
 const WORD_SEPARATOR = /[\s,]+/u;
 
@@ -66,7 +79,7 @@ const wordsOf = (text: string): string[] =>
   text.split(WORD_SEPARATOR).filter(Boolean);
 
 /** Address as one string; the structured parts stay as a shell. */
-export const readAddress = (
+const readAddress = (
   ctx: ImportContext,
   addr: GedcomNode
 ): { address: string | null; extensions: GedcomExtensionNode[] } => {
@@ -91,69 +104,52 @@ export const readAddress = (
   return { address, extensions: preserveShell(ctx, addr, addr.children) };
 };
 
-const noteField =
-  <R extends { note?: string | null }>(): Handler<RecordState<R>> =>
-  (ctx, state, note) => {
-    const text = plainNoteText(note);
-    if (text !== undefined && !state.row.note) {
-      state.row.note = text;
-      return true;
-    }
-    return attachNote(ctx, state.target, note);
-  };
+/** `ADDR` of a repository or an event. */
+export const addressField: Handler<{
+  row: { address?: string | null };
+  extensions: GedcomExtensionNode[];
+}> = (ctx, state, addr) => {
+  if (state.row.address) {
+    return false;
+  }
+  const { address, extensions } = readAddress(ctx, addr);
+  state.row.address = address;
+  state.extensions.push(...extensions);
+  return true;
+};
+
+const noteField: Handler<RecordState<{ note?: string | null }>> = (
+  ctx,
+  state,
+  note
+) => {
+  const text = plainNoteText(note);
+  if (text !== undefined && !state.row.note) {
+    state.row.note = text;
+    return true;
+  }
+  return attachNote(ctx, state.target, note);
+};
 
 // --- Repositories ----------------------------------------------------------
 
 type RepositoryRow = Row<typeof repositories>;
 
-const setOnce = <R, K extends keyof R>(
-  row: R,
-  key: K,
-  value: R[K]
-): boolean => {
-  if (row[key]) {
-    return false;
-  }
-  row[key] = value;
-  return true;
-};
-
-const emailField = textField<RepositoryRow>((row, value) =>
-  setOnce(row, "email", value)
-);
-const urlField = textField<RepositoryRow>((row, value) =>
-  setOnce(row, "url", value)
-);
-
-const REPOSITORY_HANDLERS: Handlers<RecordState<RepositoryRow>> = new Map([
-  [
-    "NAME",
-    textField<RepositoryRow>((row, value) => setOnce(row, "name", value)),
-  ],
-  [
-    "ADDR",
-    (ctx, state, addr) => {
-      if (state.row.address) {
-        return false;
-      }
-      const { address, extensions } = readAddress(ctx, addr);
-      state.row.address = address;
-      state.extensions.push(...extensions);
-      return true;
-    },
-  ],
-  [
-    "PHON",
-    textField<RepositoryRow>((row, value) => setOnce(row, "phone", value)),
-  ],
-  ["EMAIL", emailField],
-  ["EMAI", emailField],
-  ["_EMAIL", emailField],
-  ["WWW", urlField],
-  ["URL", urlField],
-  ["_URL", urlField],
-  ["_WWW", urlField],
-  ["NOTE", noteField<RepositoryRow>()],
+const REPOSITORY_HANDLERS = new Map<
+  string,
+  Handler<RecordState<RepositoryRow>>
+>([
+  ["NAME", textField("name")],
+  ["ADDR", addressField],
+  ["PHON", textField("phone")],
+  ["EMAIL", textField("email")],
+  ["EMAI", textField("email")],
+  ["_EMAIL", textField("email")],
+  ["WWW", textField("url")],
+  ["URL", textField("url")],
+  ["_URL", textField("url")],
+  ["_WWW", textField("url")],
+  ["NOTE", noteField],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
   ["UID", uidField],
   ["CHAN", stampField],
@@ -232,24 +228,15 @@ const readRepository: Handler<RecordState<SourceRow>> = (ctx, state, repo) => {
   return true;
 };
 
-const SOURCE_HANDLERS: Handlers<RecordState<SourceRow>> = new Map([
-  ["TITL", textField<SourceRow>((row, value) => setOnce(row, "title", value))],
-  [
-    "ABBR",
-    textField<SourceRow>((row, value) => setOnce(row, "abbreviation", value)),
-  ],
-  ["AUTH", textField<SourceRow>((row, value) => setOnce(row, "author", value))],
-  [
-    "PUBL",
-    textField<SourceRow>((row, value) => setOnce(row, "publication", value)),
-  ],
-  ["TEXT", textField<SourceRow>((row, value) => setOnce(row, "text", value))],
-  [
-    "_CALN",
-    textField<SourceRow>((row, value) => setOnce(row, "callNumber", value)),
-  ],
+const SOURCE_HANDLERS = new Map<string, Handler<RecordState<SourceRow>>>([
+  ["TITL", textField("title")],
+  ["ABBR", textField("abbreviation")],
+  ["AUTH", textField("author")],
+  ["PUBL", textField("publication")],
+  ["TEXT", textField("text")],
+  ["_CALN", textField("callNumber")],
   ["REPO", readRepository],
-  ["NOTE", noteField<SourceRow>()],
+  ["NOTE", noteField],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
   ["OBJE", (ctx, state, object) => attachMedia(ctx, state.target, object)],
   ["UID", uidField],
@@ -331,9 +318,8 @@ const DATA_HANDLERS: Handlers<CitationState> = new Map([
   [
     "DATE",
     (_ctx, state, date) => {
-      const parsed = fromGedcom(date.value ?? "", childValue(date, "PHRASE"));
-      const isPlain = date.children.every((child) => child.tag === "PHRASE");
-      if (state.row.dateValue || !isPlain || !parsed) {
+      const parsed = plainDateOf(date);
+      if (state.row.dateValue || !parsed) {
         return false;
       }
       Object.assign(state.row, dateToColumns(parsed));
@@ -343,30 +329,44 @@ const DATA_HANDLERS: Handlers<CitationState> = new Map([
   ["TEXT", readTranscription],
 ]);
 
-const readQuality: Handler<CitationState> = (_ctx, state, quay) => {
+/** The number of a plain `QUAY`; undefined for anything else. */
+const qualityOf = (quay: GedcomNode): number | undefined => {
   const quality = Number(quay.value?.trim() || Number.NaN);
   const isValid =
     Number.isInteger(quality) && quality >= 0 && quality <= MAX_QUALITY;
-  const isFree = state.row.quality === null || state.row.quality === undefined;
-  if (!(isValid && isFree) || quay.children.length > 0) {
+  return isValid && quay.children.length === 0 ? quality : undefined;
+};
+
+const readQuality: Handler<CitationState> = (_ctx, state, quay) => {
+  const quality = qualityOf(quay);
+  if (quality === undefined || (state.row.quality ?? null) !== null) {
     return false;
   }
   state.row.quality = quality;
   return true;
 };
 
+/** The source kind a plain `_KIND` names; undefined for anything else. */
+const sourceKindOf = (
+  kind: GedcomNode | undefined
+): CitationSourceKind | undefined => {
+  const value = kind?.value?.trim().toLowerCase();
+  return kind?.children.length === 0
+    ? CITATION_SOURCE_KINDS.find((entry) => entry === value)
+    : undefined;
+};
+
 const readSourceKind: Handler<CitationState> = (_ctx, state, kind) => {
-  const value = kind.value?.trim().toLowerCase();
-  const known = CITATION_SOURCE_KINDS.find((entry) => entry === value);
-  if (!known || state.row.sourceKind || kind.children.length > 0) {
+  const known = sourceKindOf(kind);
+  if (!known || state.row.sourceKind) {
     return false;
   }
-  state.row.sourceKind = known satisfies CitationSourceKind;
+  state.row.sourceKind = known;
   return true;
 };
 
-const CITATION_HANDLERS: Handlers<CitationState> = new Map([
-  ["PAGE", textField<CitationRow>((row, value) => setOnce(row, "page", value))],
+const CITATION_HANDLERS = new Map<string, Handler<CitationState>>([
+  ["PAGE", textField("page")],
   [
     "DATA",
     (ctx, state, data) => {
@@ -378,8 +378,8 @@ const CITATION_HANDLERS: Handlers<CitationState> = new Map([
   ["TEXT", readTranscription],
   ["QUAY", readQuality],
   ["_KIND", readSourceKind],
-  ["_URL", textField<CitationRow>((row, value) => setOnce(row, "url", value))],
-  ["NOTE", noteField<CitationRow>()],
+  ["_URL", textField("url")],
+  ["NOTE", noteField],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
   ["OBJE", (ctx, state, object) => attachMedia(ctx, state.target, object)],
 ]);
@@ -388,7 +388,7 @@ const createCitation = (
   ctx: ImportContext,
   sourceId: string,
   citation: GedcomNode
-): string => {
+): CitationRow => {
   const id = newId();
   const state: CitationState = {
     extensions: [],
@@ -401,7 +401,7 @@ const createCitation = (
     ...preserve(ctx, leftover),
   ]);
   ctx.rows.citations.push(state.row);
-  return id;
+  return state.row;
 };
 
 const sourceOfCitation = (
@@ -431,31 +431,16 @@ const informantOf = (
   return node && informant ? { informant, node } : undefined;
 };
 
-/** Whether the citation carries a `_KIND` that is read as its source kind. */
-const hasSourceKind = (citation: GedcomNode): boolean => {
-  const node = findChild(citation, "_KIND");
-  const value = node?.value?.trim().toLowerCase();
-  return (
-    node?.children.length === 0 &&
-    CITATION_SOURCE_KINDS.some((entry) => entry === value)
-  );
-};
-
-/** The QUAY of a citation when it is the only one and plain, else nothing. */
+/**
+ * The QUAY of a citation: null when it has none, undefined when it has more
+ * than one or one that is not plain.
+ */
 const plainQuality = (citation: GedcomNode): number | null | undefined => {
-  const quays = citation.children.filter((child) => child.tag === "QUAY");
-  if (quays.length === 0) {
+  const [quay, ...others] = findChildren(citation, "QUAY");
+  if (!quay) {
     return null;
   }
-  const [quay] = quays;
-  const quality = Number(quay?.value?.trim() || Number.NaN);
-  return quays.length === 1 &&
-    quay?.children.length === 0 &&
-    Number.isInteger(quality) &&
-    quality >= 0 &&
-    quality <= MAX_QUALITY
-    ? quality
-    : undefined;
+  return others.length === 0 ? qualityOf(quay) : undefined;
 };
 
 const keyOf = (citation: GedcomNode): string =>
@@ -492,36 +477,29 @@ export const attachCitation = (
     children: withoutInfo.children.filter((child) => child.tag !== "QUAY"),
   };
   const baseKey = `base:${keyOf(base)}`;
-  const assessed = info !== undefined || hasSourceKind(citation);
-  const fileQuality = plainQuality(withoutInfo);
+  const assessed =
+    info !== undefined ||
+    sourceKindOf(findChild(citation, "_KIND")) !== undefined;
   const key = assessed ? baseKey : keyOf(withoutInfo);
   let citationId = ctx.citationIds.get(key);
   if (!citationId) {
-    const joined = ctx.citationIds.get(baseKey);
-    const row =
-      joined === undefined
-        ? undefined
-        : ctx.rows.citations.find((entry) => entry.id === joined);
-    if (assessed && joined) {
-      citationId = joined;
-    } else if (
-      row &&
-      !assessed &&
-      ctx.citationIds.get(`answered:${baseKey}`) === row.id &&
-      (row.quality ?? null) === null &&
-      fileQuality !== undefined
-    ) {
-      citationId = row.id;
-      row.quality = fileQuality;
+    // The row of an answered use, whose QUAY was worked out from the
+    // answers: a use that kept the file's QUAY may still bring it.
+    const answered = ctx.answeredCitations.get(baseKey);
+    const fileQuality = plainQuality(withoutInfo);
+    if (answered && fileQuality !== undefined) {
+      answered.quality = fileQuality;
+      citationId = answered.id;
+      // Settled, also by a use without QUAY: the next one may say another.
+      ctx.answeredCitations.delete(baseKey);
     } else {
-      citationId = createCitation(ctx, sourceId, assessed ? base : withoutInfo);
-      if (!joined) {
-        ctx.citationIds.set(baseKey, citationId);
-      }
+      const row = createCitation(ctx, sourceId, assessed ? base : withoutInfo);
+      citationId = row.id;
       if (assessed) {
-        // Its QUAY was worked out from the answers: a use that kept the
-        // file's QUAY may still bring it.
-        ctx.citationIds.set(`answered:${baseKey}`, citationId);
+        ctx.answeredCitations.set(baseKey, row);
+      }
+      if (!ctx.citationIds.has(baseKey)) {
+        ctx.citationIds.set(baseKey, citationId);
       }
     }
     ctx.citationIds.set(key, citationId);

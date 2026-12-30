@@ -121,8 +121,6 @@ export default {
     notes: {
       hint: "Gedanken, offene Fragen und Spuren.",
       remove: "Notiz entfernen",
-      restore: "Notiz doch behalten",
-      staged: "Diese Notiz wird beim Speichern gelöscht.",
       title: "Notizen",
     },
     portrait: {
@@ -134,14 +132,12 @@ export default {
       other: "Anderes Bild wählen …",
       whole: "Ganzes Bild zeigen",
     },
-    restore: "Wiederherstellen",
     save: "Speichern",
     vitals: {
       clear: "{{event}} leeren",
       deathBeforeBirth: "Der Tod liegt vor der Geburt.",
       details: "Mehr zu {{event}}",
       hint: "Datum und Ort genügen. Ungefähre Angaben wie „um 1750“ oder „vor 1810“ sind auch möglich.",
-      removed: "{{event}} wird beim Speichern gelöscht.",
       title: "Lebensdaten",
     },
   },

@@ -16,7 +16,7 @@ import { addNote, addPlaceName } from "../store/commands";
 import { extensionsTakingIn, identitiesOf } from "../store/merge";
 import { citationLinkForBoth, foldInto, LinkMover } from "../store/merge-links";
 import type { Tx } from "../store/tx";
-import { norm } from "../tree-merge/keys";
+import { joinedText, norm } from "../tree-merge/keys";
 import { carryKeptApart, keptApart, pairKey } from "./apart";
 import {
   compareRecords,
@@ -253,26 +253,20 @@ const JOINED = {
   source: ["text", "note"],
 } as const satisfies Record<MergeKind, readonly string[]>;
 
-const PARAGRAPH = "\n\n";
-
-/** The texts below each other, each that says something new once. */
-const joinedText = (texts: readonly (string | null)[]): string | null => {
-  const kept: string[] = [];
-  for (const text of texts) {
-    const said = text?.trim();
-    if (said && !kept.some((other) => norm(other).includes(norm(said)))) {
-      kept.push(said);
-    }
-  }
-  return kept.length > 0 ? kept.join(PARAGRAPH) : null;
-};
-
 /** A row that says nothing beyond its fields can give way to its double. */
 const isPlain = ({
   extensions,
 }: {
   extensions: GedcomExtensionNode[] | null;
 }): boolean => (extensions ?? []).length === 0;
+
+/** Every record that goes, with the one it becomes. */
+const keptById = (merges: readonly RecordMerge[]): Map<string, string> =>
+  new Map(
+    merges.flatMap(({ keepId, otherIds }) =>
+      otherIds.map((id): [string, string] => [id, keepId])
+    )
+  );
 
 /** One run of `mergeRecords`: which record each of them becomes. */
 class Merging {
@@ -290,11 +284,7 @@ class Merging {
     this.tx = tx;
     this.snapshot = snapshot;
     this.words = words;
-    this.into = new Map(
-      merges.flatMap(({ keepId, otherIds }) =>
-        otherIds.map((id): [string, string] => [id, keepId])
-      )
-    );
+    this.into = keptById(merges);
   }
 
   /** The record this one is part of afterwards. */
@@ -528,11 +518,7 @@ export const mergeRecords = (
   words: MergeWords
 ): void => {
   const possible = combined(asked);
-  const sourceAt = new Map(
-    possible.flatMap(({ keepId, otherIds }) =>
-      otherIds.map((id): [string, string] => [id, keepId])
-    )
-  );
+  const sourceAt = keptById(possible);
   for (const merge of possible) {
     // Citations of two sources are of one once those are.
     const isPossible = canMergeRecords(

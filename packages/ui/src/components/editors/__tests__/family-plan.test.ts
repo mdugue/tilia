@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  addChild,
   addFamily,
   addPerson,
   familiesOfCouple,
@@ -123,6 +124,33 @@ describe("family link planning", () => {
       kind: "merge-family",
       otherId: ids.family,
     });
+  });
+
+  test("a sister as parent founds a further family, not her own", async () => {
+    const { store, ids } = await seededStore();
+    // Two children of a mother alone, whose family has a free place.
+    const { elder, younger } = await store.write((tx) => {
+      const family = addFamily(tx, { partner1Id: ids.secondWife });
+      const lena = addPerson(tx, { name: { given: "Lena" } });
+      const ernst = addPerson(tx, { name: { given: "Ernst" } });
+      addChild(tx, family, lena);
+      addChild(tx, family, ernst);
+      return { elder: lena, younger: ernst };
+    });
+    const snapshot = await store.snapshot();
+    const plan = planAddParent(snapshot, younger, elder);
+    expect(plan).toEqual({
+      as: "partner",
+      childId: younger,
+      kind: "new-family",
+      partnerId: null,
+    });
+    await store.write((tx) => applyFamilyPlan(tx, plan, elder));
+    const after = await store.snapshot();
+    // Nobody became their own parent.
+    expect(parentsOf(after, elder).map((link) => link.parentId)).toEqual([
+      ids.secondWife,
+    ]);
   });
 
   test("a third parent gets a further parent family", async () => {

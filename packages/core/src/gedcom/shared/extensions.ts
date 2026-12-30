@@ -36,19 +36,20 @@ const TO_CANONICAL: ReadonlyMap<string, string> = new Map(
   [...SEVEN_ONLY_TAGS, ...FIVE_ONLY_TAGS].map((tag) => [`_${tag}`, tag])
 );
 const TO_LEGACY: ReadonlyMap<string, string> = new Map(
-  SEVEN_ONLY_TAGS.map((tag) => [tag, `_${tag}`])
+  [...SEVEN_ONLY_TAGS, "CREA"].map((tag) => [tag, `_${tag}`])
 );
 const TO_MODERN: ReadonlyMap<string, string> = new Map(
   FIVE_ONLY_TAGS.map((tag) => [tag, `_${tag}`])
 );
 
+/** Gives each node, at any depth, the tag `tagOf` names for it, in place. */
 const renameTags = (
   nodes: readonly GedcomNode[],
-  table: ReadonlyMap<string, string>
+  tagOf: (candidate: GedcomNode) => string | undefined
 ): void => {
   const pending = [...nodes];
   for (let current = pending.pop(); current; current = pending.pop()) {
-    current.tag = table.get(current.tag) ?? current.tag;
+    current.tag = tagOf(current) ?? current.tag;
     pending.push(...current.children);
   }
 };
@@ -62,35 +63,16 @@ const isCreationDate = (candidate: GedcomNode): boolean =>
   candidate.value === undefined &&
   candidate.children.some((child) => child.tag === "DATE");
 
-const renameCreationDates = (
-  nodes: readonly GedcomNode[],
-  rename: (candidate: GedcomNode) => void
-): void => {
-  const pending = [...nodes];
-  for (let current = pending.pop(); current; current = pending.pop()) {
-    rename(current);
-    pending.push(...current.children);
-  }
-};
-
 /** Rewrites `_UID`, `_PHRASE`, ... to their GEDCOM 7 spelling, in place. */
 export const canonicaliseTags = (nodes: readonly GedcomNode[]): void => {
-  renameCreationDates(nodes, (candidate) => {
-    if (isCreationDate(candidate)) {
-      candidate.tag = "CREA";
-    }
-  });
-  renameTags(nodes, TO_CANONICAL);
+  renameTags(nodes, (candidate) =>
+    isCreationDate(candidate) ? "CREA" : TO_CANONICAL.get(candidate.tag)
+  );
 };
 
 /** Rewrites GEDCOM 7-only tags to `_TAG` for a 5.5.1 file, in place. */
 export const legacyTags = (nodes: readonly GedcomNode[]): void => {
-  renameCreationDates(nodes, (candidate) => {
-    if (candidate.tag === "CREA") {
-      candidate.tag = "_CREA";
-    }
-  });
-  renameTags(nodes, TO_LEGACY);
+  renameTags(nodes, (candidate) => TO_LEGACY.get(candidate.tag));
 };
 
 export const toExtension = (source: GedcomNode): GedcomExtensionNode => {
@@ -122,7 +104,7 @@ export const fromExtension = (extension: GedcomExtensionNode): GedcomNode => {
 
 /** Rewrites 5.5.1-only tags to `_TAG` for a GEDCOM 7 file, in place. */
 export const modernTags = (nodes: readonly GedcomNode[]): void => {
-  renameTags(nodes, TO_MODERN);
+  renameTags(nodes, (candidate) => TO_MODERN.get(candidate.tag));
 };
 
 /** Case- and whitespace-insensitive key for free-text enumerations. */

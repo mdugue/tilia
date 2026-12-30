@@ -14,15 +14,9 @@ export const isNameWithheld = (
   snapshot: TreeSnapshot,
   name: PersonName,
   todayJdn?: number
-): boolean => {
-  if (name.isPrimary) {
-    return false;
-  }
-  if (name.withhold !== null) {
-    return name.withhold;
-  }
-  return isWithheldByDefault(snapshot, name, todayJdn);
-};
+): boolean =>
+  !name.isPrimary &&
+  (name.withhold ?? isWithheldByDefault(snapshot, name, todayJdn));
 
 /** The rule a name without a choice of its own follows. */
 export const isWithheldByDefault = (

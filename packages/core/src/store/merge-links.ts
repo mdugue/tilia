@@ -86,7 +86,7 @@ export const citationLinkForBoth = saidByBoth<CitationLink, "informant">(
   "informant"
 );
 
-export const mediaLinkForBoth = saidByBoth<MediaLink, "caption" | "cropRect">(
+const mediaLinkForBoth = saidByBoth<MediaLink, "caption" | "cropRect">(
   "caption",
   "cropRect"
 );
@@ -125,6 +125,10 @@ export const foldInto = <Row extends { id: string }, Said extends Partial<Row>>(
   there[twin.index] = { ...twin.kept, ...twin.both };
   return { id: twin.kept.id, patch: twin.isFull ? null : twin.both };
 };
+
+/** The place after the rows already there. */
+export const nextSortOrder = (rows: readonly { sortOrder: number }[]): number =>
+  Math.max(-1, ...rows.map((row) => row.sortOrder)) + 1;
 
 /** The two partner places of a family. */
 export type Slot = 1 | 2;
@@ -243,8 +247,7 @@ export class LinkMover {
         tx.remove(mediaLinks, link.id);
       } else {
         // After the pictures already there, in the order they had.
-        const sortOrder =
-          Math.max(-1, ...there.map((kept) => kept.sortOrder)) + 1;
+        const sortOrder = nextSortOrder(there);
         there.push({ ...link, sortOrder });
         tx.update(mediaLinks, link.id, { sortOrder, targetId: toId });
       }

@@ -10,7 +10,6 @@ export default {
     newTab: "Open in new tab",
     more: "More actions",
     edit: "Edit",
-    open: "Open",
     options: "Options",
     view: "View",
     remove: "Remove",
@@ -79,8 +78,6 @@ export default {
     opens: "Opens {{host}} with: {{fields}}",
     sends: "Sends to {{host}}: {{fields}}",
   },
-  none: "–",
-  optional: "optional",
   problems: {
     "cannot-create": {
       text: "Urahn isn’t allowed to write to this location: {{folder}}",
@@ -188,7 +185,6 @@ export default {
     hint: "Space picks up, arrow keys move, Space drops, Escape cancels.",
     move: "{{name}}, position {{position}} of {{total}}.",
   },
-  unknown: "Unknown",
   unnamed: "Unnamed",
   /** A person without a name. */
   unnamedPerson: "Unnamed",

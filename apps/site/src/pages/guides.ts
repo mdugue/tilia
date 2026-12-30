@@ -11,7 +11,6 @@ import type {
   Figure,
   Guide,
   GuideId,
-  LegalSection,
   SiteText,
   TextTable,
 } from "../content/types";
@@ -20,12 +19,13 @@ import type { Markup } from "../html";
 import { SITE_ORIGIN, WEB_APP_URL, hasVideo } from "../links";
 import type { VideoId } from "../links";
 import { OPERATOR } from "../operator";
-import { pagePath } from "../routes";
+import { FORMAT_LOCALES, pagePath } from "../routes";
 import type { SiteLocale } from "../site-locales";
 import { crumbs } from "./crumbs";
 import { glossaryLinks } from "./glossary-links";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
+import { section } from "./legal";
 import { articleHero, figure, shot, shotUrl } from "./shot";
 import { videoData, videoFigure } from "./video";
 
@@ -95,24 +95,11 @@ const OTHER_COMPARISON: Readonly<Record<ComparisonId, ComparisonId>> = {
   compareOnline: "compareLocal",
 };
 
-const DATE_LOCALES: Readonly<Record<SiteLocale, string>> = {
-  de: "de-DE",
-  en: "en-GB",
-  es: "es",
-  fr: "fr-FR",
-  pt: "pt-BR",
-};
-
 export const longDate = (day: string, locale: SiteLocale): string =>
-  new Intl.DateTimeFormat(DATE_LOCALES[locale], {
+  new Intl.DateTimeFormat(FORMAT_LOCALES[locale], {
     dateStyle: "long",
     timeZone: "UTC",
   }).format(new Date(`${day}T00:00:00Z`));
-
-const section = (item: LegalSection): Markup => html`
-  <h2>${item.title}</h2>
-  ${item.paragraphs.map((paragraph) => html`<p>${paragraph}</p>`)}
-`;
 
 /** When a page first appeared, as a `<time>` element. */
 const publishedOn = ({ published }: ArticleDates, locale: SiteLocale): Markup =>

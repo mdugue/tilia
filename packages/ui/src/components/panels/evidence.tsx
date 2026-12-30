@@ -53,6 +53,7 @@ import { change } from "../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { useSteppedChange } from "../../state/draft-steps";
 import { OptionSelect } from "../editors/form-parts";
+import { useHandOver } from "../hand-over";
 import { MorphLink } from "../morph";
 import {
   EDIT_END,
@@ -75,7 +76,7 @@ import type { Target } from "./target";
  * are added there, without a dialog.
  */
 
-export interface CitationRow {
+interface CitationRow {
   link: CitationLink;
   citation: Citation;
   source: Source | undefined;
@@ -89,7 +90,7 @@ export const citationCountOf = (
   snapshot.citationLinksByTarget.get(targetKey(target.kind, target.id))
     ?.length ?? 0;
 
-export const citationRowsOf = (
+const citationRowsOf = (
   snapshot: TreeSnapshot,
   target: Target
 ): CitationRow[] => {
@@ -128,7 +129,7 @@ export const EvidenceSuggestions = ({
 }) => <SuggestionsContext value={suggestions}>{children}</SuggestionsContext>;
 
 /** Where a citation was found: "Kirchenbuch Lindenthal, Taufen, S. 112". */
-export const useCitationName = (): ((citation: Citation) => string) => {
+const useCitationName = (): ((citation: Citation) => string) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
   return (citation) =>
@@ -190,20 +191,19 @@ export const EvidenceMark = ({
 };
 
 /** The answers given about a citation, in words. */
-const useAnswerWords = (): ((row: CitationRow) => string[]) => {
+const useAnswerWords = ({ citation, link }: CitationRow): string[] => {
   const { t } = useTranslation("domain");
-  return ({ citation, link }) =>
-    [
-      citation.sourceKind ? t(`sourceKind.${citation.sourceKind}`) : null,
-      link.informant ? t(`informant.${link.informant}`) : null,
-    ].filter((word) => word !== null);
+  return [
+    citation.sourceKind ? t(`sourceKind.${citation.sourceKind}`) : null,
+    link.informant ? t(`informant.${link.informant}`) : null,
+  ].filter((word) => word !== null);
 };
 
 /** What was answered about a citation, in words; nothing when nothing was. */
 const Assessment = ({ row }: { row: CitationRow }) => {
   const { t } = useTranslation("domain");
   const { citation } = row;
-  const words = useAnswerWords()(row);
+  const words = useAnswerWords(row);
   if (words.length === 0 && citation.quality !== null) {
     words.push(
       t("persons:evidence.fromFile", {
@@ -300,6 +300,13 @@ const PageField = ({
     setSynced(stored);
     setText(stored);
   }
+  const handOver = useHandOver(async () => {
+    if (text.trim() !== stored.trim()) {
+      await change((tx) => {
+        updateCitation(tx, citation.id, { page: text.trim() || null });
+      });
+    }
+  });
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
     // The search this citation came from hands focus back as it closes;
@@ -322,13 +329,7 @@ const PageField = ({
       ref={field}
       className="min-w-0 flex-1 basis-32"
       data-changed={text.trim() === stored.trim() ? undefined : ""}
-      onBlur={() => {
-        if (text.trim() !== stored.trim()) {
-          write((tx) => {
-            updateCitation(tx, citation.id, { page: text.trim() || null });
-          });
-        }
-      }}
+      onBlur={handOver}
       onValueChange={(next: string) => {
         type("page", () => next);
       }}
@@ -340,8 +341,7 @@ const PageField = ({
 
 /** The choice for a question not answered yet. */
 export const OPEN_ANSWER = "open" as const;
-const OPEN = OPEN_ANSWER;
-type Answer<T extends string> = T | typeof OPEN;
+type Answer<T extends string> = T | typeof OPEN_ANSWER;
 
 /** The answers to one of the two questions, "offen" first. */
 const answerOptions = <T extends string>(
@@ -349,7 +349,7 @@ const answerOptions = <T extends string>(
   values: readonly T[],
   label: (value: T) => string
 ): { label: string; value: Answer<T> }[] => [
-  { label: open, value: OPEN },
+  { label: open, value: OPEN_ANSWER },
   ...values.map((value) => ({ label: label(value), value })),
 ];
 
@@ -387,25 +387,6 @@ const AssessmentFields = ({
       ),
     [t]
   );
-  const answer = (patch: {
-    sourceKind?: CitationSourceKind | null;
-    informant?: InformantKind | null;
-  }) => {
-    write((tx) => {
-      if (patch.sourceKind !== undefined) {
-        // What was read holds for every use of the citation, so it takes
-        // the place of the file's QUAY; who knew it holds for this use
-        // only, and the other uses keep the file's QUAY.
-        tx.update(citations, citation.id, {
-          sourceKind: patch.sourceKind,
-          ...(patch.sourceKind === null ? {} : { quality: null }),
-        });
-      }
-      if (patch.informant !== undefined) {
-        tx.update(citationLinks, link.id, { informant: patch.informant });
-      }
-    });
-  };
   return (
     <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
       <label className="flex min-w-0 flex-col gap-0.5">
@@ -415,10 +396,21 @@ const AssessmentFields = ({
         <OptionSelect<Answer<CitationSourceKind>>
           label={t("evidence.sourceKindOf", { name })}
           onChange={(next) => {
-            answer({ sourceKind: next === OPEN ? null : next });
+            // What was read holds for every use of the citation, so it takes
+            // the place of the file's QUAY; who knew it holds for this use
+            // only, and the other uses keep the file's QUAY.
+            write((tx) => {
+              tx.update(
+                citations,
+                citation.id,
+                next === OPEN_ANSWER
+                  ? { sourceKind: null }
+                  : { quality: null, sourceKind: next }
+              );
+            });
           }}
           options={kinds}
-          value={citation.sourceKind ?? OPEN}
+          value={citation.sourceKind ?? OPEN_ANSWER}
         />
         <span className="text-muted-foreground text-xs text-pretty">
           {citation.sourceKind
@@ -433,10 +425,14 @@ const AssessmentFields = ({
         <OptionSelect<Answer<InformantKind>>
           label={t("evidence.informantOf", { name })}
           onChange={(next) => {
-            answer({ informant: next === OPEN ? null : next });
+            write((tx) => {
+              tx.update(citationLinks, link.id, {
+                informant: next === OPEN_ANSWER ? null : next,
+              });
+            });
           }}
           options={informants}
-          value={link.informant ?? OPEN}
+          value={link.informant ?? OPEN_ANSWER}
         />
         <span className="text-muted-foreground text-xs text-pretty">
           {link.informant
@@ -466,7 +462,7 @@ const CitationEditRow = ({
   const panel = useId();
   const source = row.source?.title ?? t("evidence.unknownSource");
   const name = useCitationName()(row.citation);
-  const answered = useAnswerWords()(row);
+  const answered = useAnswerWords(row);
   return (
     <li className="flex min-w-0 flex-col" data-row={state}>
       <div className={EDIT_ROW_LONG}>
@@ -602,32 +598,28 @@ const AddCitation = ({
   const { sources } = snapshot;
   // One offer per entry as it reads: two citations of the same place in
   // the same source look alike and would only be told apart by the claim.
-  const named = new Set<string>();
-  const offers = suggestions.filter((suggestion) => {
+  const offers: { citationId: string; name: string; reason: string }[] = [];
+  for (const suggestion of suggestions) {
     const citation = snapshot.citations.get(suggestion.citationId);
-    if (!citation || linked.has(citation.id)) {
-      return false;
+    if (citation && !linked.has(citation.id) && offers.length < MAX_OFFERS) {
+      const name = citationName(citation);
+      if (!offers.some((offer) => offer.name === name)) {
+        const reason = t("evidence.sameAs", { claim: suggestion.claim });
+        offers.push({ citationId: citation.id, name, reason });
+      }
     }
-    const name = citationName(citation);
-    if (named.has(name)) {
-      return false;
-    }
-    named.add(name);
-    return true;
-  });
+  }
   // The citation used last anywhere, unless the page offers it already:
   // a chart typed up person by person keeps citing the same place.
   const lastId = lastUsedCitation(snapshot, target);
   const last = lastId ? snapshot.citations.get(lastId) : undefined;
-  const shownOffers = offers.slice(0, MAX_OFFERS);
-  const shownNames = new Set(
-    shownOffers.flatMap((offer) => {
-      const citation = snapshot.citations.get(offer.citationId);
-      return citation ? [citationName(citation)] : [];
-    })
-  );
-  const lastOffer =
-    last && !shownNames.has(citationName(last)) ? last : undefined;
+  if (last) {
+    const name = citationName(last);
+    if (!offers.some((offer) => offer.name === name)) {
+      const reason = t("evidence.lastUsed");
+      offers.unshift({ citationId: last.id, name, reason });
+    }
+  }
   const options = useMemo(
     () =>
       [...sources.values()]
@@ -653,6 +645,12 @@ const AddCitation = ({
     if (citationId) {
       onAdded(citationId, isNew);
     }
+  };
+  const citeAgain = async (citationId: string) => {
+    await cite((tx) => {
+      linkCitation(tx, citationId, target);
+      return citationId;
+    }, false);
   };
   return (
     <div className="flex flex-col gap-1">
@@ -719,10 +717,7 @@ const AddCitation = ({
                   // Already cited here: close the search on that citation.
                   onAdded(existing.id, false);
                 } else {
-                  await cite((tx) => {
-                    linkCitation(tx, existing.id, target);
-                    return existing.id;
-                  }, false);
+                  await citeAgain(existing.id);
                 }
                 return;
               }
@@ -752,53 +747,22 @@ const AddCitation = ({
           </ComboboxCreate>
         </ComboboxContent>
       </Combobox>
-      {offers.length > 0 || lastOffer ? (
+      {offers.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-          {lastOffer ? (
-            <li>
+          {offers.map(({ citationId, name, reason }) => (
+            <li key={citationId}>
               <Button
                 className="-ms-2 h-auto min-h-8 max-w-full justify-start text-start text-sm"
                 data-variant="ghost"
                 onClick={() => {
-                  void cite((tx) => {
-                    linkCitation(tx, lastOffer.id, target);
-                    return lastOffer.id;
-                  }, false);
+                  void citeAgain(citationId);
                 }}
               >
-                <span className="text-muted-foreground shrink-0">
-                  {t("evidence.lastUsed")}
-                </span>
-                <span className="text-primary min-w-0 truncate">
-                  {citationName(lastOffer)}
-                </span>
+                <span className="text-muted-foreground shrink-0">{reason}</span>
+                <span className="text-primary min-w-0 truncate">{name}</span>
               </Button>
             </li>
-          ) : null}
-          {shownOffers.map((offer) => {
-            const citation = snapshot.citations.get(offer.citationId);
-            return citation ? (
-              <li key={offer.citationId}>
-                <Button
-                  className="-ms-2 h-auto min-h-8 max-w-full justify-start text-start text-sm"
-                  data-variant="ghost"
-                  onClick={() => {
-                    void cite((tx) => {
-                      linkCitation(tx, offer.citationId, target);
-                      return offer.citationId;
-                    }, false);
-                  }}
-                >
-                  <span className="text-muted-foreground shrink-0">
-                    {t("evidence.sameAs", { claim: offer.claim })}
-                  </span>
-                  <span className="text-primary min-w-0 truncate">
-                    {citationName(citation)}
-                  </span>
-                </Button>
-              </li>
-            ) : null;
-          })}
+          ))}
         </ul>
       ) : null}
     </div>

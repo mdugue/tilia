@@ -1,4 +1,4 @@
-import { BAND_STEP, birthYears, familyBand } from "@urahn/core";
+import { BAND_STEP, birthYears, familyBand, formatYear } from "@urahn/core";
 import type { BandGroup, FamilyBand, TreeSnapshot } from "@urahn/core";
 import { useEffect, useMemo, useState } from "react";
 import type { MouseEvent } from "react";
@@ -180,6 +180,15 @@ export const FamilyBandChart = ({
   const labelOf = (group: BandGroup) =>
     group.kind === "other" ? t("overview.band.other") : group.label;
   const lit = band.groups.find((group) => group.key === hot);
+  /** Lights a group up while the pointer is on it. */
+  const lightsUp = (group: BandGroup) => ({
+    onPointerEnter: () => {
+      setHot(group.key);
+    },
+    onPointerLeave: () => {
+      setHot(null);
+    },
+  });
   return (
     <figure className="flex w-full flex-col gap-2" data-slot="family-band">
       <div className="relative">
@@ -198,13 +207,8 @@ export const FamilyBandChart = ({
               {...seriesOf(band, layer.group)}
               // The rest is drawn twice, above and below the named groups.
               key={`${layer.group.key}-${index}`}
-              onPointerEnter={() => {
-                setHot(layer.group.key);
-              }}
-              onPointerLeave={() => {
-                setHot(null);
-              }}
               points={layer.points}
+              {...lightsUp(layer.group)}
             />
           ))}
           {mark?.span ? (
@@ -248,7 +252,7 @@ export const FamilyBandChart = ({
               key={year}
               style={{ left: `${at(year)}%` }}
             >
-              {year}
+              {formatYear(year, locale)}
             </span>
           ))}
         </div>
@@ -266,14 +270,6 @@ export const FamilyBandChart = ({
       </figcaption>
       <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
         {band.groups.map((group) => {
-          const light = {
-            onPointerEnter: () => {
-              setHot(group.key);
-            },
-            onPointerLeave: () => {
-              setHot(null);
-            },
-          };
           const content = (
             <>
               <span
@@ -296,7 +292,7 @@ export const FamilyBandChart = ({
                 <span
                   className={className}
                   data-lit={hot === group.key ? "" : undefined}
-                  {...light}
+                  {...lightsUp(group)}
                 >
                   {content}
                 </span>
@@ -323,7 +319,7 @@ export const FamilyBandChart = ({
                   onFocus={() => {
                     setHot(group.key);
                   }}
-                  {...light}
+                  {...lightsUp(group)}
                 >
                   {content}
                 </a>

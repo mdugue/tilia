@@ -358,7 +358,7 @@ export const Branches = ({
     },
     [titleOf, words, incoming]
   );
-  const nameOf = (personId: string) => words.person(incoming, personId);
+  const assigningName = assigning ? words.person(incoming, assigning) : "";
   return (
     <>
       <Lead>{t("merge.branch.lead")}</Lead>
@@ -377,7 +377,7 @@ export const Branches = ({
       </div>
       <PersonPickerDialog
         exclude={pairedIds}
-        initialQuery={assigning ? nameOf(assigning) : ""}
+        initialQuery={assigningName}
         onOpenChange={(open) => {
           if (!open) {
             setAssigning(null);
@@ -392,9 +392,7 @@ export const Branches = ({
           }
         }}
         open={assigning !== null}
-        title={t("merge.assign.title", {
-          name: assigning ? nameOf(assigning) : "",
-        })}
+        title={t("merge.assign.title", { name: assigningName })}
       />
     </>
   );

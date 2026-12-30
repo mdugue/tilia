@@ -140,25 +140,35 @@ export const squareAt = (grid: PosterGrid, x: number, y: number): string => {
 type Place = readonly [string, number, number];
 
 /** Where each person's name stands in the drawing, at scale 1. */
-export const placesOf = (layout: PosterLayout): Place[] => {
+const placesOf = (layout: PosterLayout): Place[] => {
   const places: Place[] = [];
   for (const box of layout.boxes) {
     places.push(...namesIn(box));
   }
   if (layout.fan) {
     const { centre, segments } = layout.fan;
-    places.push([centre.personId, centre.x, centre.y]);
-    if (centre.partnerId) {
-      places.push([centre.partnerId, centre.x, centre.y]);
+    // The fan moves aside for the ring of who stood by the person.
+    const { entries = [], shift = { x: 0, y: 0 } } = layout.umfeld ?? {};
+    const at = (personId: string, x: number, y: number) => {
+      places.push([personId, x + shift.x, y + shift.y]);
+    };
+    at(centre.personId, centre.x, centre.y);
+    for (const partner of centre.partners) {
+      at(partner.personId, centre.x, centre.y);
     }
     for (const segment of segments) {
-      places.push([segment.personId, segment.x, segment.y]);
+      at(segment.personId, segment.x, segment.y);
+    }
+    for (const { labelX, labelY, personId } of entries) {
+      if (personId) {
+        at(personId, labelX, labelY);
+      }
     }
   }
   for (const fan of layout.sun?.fans ?? []) {
     places.push([fan.founderId, fan.x, fan.y]);
-    for (const partner of fan.partnerIds) {
-      places.push([partner, fan.x, fan.y]);
+    for (const partner of fan.partners) {
+      places.push([partner.personId, fan.x, fan.y]);
     }
     for (const segment of fan.segments) {
       places.push([segment.personId, segment.x, segment.y]);

@@ -120,8 +120,6 @@ export default {
     notes: {
       hint: "Thoughts, open questions and leads.",
       remove: "Remove note",
-      restore: "Keep the note after all",
-      staged: "This note will be deleted on save.",
       title: "Notes",
     },
     portrait: {
@@ -133,14 +131,12 @@ export default {
       other: "Choose another picture…",
       whole: "Show the whole picture",
     },
-    restore: "Restore",
     save: "Save",
     vitals: {
       clear: "Clear {{event}}",
       deathBeforeBirth: "The death is before the birth.",
       details: "More about {{event}}",
       hint: "A date and place are enough. Approximate dates such as “about 1750” or “before 1810” work too.",
-      removed: "{{event}} will be deleted when you save.",
       title: "Birth and death",
     },
   },

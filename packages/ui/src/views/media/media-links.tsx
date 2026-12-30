@@ -2,10 +2,11 @@ import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { addPerson, linkMedia, mediaLinks, removeMediaLink } from "@urahn/core";
-import type { CropRect, MediaLink, Tx } from "@urahn/core";
+import type { CropRect, MediaLink, TreeSnapshot, Tx } from "@urahn/core";
 import { PlusIcon, ScanIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { useHandOver } from "../../components/hand-over";
 import { namesFromText } from "../../components/person-picker/create";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
 import {
@@ -27,7 +28,7 @@ import {
   REGION_FIELDS,
   regionDraftOf,
 } from "./logic";
-import type { RegionDraft, RegionField } from "./logic";
+import type { RegionDraft } from "./logic";
 import { RegionCropper } from "./region-cropper";
 
 const sameDraft = (a: RegionDraft, b: RegionDraft): boolean =>
@@ -58,14 +59,17 @@ const setRegion = async (
   });
 };
 
-const unlink = async (link: MediaLink): Promise<void> => {
+const unlink = async (
+  snapshot: TreeSnapshot,
+  link: MediaLink
+): Promise<void> => {
   await change((tx) => {
-    removeMediaLink(tx, link);
+    removeMediaLink(tx, snapshot, link);
   });
 };
 
 /** A rendition of the picture to mark regions on, and what it shows. */
-export interface RegionImage {
+interface RegionImage {
   source: string;
   alt: string;
 }
@@ -94,18 +98,20 @@ const RegionFields = ({ linkId, region }: RegionEditorProps) => {
     setSynced(stored);
     setText(followStored(text, synced, stored));
   }
-  const handOver = (field: RegionField) => {
-    const next = fitRegion(text, region);
-    if (sameDraft(regionDraftOf(next), stored)) {
-      // Nothing that could be taken: the field shows the region again, and
-      // the typing it undoes is no step of its own.
-      type(field, () => stored);
+  const handOver = useHandOver(async () => {
+    const typed = REGION_FIELDS.find((field) => text[field] !== stored[field]);
+    if (!typed) {
       return;
     }
     // The fields show at once what is taken, cut to fit where it had to be.
-    type(field, () => regionDraftOf(next));
-    void setRegion(linkId, next);
-  };
+    // Where nothing could be taken they show the region again, and the
+    // typing this undoes is no step of its own.
+    const next = fitRegion(text, region);
+    type(typed, () => regionDraftOf(next));
+    if (!sameDraft(regionDraftOf(next), stored)) {
+      await setRegion(linkId, next);
+    }
+  });
   return (
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-4 gap-2">
@@ -116,9 +122,7 @@ const RegionFields = ({ linkId, region }: RegionEditorProps) => {
               autoComplete="off"
               className="w-full tabular-nums"
               inputMode="decimal"
-              onBlur={() => {
-                handOver(field);
-              }}
+              onBlur={handOver}
               onValueChange={(value: string) => {
                 type(field, (current) => ({ ...current, [field]: value }));
               }}
@@ -233,7 +237,7 @@ const LinkRow = ({ link, image, regions }: LinkRowProps) => {
           <RemoveButton
             label={t("links.unlinkNamed", { name })}
             onClick={() => {
-              void unlink(link);
+              void unlink(snapshot, link);
             }}
           />
         ) : null}

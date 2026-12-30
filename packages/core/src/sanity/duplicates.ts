@@ -1,4 +1,5 @@
-import { formatYearSpan } from "../dates/format";
+import { pushTo } from "../collections";
+import { saidYear } from "../dates/sort";
 import { keptApart, pairKey } from "../duplicates/apart";
 import { ancestorsOf } from "../kinship/graph";
 import type { Sex } from "../schema";
@@ -58,7 +59,7 @@ const numbersByList = (
 };
 
 /** Phonetic surname key + given-name key, or `null` if either is not known. */
-export const duplicateKeyOf = (
+const duplicateKeyOf = (
   snapshot: TreeSnapshot,
   personId: string
 ): string | null => {
@@ -66,7 +67,7 @@ export const duplicateKeyOf = (
   return name ? nameKeyOf(name) : null;
 };
 
-export const duplicateEntryOf = (
+const duplicateEntryOf = (
   context: SanityContext,
   personId: string
 ): DuplicateEntry => {
@@ -104,15 +105,21 @@ const isCandidatePair = (a: DuplicateEntry, b: DuplicateEntry): boolean =>
   yearsClose(a.birth, b.birth) &&
   !numbersConflict(a, b);
 
-/** The years in signs every language reads: "1856", "1883/85", "≥ 1901". */
-const yearsText = ([from, to]: YearRange): string => {
-  if (from === Number.NEGATIVE_INFINITY) {
-    return `≤ ${to}`;
-  }
-  return to === Number.POSITIVE_INFINITY
-    ? `≥ ${from}`
-    : formatYearSpan(from, to);
-};
+/** The years of a birth as params, without a side that is open. */
+const birthParams = (
+  key: "birth" | "otherBirth",
+  birth: YearRange | null
+): Record<string, number> =>
+  Object.fromEntries(
+    [
+      [`${key}From`, birth?.[0]] as const,
+      [`${key}To`, birth?.[1]] as const,
+    ].flatMap(([name, year]) =>
+      year !== undefined && Number.isFinite(year)
+        ? [[name, saidYear(year)]]
+        : []
+    )
+  );
 
 const reportPair = (
   context: SanityContext,
@@ -124,8 +131,8 @@ const reportPair = (
   }
   const [first, second] = a.personId < b.personId ? [a, b] : [b, a];
   report(context, "duplicate_candidate", [first.personId, second.personId], {
-    ...(first.birth ? { birthYears: yearsText(first.birth) } : {}),
-    ...(second.birth ? { otherBirthYears: yearsText(second.birth) } : {}),
+    ...birthParams("birth", first.birth),
+    ...birthParams("otherBirth", second.birth),
   });
 };
 
@@ -298,13 +305,7 @@ export const duplicateBuckets = (
   for (const personId of context.snapshot.persons.keys()) {
     const key = duplicateKeyOf(context.snapshot, personId);
     if (key !== null) {
-      const entry = duplicateEntryOf(context, personId);
-      const bucket = buckets.get(key);
-      if (bucket) {
-        bucket.push(entry);
-      } else {
-        buckets.set(key, [entry]);
-      }
+      pushTo(buckets, key, duplicateEntryOf(context, personId));
     }
   }
   return buckets;

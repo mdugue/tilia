@@ -1,7 +1,7 @@
 import type { NameStyle } from "@urahn/core";
 import { useMemo } from "react";
 
-import { useTranslation } from "../../i18n";
+import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { useRoleLine } from "../circle/role-line";
@@ -47,8 +47,10 @@ const useWordTemplates = (
   nameStyle: NameStyle
 ): Omit<PosterWordsData, "names" | "shortNames" | "years"> => {
   const { t } = useTranslation("poster");
+  const locale = useLocale();
   return useMemo(
     () => ({
+      locale,
       metrics,
       nameStyle,
       branch: t("legend.branch", { name: SLOT }),
@@ -70,7 +72,7 @@ const useWordTemplates = (
       unknown: t("legend.unknown"),
       unnamed: t("common:unnamedPerson"),
     }),
-    [t, metrics, nameStyle]
+    [t, locale, metrics, nameStyle]
   );
 };
 
@@ -83,6 +85,7 @@ const usePosterWords = (
 ): PosterWords => {
   const templates = useWordTemplates(metrics, nameStyle);
   const labels = useLabels();
+  const role = useRoleLine();
   return useMemo(
     () => ({
       ...wordsFromData({
@@ -92,10 +95,11 @@ const usePosterWords = (
         years: NO_ONE,
       }),
       name: (personId: string) => labels.person(personId, nameStyle),
+      role,
       shortName: (personId: string) => labels.person(personId, "short"),
       years: (personId: string) => labels.lifespan(personId),
     }),
-    [templates, labels, nameStyle]
+    [templates, labels, nameStyle, role]
   );
 };
 
@@ -111,14 +115,14 @@ const once = <T>(make: () => T): (() => T) => {
 /** The words a drawing looks up, in the page's language and tree. */
 export const useArtWords = (): ArtWords => {
   const { t } = useTranslation("poster");
-  const roleLine = useRoleLine();
+  const locale = useLocale();
   return useMemo(
     () => ({
       era: (id) => t(`era.${id}`),
-      role: (entry, middle) => roleLine(entry.member, middle),
+      locale,
       undated: t("arrangement.undated"),
     }),
-    [t, roleLine]
+    [t, locale]
   );
 };
 

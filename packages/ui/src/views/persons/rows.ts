@@ -1,11 +1,7 @@
 import {
-  ageBetween,
-  birthOf,
   childrenOf,
-  deathOf,
   displayName,
   firstGivenName,
-  fromCanonical,
   livingStatusOf,
   parentsOf,
   partnersOf,
@@ -24,6 +20,8 @@ import { sortRows } from "../../components/data-table/sort";
 import { filterYearOfEvent } from "../../lib/event-year";
 import { placePathsOf } from "../../lib/place-path";
 import { citationLinksOfPerson } from "../person/claims";
+import { summarize } from "../person/summary";
+import type { PersonSummary } from "../person/summary";
 import { kinGroupsOf } from "./kin-group";
 import type { KinGroup } from "./kin-group";
 
@@ -72,22 +70,9 @@ export interface PersonRow {
 }
 
 export const LIFE_STATUSES = ["living", "deceased", "unknown"] as const;
-export type LifeStatus = (typeof LIFE_STATUSES)[number];
+type LifeStatus = (typeof LIFE_STATUSES)[number];
 
 const PARTNER_MARK = "⚭";
-
-const ageAtDeath = (
-  birth: LifeEvent | undefined,
-  death: LifeEvent | undefined
-): ReturnType<typeof ageBetween> => {
-  if (!(birth?.dateValue && death?.dateValue)) {
-    return null;
-  }
-  return ageBetween(
-    fromCanonical(birth.dateValue),
-    fromCanonical(death.dateValue)
-  );
-};
 
 /** Distinct citations at the statements of a person's profile. */
 const citationCountOf = (snapshot: TreeSnapshot, personId: string): number => {
@@ -164,7 +149,7 @@ const STATUS_OF: Record<LivingStatus, LifeStatus> = {
   unknown: "unknown",
 };
 
-const ageFacts = (age: ReturnType<typeof ageBetween>) => ({
+const ageFacts = (age: PersonSummary["ageAtDeath"]) => ({
   ageApproximate: age?.approximate ?? false,
   ageAtDeath: age?.years ?? null,
   ageMax: age?.maxYears ?? null,
@@ -172,12 +157,11 @@ const ageFacts = (age: ReturnType<typeof ageBetween>) => ({
 });
 
 const lifeFactsOf = (snapshot: TreeSnapshot, person: Person): LifeFacts => {
-  const birthEvent = birthOf(snapshot, person.id);
-  const deathEvent = deathOf(snapshot, person.id);
-  const birth = eventFacts(birthEvent);
-  const death = eventFacts(deathEvent);
+  const summary = summarize(snapshot, person.id);
+  const birth = eventFacts(summary.birth);
+  const death = eventFacts(summary.death);
   return {
-    ...ageFacts(ageAtDeath(birthEvent, deathEvent)),
+    ...ageFacts(summary.ageAtDeath),
     birthDate: birth.date,
     birthPlaceId: birth.placeId,
     birthSort: birth.sort,
@@ -220,6 +204,13 @@ const updatedAtOf = (snapshot: TreeSnapshot, person: Person): number => {
   return latest;
 };
 
+/** The name a person is listed and sorted by; `unnamed` without one. */
+const listName = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  unnamed: string
+): string => displayName(snapshot, personId, "surname-first") || unnamed;
+
 /** One flat, pre-computed row per person; no formatting that needs a locale. */
 export const buildPersonRows = (
   snapshot: TreeSnapshot,
@@ -247,7 +238,7 @@ export const buildPersonRows = (
       ).size,
       citationCount: citationCountOf(snapshot, person.id),
       id: person.id,
-      name: displayName(snapshot, person.id, "surname-first") || unnamed,
+      name: listName(snapshot, person.id, unnamed),
       parentIds,
       partnerIds,
       relatives: relativesOf(snapshot, parentIds, partnerIds, unnamed),
@@ -283,7 +274,10 @@ export const personOrder = (
   locale: string
 ): string[] =>
   sortRows(
-    buildPersonRows(snapshot, unnamed),
+    [...snapshot.persons.keys()].map((id) => ({
+      id,
+      name: listName(snapshot, id, unnamed),
+    })),
     [{ id: "name", sortValue: (row) => row.name }],
     { columnId: "name", direction: "asc" },
     locale

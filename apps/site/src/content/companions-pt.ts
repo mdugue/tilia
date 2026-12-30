@@ -409,13 +409,13 @@ export const companionsPt: Pick<Glossary, "companions" | "kit" | "widgets"> = {
           { label: "calculada 1706", values: { date: "calculada 1706" } },
           { label: "depois de 1788", values: { date: "depois de 1788" } },
         ],
-        chipsLabel: "Datas da família de demonstração, em inglês",
+        chipsLabel: "Datas da família de demonstração",
         fields: { date: "Data como a fonte a traz" },
         title: "Inserir uma data aproximada",
       },
       gedcom: "Em GEDCOM: {gedcom}",
       invalid:
-        "O Urahn não consegue ler essa data assim. Tente “por volta de 1702”, “antes de 3 de maio de 1768” ou “entre 1740 e 1742”.",
+        "Este campo não consegue ler essa data. Tente “por volta de 1702”, “antes de 3 de maio de 1768” ou “entre 1740 e 1742”.",
       kinds: {
         about: "Um ano aproximado. O Urahn o ordena dentro desse ano.",
         after:
@@ -439,6 +439,8 @@ export const companionsPt: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       more: "São mais pessoas do que vivem hoje. Por isso os mesmos antepassados ocupam muitos lugares, e isso é o implexo.",
       result:
         "{generations} gerações atrás, por volta de {year}, cada pessoa tem no papel {count} antepassados.",
+      resultOne:
+        "Uma geração atrás, por volta de {year}, cada pessoa tem no papel {count} antepassados.",
       total: "Todas as gerações até lá juntas têm {total} lugares.",
     },
     kekule: {
@@ -468,7 +470,7 @@ export const companionsPt: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       twice: "A mesma pessoa também tem {numbers}.",
     },
     kinship: {
-      alt: "Duas linhas descem dos antepassados em comum, {up} gerações até você e {down} até a outra pessoa. Para você, ela é {term}.",
+      alt: "Duas linhas descem dos antepassados em comum. Gerações até você: {up}, até a outra pessoa: {down}. Para você, ela é {term}.",
       collateral:
         "Parente em linha colateral, em grau {degree} pela contagem do direito civil (como no § 1589 do Código Civil alemão).",
       common: "antepassados em comum",

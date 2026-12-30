@@ -7,6 +7,7 @@ import type {
 } from "@urahn/core";
 
 import { eventTitle, familyTypeOfEvent } from "../lib/labels";
+import { mediaTitleOf } from "../views/media/thumb";
 
 /** Most telling table first: an action is named after its first match. */
 const PRIORITY = [
@@ -75,7 +76,7 @@ const eventSubject = (
 };
 
 /** Whom or what the primary change is about, "" when it cannot be told. */
-export const changeSubject = (
+const changeSubject = (
   entry: ChangeEntry,
   change: ChangeSummary,
   snapshot: TreeSnapshot,
@@ -93,7 +94,10 @@ export const changeSubject = (
     },
     events: () => eventSubject(snapshot, id, translate),
     families: () => familySubject(snapshot, id),
-    media_items: () => snapshot.media.get(id)?.title ?? "",
+    media_items: () => {
+      const item = snapshot.media.get(id);
+      return item ? mediaTitleOf(item) : "";
+    },
     person_names: () =>
       displayName(snapshot, snapshot.names.get(id)?.personId ?? ""),
     persons: () => displayName(snapshot, id),

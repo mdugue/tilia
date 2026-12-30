@@ -13,6 +13,8 @@ const FORBIDDEN_FILE_NAME_CHARACTERS = /[<>:"/\\|?*]/gu;
 const WHITESPACE_RUN = /\s+/gu;
 const TRAILING_DOTS_AND_SPACES = /[. ]+$/u;
 const LEADING_DOTS = /^\.+/u;
+/** Half a character, as cutting a name can leave one; no path may hold it. */
+const LONE_SURROGATES = /\p{Cs}/gu;
 const TRAILING_SEPARATORS = /[/\\]+$/u;
 const PATH_SEPARATORS = /[/\\]/u;
 const PROJECT_SUFFIX_AT_END = /\.urahn$/iu;
@@ -23,7 +25,7 @@ const MEDIA_FILE_NAME =
   /^(?<sha256>[0-9a-f]{64})\.(?<extension>[a-z0-9]{1,16})$/u;
 const MEDIA_PREFIX_DIRECTORY = /^[0-9a-f]{2}$/u;
 
-const stripTrailingSeparators = (path: string): string =>
+export const stripTrailingSeparators = (path: string): string =>
   path.replace(TRAILING_SEPARATORS, "");
 
 /** Joins path parts with the platform separator (no normalisation of `..`). */
@@ -56,6 +58,7 @@ export const sanitizeProjectName = (name: string): string => {
     .replace(PROJECT_SUFFIX_AT_END, "")
     .replace(LEADING_DOTS, "")
     .slice(0, MAX_PROJECT_NAME_LENGTH)
+    .replaceAll(LONE_SURROGATES, "")
     .replace(TRAILING_DOTS_AND_SPACES, "")
     .trim();
   if (cleaned === "") {

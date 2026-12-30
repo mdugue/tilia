@@ -239,7 +239,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
         ref={worldRef}
         style={cssVars({ "--hair": `${near.hair}px` })}
       >
-        <Lines leaving={leaving} picture={picture} />
+        <Lines leaving={leaving} picture={picture} shown={keys} />
         {kind === "fan" || guests.some(({ part }) => part.bent) ? (
           <BentDefs hair={near.hair} />
         ) : null}

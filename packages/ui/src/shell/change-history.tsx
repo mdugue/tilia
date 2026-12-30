@@ -14,6 +14,7 @@ import { KeyTip } from "../keys/key-tip";
 import { relativeTime } from "../lib/relative-time";
 import { run } from "../lib/run";
 import {
+  recentHistory,
   redo,
   stepHistory,
   undo,
@@ -23,7 +24,6 @@ import {
 } from "../state/app";
 import { describeChange } from "./change-labels";
 
-const HISTORY_LENGTH = 40;
 interface LoadedHistory {
   entries: ChangeEntry[];
   /** When the list was read; relative times are computed against it. */
@@ -45,7 +45,7 @@ const useChangeHistory = (open: boolean): LoadedHistory => {
       if (!open) {
         return;
       }
-      const entries = await store.history(HISTORY_LENGTH);
+      const entries = await recentHistory(store);
       if (!cancelled) {
         setHistory({ entries, loadedAt: Date.now(), revision });
       }
@@ -62,10 +62,10 @@ interface RowProps {
   entry: ChangeEntry;
   /** How many steps away from the current state this entry is. */
   steps: number;
-  now: number;
+  history: LoadedHistory;
 }
 
-const ChangeRow = ({ entry, steps, now }: RowProps) => {
+const ChangeRow = ({ entry, steps, history }: RowProps) => {
   const { t } = useTranslation("changes");
   const locale = useLocale();
   const snapshot = useSnapshot();
@@ -77,7 +77,7 @@ const ChangeRow = ({ entry, steps, now }: RowProps) => {
         className={`hover:bg-muted flex w-full flex-col gap-0.5 rounded-lg px-3 py-2 text-left ${entry.undone ? "text-muted-foreground" : ""}`}
         onClick={() => {
           void run(async () => {
-            await stepHistory(direction, steps);
+            await stepHistory(direction, steps, history.revision);
           });
         }}
         title={t(entry.undone ? "action.redoTo" : "action.undoTo")}
@@ -92,7 +92,7 @@ const ChangeRow = ({ entry, steps, now }: RowProps) => {
           )}
         </span>
         <span className="text-muted-foreground text-xs">
-          {relativeTime(entry.at, now, locale)}
+          {relativeTime(entry.at, history.loadedAt, locale)}
           {entry.undone ? ` · ${t("undone")}` : ""}
         </span>
       </button>
@@ -101,7 +101,7 @@ const ChangeRow = ({ entry, steps, now }: RowProps) => {
 };
 
 const HistoryList = ({ history }: { history: LoadedHistory }) => {
-  const { entries, loadedAt: now } = history;
+  const { entries } = history;
   const { t } = useTranslation("changes");
   // The list is newest first: undone actions on top, then the current state.
   const undone = entries.filter((entry) => entry.undone);
@@ -118,8 +118,8 @@ const HistoryList = ({ history }: { history: LoadedHistory }) => {
       {undone.map((entry, index) => (
         <ChangeRow
           entry={entry}
+          history={history}
           key={entry.id}
-          now={now}
           steps={undone.length - index}
         />
       ))}
@@ -132,7 +132,12 @@ const HistoryList = ({ history }: { history: LoadedHistory }) => {
         <span className="bg-accent h-px flex-1" />
       </li>
       {applied.map((entry, index) => (
-        <ChangeRow entry={entry} key={entry.id} now={now} steps={index + 1} />
+        <ChangeRow
+          entry={entry}
+          history={history}
+          key={entry.id}
+          steps={index + 1}
+        />
       ))}
     </ol>
   );

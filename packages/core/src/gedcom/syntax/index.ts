@@ -9,6 +9,7 @@ export {
   node,
   pathValue,
   pointerNode,
+  VOID_POINTER,
 } from "./tree.ts";
 export type {
   EncodeGedcomOptions,

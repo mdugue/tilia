@@ -177,10 +177,7 @@ export const proveCandidates = (
       const entry = groups.get(group.key) ?? { ...group, items: [] };
       groups.set(group.key, entry);
       entry.items.push({
-        event:
-          claim.kind === "event"
-            ? snapshot.events.get(claim.eventId)
-            : undefined,
+        event: group.event,
         key,
         partnerId: claim.kind === "union" ? claim.partnerId : undefined,
         personId: person,

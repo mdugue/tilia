@@ -10,7 +10,7 @@ import {
   useVideoConfig,
 } from "remotion";
 
-import { COLOR, DISPLAY, SANS } from "../parts/brand";
+import { COLOR, DISPLAY, ON_TONE, SANS } from "../parts/brand";
 import { progress, rise } from "../parts/motion";
 import { Opener } from "../parts/opener";
 import type { Flight } from "../parts/opener";
@@ -26,8 +26,6 @@ import {
   sayAt,
 } from "./index";
 
-const CREAM = "#f3f1ec";
-const CREAM_MUTED = "rgba(243, 241, 236, 0.72)";
 /** A wrong reading is struck through in red, as a teacher would. */
 const STRIKE = "#e0644b";
 const QUIET_INK = "#c9c6bf";
@@ -93,7 +91,7 @@ const Tries = () => {
       <div
         style={{
           ...rise(frame, 0.3 * fps, 0.7 * fps),
-          color: CREAM,
+          color: ON_TONE.text,
           fontFamily: DISPLAY,
           fontSize: 190 * u,
           fontWeight: 700,
@@ -121,7 +119,7 @@ const Tries = () => {
             <div
               key={attempt.tag}
               style={{
-                color: CREAM_MUTED,
+                color: ON_TONE.muted,
                 fontFamily: SANS,
                 fontSize: 60 * u,
                 fontWeight: 500,
@@ -496,7 +494,7 @@ const Caption = () => {
 // ---- The whole video -------------------------------------------------------
 
 /** Taken by `bun run opener`. */
-export const NAME_PICTURE = "openers/tree.en.jpg";
+const NAME_PICTURE = "openers/tree.en.jpg";
 /** From Sabine Wolf up her line into the past. */
 const NAME_FLIGHT: Flight = {
   from: { x: 1080, y: 1240 },

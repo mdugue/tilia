@@ -1,3 +1,4 @@
+import { pushTo } from "@urahn/core";
 import type {
   ElkExtendedEdge,
   ElkNode,
@@ -39,7 +40,7 @@ const ROOT_ID = "root";
 export const northPort = (nodeId: string): string => `${nodeId}:n`;
 export const southPort = (nodeId: string): string => `${nodeId}:s`;
 /** The port of one partner's line into a union outside a block. */
-export const partnerPort = (unionId: string, sourceId: string): string =>
+const partnerPort = (unionId: string, sourceId: string): string =>
   `${northPort(unionId)}:${sourceId}`;
 
 const PORT_SIZE = 1;
@@ -200,7 +201,7 @@ export const toElkGraph = (model: GraphModel): ElkNode => {
   const edges: ElkExtendedEdge[] = [];
   for (const { id, source, target } of model.edges) {
     if (loose.has(target)) {
-      sourcesOf.set(target, [...(sourcesOf.get(target) ?? EMPTY), source]);
+      pushTo(sourcesOf, target, source);
     }
     if (!seams.has(target)) {
       edges.push({
@@ -262,12 +263,14 @@ export const fromElkGraph = (
   const nodes = new Map<string, LayoutNode>();
   for (const block of blocksOf(model)) {
     const corner = corners.get(block.id);
-    for (const node of corner ? block.nodes : EMPTY) {
-      nodes.set(node.id, {
-        ...node,
-        x: node.x + (corner?.x ?? 0),
-        y: node.y + (corner?.y ?? 0),
-      });
+    if (corner) {
+      for (const node of block.nodes) {
+        nodes.set(node.id, {
+          ...node,
+          x: node.x + corner.x,
+          y: node.y + corner.y,
+        });
+      }
     }
   }
   for (const { id } of model.unions) {

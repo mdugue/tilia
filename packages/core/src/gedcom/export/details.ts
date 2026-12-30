@@ -20,6 +20,8 @@ import {
   inSortOrder,
   isModern,
   markWritten,
+  piece,
+  present,
   targetKeyOf,
   withExtensions,
   xrefOf,
@@ -55,9 +57,16 @@ const coordinate = (tag: "LATI" | "LONG", degrees: number): GedcomNode => {
   return node(tag, `${degrees < 0 ? negative : positive}${Math.abs(degrees)}`);
 };
 
+/** `MAP` of a place whose coordinates are known. */
+export const mapNode = ({ lat, lng }: Place): GedcomNode | undefined =>
+  lat === null || lng === null
+    ? undefined
+    : node("MAP", undefined, [
+        coordinate("LATI", lat),
+        coordinate("LONG", lng),
+      ]);
+
 const PLACE_SEPARATOR = ", ";
-export const mapNode = (lat: number, lng: number): GedcomNode =>
-  node("MAP", undefined, [coordinate("LATI", lat), coordinate("LONG", lng)]);
 
 /** Names without a validity, by language: what `PLAC.TRAN` can say. */
 const translationsOf = (
@@ -65,10 +74,11 @@ const translationsOf = (
   place: Place
 ): Map<string, string> => {
   const names = new Map<string, string>();
-  for (const name of inIdOrder(ctx.snapshot.placeNamesByPlace.get(place.id))) {
-    const isTranslation = name.language && !name.dateValue;
-    if (isTranslation && !names.has(name.language ?? "")) {
-      names.set(name.language ?? "", name.name);
+  for (const { dateValue, language, name } of inIdOrder(
+    ctx.snapshot.placeNamesByPlace.get(place.id)
+  )) {
+    if (language && !dateValue && !names.has(language)) {
+      names.set(language, name);
     }
   }
   return names;
@@ -136,12 +146,11 @@ export const placeNode = (
   }
   const has = (tag: string): boolean =>
     hasExtension(ownerExtensions, "PLAC", tag);
-  const hasMap = place.lat !== null && place.lng !== null;
   const record = xrefOf(ctx, "place", place.id);
   const line = placeLine(ctx, place);
   markWritten(ctx, place.id);
   return node("PLAC", line.value, [
-    hasMap && !has("MAP") ? mapNode(place.lat ?? 0, place.lng ?? 0) : undefined,
+    has("MAP") ? undefined : mapNode(place),
     place.govId && !has("_GOV") ? govNode(ctx, place.govId) : undefined,
     ...(has("TRAN") ? [] : line.translations),
     record ? pointerNode(LOCATION_TAG, record) : undefined,
@@ -268,11 +277,11 @@ export const mediaNodes = (
       const isPrimary: boolean =
         !hasPrimary && person?.primaryMediaId === link.mediaId;
       hasPrimary ||= isPrimary;
-      const children = [
-        link.caption ? node("TITL", link.caption) : undefined,
+      const children = present([
+        piece("TITL", link.caption),
         cropNode(ctx, link),
         isPrimary ? node("_PRIM", "Y") : undefined,
-      ].filter((child) => child !== undefined);
+      ]);
       nodes.push(
         pointerNode(
           "OBJE",
@@ -316,19 +325,17 @@ const citationNode = (
     quality: citation.quality,
     sourceKind: citation.sourceKind,
   });
-  const children = [
-    citation.page ? node("PAGE", citation.page) : undefined,
+  const children = present([
+    piece("PAGE", citation.page),
     date || text ? node("DATA", undefined, [date, text]) : undefined,
     quay === null ? undefined : node("QUAY", String(quay)),
-    citation.sourceKind
-      ? node("_KIND", citation.sourceKind.toUpperCase())
-      : undefined,
-    link.informant ? node("_INFO", link.informant.toUpperCase()) : undefined,
-    citation.url ? node("_URL", citation.url) : undefined,
-    citation.note ? node("NOTE", citation.note) : undefined,
+    piece("_KIND", citation.sourceKind?.toUpperCase()),
+    piece("_INFO", link.informant?.toUpperCase()),
+    piece("_URL", citation.url),
+    piece("NOTE", citation.note),
     ...mediaNodes(ctx, "citation", citation.id),
     ...noteNodes(ctx, "citation", citation.id),
-  ].filter((child) => child !== undefined);
+  ]);
   return pointerNode(
     tag,
     xref,

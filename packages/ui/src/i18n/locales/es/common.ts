@@ -8,7 +8,6 @@ export default {
     delete: "Eliminar",
     more: "Más acciones",
     edit: "Editar",
-    open: "Abrir",
     options: "Opciones",
     view: "Ver",
     remove: "Quitar",
@@ -80,8 +79,6 @@ export default {
     opens: "Abre {{host}} con: {{fields}}",
     sends: "Envía a {{host}}: {{fields}}",
   },
-  none: "–",
-  optional: "opcional",
   problems: {
     "cannot-create": {
       text: "Urahn no puede escribir en esta ubicación: {{folder}}",
@@ -193,7 +190,6 @@ export default {
     hint: "La barra espaciadora toma el elemento, las flechas lo mueven, la barra espaciadora lo suelta y Escape cancela.",
     move: "{{name}}, posición {{position}} de {{total}}.",
   },
-  unknown: "Desconocido",
   unnamed: "Sin nombre",
   /** A person without a name. */
   unnamedPerson: "Sin nombre",
