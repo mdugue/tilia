@@ -295,13 +295,20 @@ const isDayRather = ({ calendar, day, dualYear, month, year }: PointFields) =>
   dualYear === undefined &&
   year <= MAX_DAY;
 
+/** How a text is read: its number order, and whether it always names a year. */
+export interface Reading {
+  locale: DateLocale;
+  /** So it is in a file: "MAY 5" is a month of the year 5 there. */
+  namesYear?: boolean;
+}
+
 /**
  * Parses one date point from normalized tokens (lower-case, no diacritics,
  * no trailing punctuation). Numeric day/month order follows the locale.
  */
 export const parsePoint = (
   tokens: readonly string[],
-  locale: DateLocale
+  { locale, namesYear = false }: Reading
 ): DatePoint | null => {
   const { calendar, rest } = takeCalendar(tokens);
   const { era, rest: core } = takeEra(rest);
@@ -310,7 +317,7 @@ export const parsePoint = (
     calendar,
     locale
   );
-  if (!fields || (!calendar && !era && isDayRather(fields))) {
+  if (!fields || !(namesYear || calendar || era || !isDayRather(fields))) {
     return null;
   }
   return era === "before" ? { ...fields, bce: true } : fields;

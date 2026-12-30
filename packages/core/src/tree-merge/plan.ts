@@ -61,7 +61,6 @@ import {
   phoneticColumns,
   removeChild,
 } from "../store/commands";
-import type { CitationTarget } from "../store/commands";
 import {
   SECOND_LINEAGE_LABEL,
   extensionsTakingIn,
@@ -75,11 +74,12 @@ import { allThatGoes } from "../store/relations";
 import type { PatchValues, Tx } from "../store/tx";
 import { recordKey } from "./base";
 import type { BaseRecordKind } from "./base";
-import { differingFields, takenWith } from "./conflicts";
+import { differingFields, NOTED_AT } from "./conflicts";
 import type {
   Conflict,
   ConflictSide,
   ConflictWords,
+  RecordField,
   RecordKind,
 } from "./conflicts";
 import {
@@ -439,6 +439,7 @@ class Planner {
   readonly firstHere = new Set<string>();
   /** Names this merge adds, by id, while their forms can still grow. */
   readonly addedNames = new Map<string, Row<typeof personNames>>();
+  readonly addedPlaces = new Map<string, Row<typeof places>>();
   readonly meta = new Map<string, string>();
   readonly addedTo = new Map<string, AddedToPerson>();
   /** Events here that an event of the file was found to be. */
@@ -594,14 +595,16 @@ class Planner {
 
   /**
    * Asks which of two values holds and keeps the other one in a note at
-   * `target`. One that is in a note there was asked about before: the value
-   * here stays, without a question.
+   * what it is about. One that is in a note there was asked about before:
+   * the value here stays, without a question.
    */
-  settleAt(target: CitationTarget, conflict: Conflict): ConflictSide {
+  settleAt(conflict: Conflict): ConflictSide {
+    const targetId = conflict.hereId;
+    const targetKind = NOTED_AT[conflict.kind];
     const noted = new Set(
-      (
-        this.here.notesByTarget.get(targetKey(target.kind, target.id)) ?? []
-      ).map(({ body }) => norm(body))
+      (this.here.notesByTarget.get(targetKey(targetKind, targetId)) ?? []).map(
+        ({ body }) => norm(body)
+      )
     );
     const theirs = this.wordsOf(conflict, "file");
     if (theirs && noted.has(norm(theirs))) {
@@ -613,8 +616,8 @@ class Planner {
       this.rows.notes.push({
         body,
         id: uuidv7(),
-        targetId: target.id,
-        targetKind: target.kind,
+        targetId,
+        targetKind,
       });
     }
     return side;
@@ -713,27 +716,27 @@ class Planner {
           { principal: true }
         );
       }
-      patch.sex = this.sexOf(ours, row.sex ?? "U");
+      const sex = row.sex ?? "U";
+      if (this.takesSex(ours, sex)) {
+        patch.sex = sex;
+      }
       this.patchPerson(ours, patch);
     }
   }
 
-  /** The sex a person here has after merging, asked about where both know. */
-  sexOf(ours: Person, theirs: Sex): Sex {
+  /** Whether the sex the file gives holds instead of another one here. */
+  takesSex(ours: Person, theirs: Sex): boolean {
     if (ours.sex === theirs || ours.sex === "U" || theirs === "U") {
-      return ours.sex === "U" ? theirs : ours.sex;
+      return false;
     }
-    const side = this.settleAt(
-      { id: ours.id, kind: "person" },
-      {
-        here: ours.sex,
-        hereId: ours.id,
-        key: `sex|${ours.id}|${theirs}`,
-        kind: "sex",
-        theirs,
-      }
-    );
-    return side === "file" ? theirs : ours.sex;
+    const side = this.settleAt({
+      here: ours.sex,
+      hereId: ours.id,
+      key: `sex|${ours.id}|${theirs}`,
+      kind: "sex",
+      theirs,
+    });
+    return side === "file";
   }
 
   /** Keeps only what changes: a person nothing is added to is not written. */
@@ -775,9 +778,7 @@ class Planner {
     const fillRepository = recordFiller<Repository>(
       REPOSITORY_DETAILS,
       (id, patch) => {
-        this.changeRecord(id, (tx) => {
-          tx.update(repositories, id, patch);
-        });
+        this.changeRecord(repositories, id, patch);
       },
       (ours, theirs) => this.settleNoted("repository", ours, theirs)
     );
@@ -790,9 +791,7 @@ class Planner {
         if (patch.repositoryId) {
           this.archivesTaken.add(patch.repositoryId);
         }
-        this.changeRecord(id, (tx) => {
-          tx.update(sources, id, patch);
-        });
+        this.changeRecord(sources, id, patch);
       },
       (ours, theirs) => this.settleSource(ours, theirs)
     );
@@ -826,7 +825,9 @@ class Planner {
       if (hereId) {
         this.same.set(row.id, hereId);
       } else {
-        this.rows.places.push({ ...row, parentId });
+        const added = { ...row, parentId };
+        this.addedPlaces.set(row.id, added);
+        this.rows.places.push(added);
       }
     }
     this.rows.placeNames.push(
@@ -840,9 +841,7 @@ class Planner {
     const fillPlace = recordFiller<Place>(
       PLACE_DETAILS,
       (id, patch) => {
-        this.changeRecord(id, (tx) => {
-          tx.update(places, id, patch);
-        });
+        this.changeRecord(places, id, patch);
       },
       (ours, theirs) => this.settlePlace(ours, theirs)
     );
@@ -852,14 +851,19 @@ class Planner {
   }
 
   /** A place, source or archive here says more or something else. */
-  changeRecord(id: string, write: Filling["write"]): void {
+  changeRecord<T extends typeof places | typeof repositories | typeof sources>(
+    table: T,
+    id: string,
+    patch: PatchValues<T>
+  ): void {
     this.recordsChanged.add(id);
-    this.takeIn([], write);
+    this.takeIn([], (tx) => {
+      tx.update(table, id, patch);
+    });
   }
 
   /** Whether a place here can lie in this one, here or new. */
   canLieIn(placeId: string, parentId: string | null): boolean {
-    const added = new Map(this.rows.places.map((row) => [row.id, row]));
     const seen = new Set<string>();
     let current = parentId;
     while (current && !seen.has(current)) {
@@ -867,7 +871,8 @@ class Planner {
         return false;
       }
       seen.add(current);
-      const place = this.here.places.get(current) ?? added.get(current);
+      const place =
+        this.here.places.get(current) ?? this.addedPlaces.get(current);
       current = place?.parentId ?? null;
     }
     return true;
@@ -878,7 +883,11 @@ class Planner {
     kind: K,
     ours: MergeRows[K],
     fileId: string | undefined
-  ): { conflict: Conflict; taken: Record<string, unknown> }[] {
+  ): {
+    conflict: Conflict;
+    field: RecordField;
+    taken: Record<string, unknown>;
+  }[] {
     const file = this.incoming.snapshot;
     const theirs = rowsOfKind(file, kind).get(fileId ?? "");
     if (!theirs) {
@@ -889,14 +898,7 @@ class Planner {
       { row: ours, tree: this.here },
       { row: theirs, tree: file },
       (id) => this.to(id)
-    ).flatMap(({ field, says }) => {
-      const taken = takenWith(kind, field, theirs);
-      for (const column of ["parentId", "repositoryId"]) {
-        const target = taken[column];
-        if (typeof target === "string") {
-          taken[column] = this.to(target);
-        }
-      }
+    ).flatMap(({ field, says, taken }) => {
       const { parentId } = taken;
       return typeof parentId === "string" && !this.canLieIn(ours.id, parentId)
         ? []
@@ -909,6 +911,7 @@ class Planner {
                 key: [kind, ours.id, field, says].join("|"),
                 kind,
               },
+              field,
               taken,
             },
           ];
@@ -921,15 +924,13 @@ class Planner {
    */
   settlePlace(ours: Place, theirs: Partial<Place>): Partial<Place> {
     const patch: Partial<Place> = {};
-    for (const { conflict, taken } of this.differencesOf(
+    for (const { conflict, field, taken } of this.differencesOf(
       "place",
       ours,
       theirs.id
     )) {
-      const isName = "field" in conflict && conflict.field === "name";
-      const side = isName
-        ? this.ask(conflict)
-        : this.settleAt({ id: ours.id, kind: "place" }, conflict);
+      const isName = field === "name";
+      const side = isName ? this.ask(conflict) : this.settleAt(conflict);
       if (isName) {
         this.addPlaceName(ours.id, side === "here" ? theirs.name : ours.name);
       }
@@ -1129,16 +1130,13 @@ class Planner {
     if (ours.type === "unknown" || type === "unknown") {
       return ours.type === "unknown";
     }
-    const side = this.settleAt(
-      { id: ours.id, kind: "family" },
-      {
-        here: ours.type,
-        hereId: ours.id,
-        key: `union|${ours.id}|${type}`,
-        kind: "union",
-        theirs: type,
-      }
-    );
+    const side = this.settleAt({
+      here: ours.type,
+      hereId: ours.id,
+      key: `union|${ours.id}|${type}`,
+      kind: "union",
+      theirs: type,
+    });
     return side === "file";
   }
 
@@ -1340,9 +1338,11 @@ class Planner {
    * file's version is taken (D-115) or the user says so, else only what is
    * not known here.
    */
-  takeRelations(row: Row<typeof familyChildren>, link: FamilyChild): void {
-    const isReplaced =
-      this.rowVerdict(row.familyId, row.id, link.id) === "theirs";
+  takeRelations(
+    row: Row<typeof familyChildren>,
+    link: FamilyChild,
+    isReplaced: boolean
+  ): void {
     const relations = this.relationsHere(row, link);
     const patch: PatchValues<typeof familyChildren> =
       takenIn<Row<typeof familyChildren>>(link, row, []) ?? {};
@@ -1387,17 +1387,14 @@ class Planner {
         (row) => row.familyId === link.familyId && row.slot === slot
       );
     }
-    const side = this.settleAt(
-      { id: link.childId, kind: "person" },
-      {
-        here: ours,
-        hereId: link.childId,
-        key: ["relation", link.id, slot, theirs].join("|"),
-        kind: "relation",
-        parentId,
-        theirs,
-      }
-    );
+    const side = this.settleAt({
+      here: ours,
+      hereId: link.childId,
+      key: ["relation", link.id, slot, theirs].join("|"),
+      kind: "relation",
+      parentId,
+      theirs,
+    });
     return side === "file";
   }
 
@@ -1422,18 +1419,18 @@ class Planner {
       const childId = this.to(row.childId);
       const key = `${familyId}|${childId}`;
       const hereId = linked.get(key);
-      const isOurs = this.rowVerdict(row.familyId, row.id, hereId) === "ours";
+      const verdict = this.rowVerdict(row.familyId, row.id, hereId);
       if (hereId) {
         this.same.set(row.id, hereId);
         const link = linksHere.get(hereId);
-        if (isOurs) {
+        if (verdict === "ours") {
           this.quiet.add(row.id);
         } else if (link) {
-          this.takeRelations(row, link);
+          this.takeRelations(row, link, verdict === "theirs");
         }
         continue;
       }
-      if (isOurs) {
+      if (verdict === "ours") {
         // Taken out of the family here.
         this.dropped.add(row.id);
         continue;
@@ -1543,13 +1540,11 @@ class Planner {
     const added = (row.forms ?? []).filter(
       (form) => !known.has(JSON.stringify(form))
     );
-    const isShorter =
-      verdict === "theirs" && (row.forms ?? []).length < known.size;
-    if (added.length > 0 || isShorter) {
-      const forms: NameForm[] =
-        verdict === "theirs"
-          ? (row.forms ?? [])
-          : [...(ours.forms ?? []), ...added];
+    const forms: NameForm[] =
+      verdict === "theirs"
+        ? (row.forms ?? [])
+        : [...(ours.forms ?? []), ...added];
+    if (added.length > 0 || forms.length < known.size) {
       Object.assign(patch, { forms, ...phoneticColumns({ ...ours, forms }) });
     }
     const pending = this.addedNames.get(ours.id);
@@ -1612,8 +1607,11 @@ class Planner {
    * (D-115), also where that is less; any other takes in what it does not
    * say yet.
    */
-  takeDetails(row: Row<typeof events>, hereEvent: LifeEvent): void {
-    const isReplaced = this.eventVerdict(row, hereEvent.id) === "theirs";
+  takeDetails(
+    row: Row<typeof events>,
+    hereEvent: LifeEvent,
+    isReplaced: boolean
+  ): void {
     const placeId = this.to(row.placeId);
     const patch: PatchValues<typeof events> =
       takenIn<Row<typeof events>>(
@@ -1781,21 +1779,21 @@ class Planner {
       const hereEvent =
         alikeHere.get(row.id) ??
         this.eventHereFor(row, placeId, candidates ?? []);
-      const isOurs = this.eventVerdict(row, hereEvent?.id) === "ours";
+      const verdict = this.eventVerdict(row, hereEvent?.id);
       if (hereEvent) {
         this.same.set(row.id, hereEvent.id);
         this.matchedEvents.add(hereEvent.id);
         if (row.isPrimary) {
           this.firstHere.add(hereEvent.id);
         }
-        if (isOurs) {
+        if (verdict === "ours") {
           this.quiet.add(row.id);
         } else {
-          this.takeDetails(row, hereEvent);
+          this.takeDetails(row, hereEvent, verdict === "theirs");
         }
         continue;
       }
-      if (isOurs) {
+      if (verdict === "ours") {
         // Changed or deleted here, as before in the file.
         this.dropped.add(row.id);
         continue;

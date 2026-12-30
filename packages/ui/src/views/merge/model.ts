@@ -174,10 +174,6 @@ const differencesOf = (
   return differences;
 };
 
-/** What a conflict is about: a tie is of the child, as their sex is. */
-const subjectOf = ({ hereId, kind }: Conflict): string =>
-  `${kind === "relation" || kind === "sex" ? "person" : kind}|${hereId}`;
-
 const personsIn = (here: TreeSnapshot, conflict: Conflict): string[] => {
   if (conflict.kind === "relation") {
     return [conflict.hereId, conflict.parentId];
@@ -196,7 +192,7 @@ const differingOf = (
 ): DifferingRecord[] => {
   const records = new Map<string, DifferingRecord>();
   for (const conflict of conflicts) {
-    const key = subjectOf(conflict);
+    const key = conflict.hereId;
     const record = records.get(key) ?? { conflicts: [], key, personIds: [] };
     record.conflicts.push(conflict);
     record.personIds.push(...personsIn(here, conflict));

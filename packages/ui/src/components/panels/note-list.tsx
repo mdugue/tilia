@@ -60,7 +60,7 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
     }
   };
 
-  useHandOver(save);
+  const handOver = useHandOver(save);
 
   // The removed note stays in sight, struck through, until the page saves.
   const remove = async () => {
@@ -77,9 +77,7 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
         className="record-value"
         data-changed={dirty ? "" : undefined}
         data-look="prose"
-        onBlur={() => {
-          void save();
-        }}
+        onBlur={handOver}
         onValueChange={(next: string) => {
           type("body", () => next);
         }}
@@ -149,20 +147,18 @@ const AddNote = ({ target }: { target: Target }) => {
       }
     });
   };
-  useHandOver(submit);
+  const handOver = useHandOver(submit);
   return (
     <Textarea
       aria-label={t("panels.notes.new")}
       autoResize
       className="record-value"
       data-look="prose"
-      onBlur={() => {
-        void submit();
-      }}
+      onBlur={handOver}
       onKeyDown={(event) => {
         if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
           event.preventDefault();
-          void submit();
+          handOver();
         }
       }}
       onValueChange={(next: string) => {
@@ -183,9 +179,10 @@ interface NoteListProps {
 
 /**
  * Research notes on one record, edited in place while its page is edited.
- * A field hands its text to the page's draft when it is left, and Save and
- * Cancel leave it first (`settleFields`). A field never writes on its way
- * out: by then the draft is closed, and the text would be stored at once.
+ * A field hands its text to the page's draft when it is left, and the page
+ * asks it first before it saves or drops the draft (`useHandOver`). A field
+ * never writes on its way out: by then the draft is closed, and the text
+ * would be stored at once.
  */
 export const NoteList = ({ target, readOnly = false }: NoteListProps) => {
   const snapshot = useSnapshot();

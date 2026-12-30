@@ -12,7 +12,7 @@ export const norm = (value: string | null | undefined): string =>
 
 /** Every word of `said` stands in `text`; "Nr. 1" does not in "Nr. 12". */
 export const isSaidIn = (said: string, text: string): boolean =>
-  ` ${norm(text)} `.includes(` ${norm(said)} `);
+  said === text || ` ${norm(text)} `.includes(` ${norm(said)} `);
 
 const PARAGRAPH = "\n\n";
 

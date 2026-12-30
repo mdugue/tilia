@@ -10,7 +10,6 @@ import {
   DEMO_PROJECT_NAME,
   demoText,
   exportGedcom,
-  exportGedzip,
   exportUrahnArchive,
   importGedcom,
   setSurnamePrefixSplit,
@@ -40,6 +39,7 @@ import {
   exportStand,
   keepStand,
   storedBases,
+  packGedzip,
   uuidv7,
 } from "@urahn/core";
 import type {
@@ -48,6 +48,7 @@ import type {
   MergeBase,
   DraftAction,
   DraftDiff,
+  GedcomExport,
   GedcomImportReport,
   GedcomVersion,
   IncomingTree,
@@ -1601,6 +1602,8 @@ export const datedBackupName = (project: string, time: number): string =>
   exportFileName(`${project} ${localDay(time)}`, "urahn");
 
 export interface ExportOptions {
+  /** The family file, where it was written already (`fileWithoutLiving`). */
+  written?: GedcomExport;
   excludeLiving?: boolean;
   /**
    * A project file to pass on: without deleted records, the change
@@ -1611,9 +1614,10 @@ export interface ExportOptions {
   fileName?: string;
 }
 
-const GEDCOM_VERSION: Record<"gedcom-7.0" | "gedcom-5.5.1", GedcomVersion> = {
+const GEDCOM_VERSION: Record<Exclude<ExportKind, "urahn">, GedcomVersion> = {
   "gedcom-5.5.1": "5.5.1",
   "gedcom-7.0": "7.0",
+  gedzip: "7.0",
 };
 
 /**
@@ -1661,25 +1665,23 @@ const buildExport = async (
   }
   const stand = await standOfExport(options);
   const kept = stand ? { stand, snapshot } : undefined;
+  const written =
+    options.written ??
+    exportGedcom(snapshot, {
+      excludeLiving: options.excludeLiving,
+      stand,
+      version: GEDCOM_VERSION[kind],
+    });
   if (kind === "gedzip") {
     return {
-      bytes: await exportGedzip({
-        files: project.media,
-        options: { ...options, stand },
-        snapshot,
-      }),
+      bytes: await packGedzip(written, project.media),
       mimeType: "application/zip",
       name,
       stand: kept,
     };
   }
-  const { bytes } = exportGedcom(snapshot, {
-    ...options,
-    stand,
-    version: GEDCOM_VERSION[kind],
-  });
   return {
-    bytes,
+    bytes: written.bytes,
     mimeType: "text/vnd.familysearch.gedcom",
     name,
     stand: kept,
@@ -1687,15 +1689,19 @@ const buildExport = async (
 };
 
 /**
- * The titles of pictures and sources that name somebody living, though a
- * file without the living leaves the person out.
+ * The family file as it is without the living, to look at before it is
+ * saved: its `tellingTitles` still name somebody the file leaves out.
  */
-export const titlesNamingTheLiving = (): string[] => {
+export const fileWithoutLiving = (
+  kind: Exclude<ExportKind, "urahn">
+): GedcomExport | undefined => {
   const { snapshot } = useApp.getState();
   return snapshot
-    ? exportGedcom(snapshot, { excludeLiving: true, version: "7.0" })
-        .tellingTitles
-    : [];
+    ? exportGedcom(snapshot, {
+        excludeLiving: true,
+        version: GEDCOM_VERSION[kind],
+      })
+    : undefined;
 };
 
 /** The open project as one project file (`.urahn`): data, media, history. */

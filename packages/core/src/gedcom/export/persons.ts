@@ -30,6 +30,7 @@ import {
   LINEAGE_TYPE,
   nameTypeCode,
   PRIVATE_RESTRICTIONS,
+  restrictionsOf,
 } from "../shared/vocabulary.ts";
 import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
@@ -54,8 +55,6 @@ import {
 } from "./details.ts";
 import { eventNodes } from "./events.ts";
 import { stampNodes, uidNode } from "./stamps.ts";
-
-const RESTRICTION_SEPARATOR = ", ";
 
 /** TYPE: free text in 5.5.1, enumeration (+ PHRASE) in 7.0. */
 const nameTypeNode = (
@@ -156,9 +155,7 @@ const restrictionNode = (
   person: Person,
   preserved: readonly string[]
 ): GedcomNode | undefined => {
-  const flags = [
-    ...new Set(preserved.flatMap((text) => text.split(RESTRICTION_SEPARATOR))),
-  ];
+  const flags = [...new Set(preserved.flatMap(restrictionsOf))];
   const isMarkedPrivate = flags.some((flag) => PRIVATE_RESTRICTIONS.has(flag));
   let current = flags;
   if (person.isPrivate && !isMarkedPrivate) {
@@ -169,7 +166,7 @@ const restrictionNode = (
   if (current.length === 0) {
     return undefined;
   }
-  const value = current.join(RESTRICTION_SEPARATOR);
+  const value = current.join(", ");
   return node("RESN", isModern(ctx) ? value : value.toLowerCase());
 };
 

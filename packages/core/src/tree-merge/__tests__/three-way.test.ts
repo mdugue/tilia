@@ -3,8 +3,13 @@ import { describe, expect, test } from "bun:test";
 import { parseDate } from "../../dates";
 import { exportGedcom } from "../../gedcom";
 import { importGedcom } from "../../gedcom/import/index.ts";
-import { families, familyChildren, personNames } from "../../schema";
-import { displayName, eventsOfPerson, parentsOf } from "../../snapshot";
+import { families, familyChildren, personNames, persons } from "../../schema";
+import {
+  deathOf,
+  displayName,
+  eventsOfPerson,
+  parentsOf,
+} from "../../snapshot";
 import type { TreeSnapshot } from "../../snapshot";
 import {
   addChild,
@@ -249,6 +254,33 @@ describe("merging with a shared base (D-115)", () => {
     });
     const incoming = await readIncoming(null, bytes, { now: NOW });
     expect(fileStandOf(incoming.reading.header)).toBeNull();
+  });
+
+  test("a death taken out in the file leaves nobody dead without one", async () => {
+    const dies = async (store: TreeStore): Promise<void> => {
+      const snapshot = await store.snapshot();
+      const karl = idOf(snapshot, "Karl Meier");
+      await store.write((tx) => {
+        addEvent(tx, { principalId: karl, type: "death" });
+        tx.update(persons, karl, { isLiving: false });
+      });
+    };
+    const { copy, here } = await sharedStand(dies);
+    const theirs = await copy.snapshot();
+    const karl = idOf(theirs, "Karl Meier");
+    await copy.write((tx) => {
+      deleteEvent(tx, deathOf(theirs, karl)?.id ?? "");
+      tx.update(persons, karl, { isLiving: null });
+    });
+    const ours = await here.snapshot();
+    await here.write((tx) => {
+      updateEvent(tx, birthOf(ours, "Karl Meier"), { date: parseDate("1881") });
+    });
+    const { after } = await mergeBack(here, copy);
+    const merged = idOf(after, "Karl Meier");
+    expect(deathOf(after, merged)).toBeUndefined();
+    expect(after.persons.get(merged)?.isLiving).toBeNull();
+    expect(birthYears(after, "Karl Meier")).toEqual(["1881"]);
   });
 
   test("a change made only in the file is taken, the old value goes", async () => {

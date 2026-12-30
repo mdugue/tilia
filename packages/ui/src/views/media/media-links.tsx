@@ -6,6 +6,7 @@ import type { CropRect, MediaLink, TreeSnapshot, Tx } from "@urahn/core";
 import { PlusIcon, ScanIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { useHandOver } from "../../components/hand-over";
 import { namesFromText } from "../../components/person-picker/create";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
 import {
@@ -27,7 +28,7 @@ import {
   REGION_FIELDS,
   regionDraftOf,
 } from "./logic";
-import type { RegionDraft, RegionField } from "./logic";
+import type { RegionDraft } from "./logic";
 import { RegionCropper } from "./region-cropper";
 
 const sameDraft = (a: RegionDraft, b: RegionDraft): boolean =>
@@ -97,18 +98,20 @@ const RegionFields = ({ linkId, region }: RegionEditorProps) => {
     setSynced(stored);
     setText(followStored(text, synced, stored));
   }
-  const handOver = (field: RegionField) => {
-    const next = fitRegion(text, region);
-    if (sameDraft(regionDraftOf(next), stored)) {
-      // Nothing that could be taken: the field shows the region again, and
-      // the typing it undoes is no step of its own.
-      type(field, () => stored);
+  const handOver = useHandOver(async () => {
+    const typed = REGION_FIELDS.find((field) => text[field] !== stored[field]);
+    if (!typed) {
       return;
     }
     // The fields show at once what is taken, cut to fit where it had to be.
-    type(field, () => regionDraftOf(next));
-    void setRegion(linkId, next);
-  };
+    // Where nothing could be taken they show the region again, and the
+    // typing this undoes is no step of its own.
+    const next = fitRegion(text, region);
+    type(typed, () => regionDraftOf(next));
+    if (!sameDraft(regionDraftOf(next), stored)) {
+      await setRegion(linkId, next);
+    }
+  });
   return (
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-4 gap-2">
@@ -119,9 +122,7 @@ const RegionFields = ({ linkId, region }: RegionEditorProps) => {
               autoComplete="off"
               className="w-full tabular-nums"
               inputMode="decimal"
-              onBlur={() => {
-                handOver(field);
-              }}
+              onBlur={handOver}
               onValueChange={(value: string) => {
                 type(field, (current) => ({ ...current, [field]: value }));
               }}

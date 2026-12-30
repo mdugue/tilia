@@ -52,13 +52,11 @@ export const mergeFields = (
 });
 
 /**
- * Lets the fields that store when they are left (notes) hand over what is
- * still in them, before the page counts its changes or saves them.
+ * Lets the fields that keep their text until they are left hand over what
+ * is still in them (`useHandOver`), before the page counts its changes or
+ * saves them.
  */
 const settleFields = async (): Promise<void> => {
-  if (document.activeElement instanceof HTMLElement) {
-    document.activeElement.blur();
-  }
   await askForText();
   await delay(0);
 };

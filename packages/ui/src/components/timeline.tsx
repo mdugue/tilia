@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { formatYear } from "@urahn/core";
+import { eraOf } from "@urahn/core";
 import { Undo2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -88,14 +88,14 @@ interface TimelineMarkProps {
 
 /** "44" over "v. Chr.": the column is as wide as four digits. */
 const YearMark = ({ year }: { year: number }) => {
-  const [number, ...era] = formatYear(year, useLocale()).split(" ");
-  return era.length === 0 ? (
-    number
+  const era = eraOf(year, useLocale());
+  return era === "" ? (
+    year
   ) : (
     <span className="text-end text-xs leading-none whitespace-nowrap">
-      {number}
+      {Math.abs(year)}
       <br />
-      {era.join(" ")}
+      {era}
     </span>
   );
 };

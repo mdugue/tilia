@@ -1,5 +1,5 @@
 import type { TreeSnapshot } from "../snapshot/types";
-import { fingerprintsOf, recordKey, rowsAsInBase } from "./base";
+import { fingerprintsOf, recordsOf, rowsAsInBase } from "./base";
 import type { MergeBase } from "./base";
 
 /**
@@ -34,13 +34,7 @@ export const compareWithBase = (
 ): BaseComparison => {
   const ours = fingerprintsOf(here);
   const theirs = fingerprintsOf(incoming);
-  const idHere = new Map<string, string>();
-  for (const person of here.persons.values()) {
-    idHere.set(recordKey("person", person), person.id);
-  }
-  for (const family of here.families.values()) {
-    idHere.set(recordKey("family", family), family.id);
-  }
+  const idHere = new Map(recordsOf(here).map(({ id, key }) => [key, id]));
   const result = {
     both: new Set<string>(),
     deletedInFile: { families: [] as string[], persons: [] as string[] },

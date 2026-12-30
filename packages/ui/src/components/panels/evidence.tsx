@@ -53,6 +53,7 @@ import { change } from "../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { useSteppedChange } from "../../state/draft-steps";
 import { OptionSelect } from "../editors/form-parts";
+import { useHandOver } from "../hand-over";
 import { MorphLink } from "../morph";
 import {
   EDIT_END,
@@ -299,6 +300,13 @@ const PageField = ({
     setSynced(stored);
     setText(stored);
   }
+  const handOver = useHandOver(async () => {
+    if (text.trim() !== stored.trim()) {
+      await change((tx) => {
+        updateCitation(tx, citation.id, { page: text.trim() || null });
+      });
+    }
+  });
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
     // The search this citation came from hands focus back as it closes;
@@ -321,13 +329,7 @@ const PageField = ({
       ref={field}
       className="min-w-0 flex-1 basis-32"
       data-changed={text.trim() === stored.trim() ? undefined : ""}
-      onBlur={() => {
-        if (text.trim() !== stored.trim()) {
-          write((tx) => {
-            updateCitation(tx, citation.id, { page: text.trim() || null });
-          });
-        }
-      }}
+      onBlur={handOver}
       onValueChange={(next: string) => {
         type("page", () => next);
       }}

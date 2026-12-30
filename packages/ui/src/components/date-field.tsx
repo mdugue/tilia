@@ -10,6 +10,7 @@ import type { HistoricalDate, Locale } from "@urahn/core";
 import { useState } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
+import { formatDayOfYear } from "../lib/format-day";
 
 interface DateFieldProps {
   label?: string;
@@ -23,20 +24,10 @@ interface DateFieldProps {
   className?: string;
 }
 
-/** A leap year, so that 29 February can be named too. */
-const ANY_YEAR = 2000;
-
 /** "12. Mai" for the "12.5." somebody typed; `null` where it names no day. */
 const dayOf = (text: string, locale: Locale): string | null => {
   const found = dayWithoutYear(text, { locale });
-  return (
-    found &&
-    new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "long",
-      timeZone: "UTC",
-    }).format(Date.UTC(ANY_YEAR, found.month - 1, found.day))
-  );
+  return found && formatDayOfYear(found, locale, "long");
 };
 
 /**

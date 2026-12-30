@@ -166,7 +166,7 @@ export interface ComparedField {
 const chainLength = (parents: string): number => parents.split("\n").length;
 
 /** Every part of `part` stands in `whole`, in the same order. */
-export const isWithinChain = (
+const isWithinChain = (
   part: readonly string[],
   whole: readonly string[]
 ): boolean => {
@@ -178,6 +178,12 @@ export const isWithinChain = (
   }
   return found === part.length;
 };
+
+/** One says where it lies as the other does, or less of it. */
+export const areAroundAlike = (
+  a: readonly string[],
+  b: readonly string[]
+): boolean => isWithinChain(a, b) || isWithinChain(b, a);
 
 const addsToChain = (parents: string, chosen: string): boolean =>
   !isWithinChain(parents.split("\n"), chosen.split("\n"));

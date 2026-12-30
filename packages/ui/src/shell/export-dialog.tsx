@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
+import type { GedcomExport } from "@urahn/core";
 import { useId, useState } from "react";
 
 import { Option } from "../components/option";
@@ -18,8 +19,8 @@ import { run } from "../lib/run";
 import {
   exportFileName,
   exportProject,
+  fileWithoutLiving,
   projectName,
-  titlesNamingTheLiving,
   useApp,
 } from "../state/app";
 import type { ExportKind } from "../state/app";
@@ -135,7 +136,10 @@ const PurposeOption = ({
  * A project file made here is passed on: it leaves out what was deleted and
  * the change history, so it is no backup (the backup card saves those).
  */
-const saveExport = async (choices: Choices): Promise<boolean> => {
+const saveExport = async (
+  choices: Choices,
+  written?: GedcomExport
+): Promise<boolean> => {
   const kind = exportKindOf(choices);
   const saved = await run(
     async () =>
@@ -143,7 +147,7 @@ const saveExport = async (choices: Choices): Promise<boolean> => {
         kind,
         kind === "urahn"
           ? { forSharing: true }
-          : { excludeLiving: choices.excludeLiving }
+          : { excludeLiving: choices.excludeLiving, written }
       )
   );
   return saved === true;
@@ -164,14 +168,16 @@ export const ExportDialog = () => {
     setTelling([]);
   };
   const save = async () => {
-    if (choices.excludeLiving && !forUrahn && telling.length === 0) {
-      const titles = titlesNamingTheLiving();
-      if (titles.length > 0) {
-        setTelling(titles);
-        return;
-      }
+    const kind = exportKindOf(choices);
+    const written =
+      choices.excludeLiving && kind !== "urahn"
+        ? fileWithoutLiving(kind)
+        : undefined;
+    if (written && written.tellingTitles.length > 0 && telling.length === 0) {
+      setTelling(written.tellingTitles);
+      return;
     }
-    if (await saveExport(choices)) {
+    if (await saveExport(choices, written)) {
       setTelling([]);
       exportDialog.close();
     }

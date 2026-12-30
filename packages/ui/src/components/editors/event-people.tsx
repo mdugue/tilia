@@ -13,6 +13,7 @@ import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
 import { useSteppedChange } from "../../state/draft-steps";
 import { principalsOf } from "../../views/person/circle";
+import { useHandOver } from "../hand-over";
 import { PersonChip } from "../person-chip";
 import { namesFromText } from "../person-picker/create";
 import { PersonPickerDialog } from "../person-picker/dialog";
@@ -122,21 +123,22 @@ const RoleWords = ({
     setSynced(stored);
     setText(stored);
   }
+  const handOver = useHandOver(async () => {
+    if (text.trim() !== stored.trim()) {
+      await change((tx) => {
+        tx.update(eventParticipants, participant.id, {
+          roleDetail: text.trim() || null,
+        });
+      });
+    }
+  });
   return (
     <Input
       aria-label={label}
       autoComplete="off"
       className="min-w-0 flex-1"
       data-changed={text.trim() === stored.trim() ? undefined : ""}
-      onBlur={() => {
-        if (text.trim() !== stored.trim()) {
-          void change((tx) => {
-            tx.update(eventParticipants, participant.id, {
-              roleDetail: text.trim() || null,
-            });
-          });
-        }
-      }}
+      onBlur={handOver}
       onValueChange={(next: string) => {
         type("roleDetail", () => next);
       }}

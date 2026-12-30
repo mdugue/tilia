@@ -501,6 +501,45 @@ e2e("a citation with a new source is attached to a family", async (app) => {
   await expect(page.getByText("Traubuch Lindenthal 1785")).toBeVisible();
 });
 
+// Nobody is in the field by then, so nobody leaves it either.
+e2e("a page number done again in its field is saved", async (app) => {
+  const page = await openEdit(app);
+  const entry = "S. 12, Nr. 3";
+  await button(
+    familySources(page),
+    t("persons:evidence.addFor", { claim: CLAIM })
+  ).click();
+  await combobox(
+    familySources(page),
+    t("persons:evidence.searchFor", { claim: CLAIM })
+  ).fill("Traubuch Lindenthal 1785");
+  await byRole(
+    page,
+    "option",
+    t("persons:evidence.create", { title: "Traubuch Lindenthal 1785" })
+  ).click();
+  const field = textbox(
+    familySources(page),
+    t("persons:evidence.pageOf", { source: "Traubuch Lindenthal 1785" })
+  );
+  await expect(field).toBeFocused();
+  await field.fill(entry);
+  await field.press("Tab");
+  await expect(field).not.toBeFocused();
+
+  // The first step back takes the entry off the citation, the second one
+  // its words; done again, only the words are there.
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(field).toHaveValue("");
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(field).toHaveValue(entry);
+  await saveRecord(page, FAMILY);
+
+  await app.reopen();
+  await expect(familySources(page).getByText(entry)).toBeVisible();
+});
+
 e2e("a citation is detached from a family again", async (app) => {
   const page = await openEdit(app);
   await button(

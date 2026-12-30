@@ -165,7 +165,7 @@ export const formatBytes = (bytes: number, locale = "de"): string => {
 };
 
 export const REGION_FIELDS = ["x", "y", "width", "height"] as const;
-export type RegionField = (typeof REGION_FIELDS)[number];
+type RegionField = (typeof REGION_FIELDS)[number];
 export type RegionDraft = Record<RegionField, string>;
 
 const PERCENT = 100;

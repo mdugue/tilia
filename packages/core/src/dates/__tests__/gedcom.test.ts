@@ -105,6 +105,25 @@ describe("fromGedcom", () => {
 
   test("a month of the first years stays one", () => {
     expect(fromGedcom("MAY 5")).toEqual(fromCanonical("MAY 5"));
+    expect(fromGedcom("may 5")).toEqual(fromCanonical("MAY 5"));
+    expect(fromGedcom("INT MAY 5 (sic)")).toEqual(fromCanonical("MAY 5 (sic)"));
+  });
+
+  test("a month written as a number is read, not taken for a second year", () => {
+    expect(fromGedcom("12/1850")).toEqual(fromCanonical("DEC 1850"));
+    expect(fromGedcom("5/1900")).toEqual(fromCanonical("MAY 1900"));
+    expect(fromGedcom("BET 3/1850 AND 5/1850")).toEqual(
+      fromCanonical("BET MAR 1850 AND MAY 1850")
+    );
+    expect(fromGedcom("11 FEB 1731/32")).toEqual(
+      fromCanonical("11 FEB 1731/32")
+    );
+  });
+
+  test("what no calendar has stays as it was written", () => {
+    for (const text of ["35 MAY 1900", "0 MAY 1900", "18500"]) {
+      expect(fromGedcom(text)).toEqual({ kind: "text", text });
+    }
   });
 
   test("phrases", () => {

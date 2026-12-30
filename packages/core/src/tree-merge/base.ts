@@ -1,11 +1,10 @@
-import { DEATH_TYPES } from "../gedcom/shared/events.ts";
 import { partnerTags } from "../gedcom/shared/partners.ts";
 import { findChild, findChildren, node } from "../gedcom/syntax/index.ts";
 import type { GedcomNode } from "../gedcom/syntax/index.ts";
 import { identityOf, uuidv7 } from "../ids";
 import type { Identified } from "../ids";
 import type { GedcomExtensionNode, TargetKind } from "../schema";
-import { relationIn } from "../snapshot/selectors";
+import { deathOf, relationIn } from "../snapshot/selectors";
 import { targetKey } from "../snapshot/types";
 import type { TreeSnapshot } from "../snapshot/types";
 import { isNameWithheld } from "../snapshot/withheld";
@@ -186,22 +185,11 @@ class Reader {
     const portrait = person.primaryMediaId
       ? this.snapshot.media.get(person.primaryMediaId)
       : undefined;
-    const hasDied = (
-      this.snapshot.participationsByPerson.get(personId) ?? []
-    ).some(({ eventId, role }) => {
-      const event = this.snapshot.events.get(eventId);
-      return (
-        role === "principal" &&
-        event &&
-        !event.isNegated &&
-        DEATH_TYPES.has(event.type)
-      );
-    });
-    // A file says it only where a recorded death does not.
-    const saysLiving = person.isLiving === true || !hasDied;
+    // As an import has it: who has a recorded death is not living.
+    const hasDied = deathOf(this.snapshot, personId) !== undefined;
     return JSON.stringify([
       person.sex,
-      ...(saysLiving ? further(person, ["isLiving"]) : []),
+      person.isLiving ?? (hasDied ? false : null),
       person.isPrivate,
       norm(person.lineage),
       portrait ? identityOf(portrait) : "",
@@ -327,25 +315,34 @@ class Reader {
 export const recordKey = (kind: BaseRecordKind, row: Identified): string =>
   `${kind}:${identityOf(row)}`;
 
+/** Every person and family of a tree, with its key in a base. */
+export const recordsOf = (
+  snapshot: TreeSnapshot
+): { key: string; kind: BaseRecordKind; id: string }[] => {
+  const keyed =
+    (kind: BaseRecordKind) =>
+    (row: Identified): { key: string; kind: BaseRecordKind; id: string } => ({
+      id: row.id,
+      key: recordKey(kind, row),
+      kind,
+    });
+  return [
+    ...[...snapshot.persons.values()].map(keyed("person")),
+    ...[...snapshot.families.values()].map(keyed("family")),
+  ];
+};
+
 /** The fingerprint of every person and family of a tree, by `recordKey`. */
 export const fingerprintsOf = (
   snapshot: TreeSnapshot
 ): Record<string, string> => {
   const reader = new Reader(snapshot);
-  const records: Record<string, string> = {};
-  for (const person of snapshot.persons.values()) {
-    records[recordKey("person", person)] = reader.fingerprint(
-      "person",
-      person.id
-    );
-  }
-  for (const family of snapshot.families.values()) {
-    records[recordKey("family", family)] = reader.fingerprint(
-      "family",
-      family.id
-    );
-  }
-  return records;
+  return Object.fromEntries(
+    recordsOf(snapshot).map(({ id, key, kind }) => [
+      key,
+      reader.fingerprint(kind, id),
+    ])
+  );
 };
 
 /**
@@ -359,23 +356,15 @@ export const rowsAsInBase = (
 ): Set<string> => {
   const reader = new Reader(snapshot);
   const found = new Set<string>();
-  const look = (kind: BaseRecordKind, row: Identified): void => {
-    const key = recordKey(kind, row);
-    if (!keys.has(key)) {
-      return;
-    }
-    const before = new Set(base.records[key]?.split(" "));
-    for (const [id, words] of reader.rowsOf(kind, row.id)) {
-      if (before.has(rowHashOf(words))) {
-        found.add(id);
+  for (const { id: recordId, key, kind } of recordsOf(snapshot)) {
+    if (keys.has(key)) {
+      const before = new Set(base.records[key]?.split(" "));
+      for (const [id, words] of reader.rowsOf(kind, recordId)) {
+        if (before.has(rowHashOf(words))) {
+          found.add(id);
+        }
       }
     }
-  };
-  for (const person of snapshot.persons.values()) {
-    look("person", person);
-  }
-  for (const family of snapshot.families.values()) {
-    look("family", family);
   }
   return found;
 };

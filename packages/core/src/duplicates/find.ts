@@ -10,7 +10,7 @@ import type {
 import { identitiesOf } from "../store/merge";
 import { norm } from "../tree-merge/keys";
 import { keptApart, pairKey } from "./apart";
-import { isWithinChain, keepFirst, plainName, saysOf } from "./fields";
+import { areAroundAlike, keepFirst, plainName, saysOf } from "./fields";
 import type { MergeField, MergeKind } from "./fields";
 import {
   citationEntry,
@@ -307,10 +307,6 @@ const placeEntry = (snapshot: TreeSnapshot, place: Place): PlaceEntry => {
     place,
   };
 };
-
-/** One says where it lies as the other does, or less of it. */
-const areAroundAlike = (a: readonly string[], b: readonly string[]): boolean =>
-  isWithinChain(a, b) || isWithinChain(b, a);
 
 const placesOpposed = (a: PlaceEntry, b: PlaceEntry): boolean =>
   a.aroundIds.has(b.id) ||

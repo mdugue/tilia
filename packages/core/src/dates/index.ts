@@ -26,6 +26,7 @@ export type {
 } from "./types";
 export {
   centuryOf,
+  eraOf,
   formatYear,
   formatYearRange,
   formatYears,

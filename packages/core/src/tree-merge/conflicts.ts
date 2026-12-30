@@ -1,7 +1,7 @@
-import { kilometres } from "../distance";
-import { columnsOf, isWithinChain, saysOf } from "../duplicates/fields";
+import { areAroundAlike, columnsOf, saysOf } from "../duplicates/fields";
 import type { MergeField, MergeRows } from "../duplicates/fields";
-import type { FamilyType, ParentRelation, Sex } from "../schema";
+import { kilometresApart } from "../duplicates/likeness";
+import type { FamilyType, ParentRelation, Sex, TargetKind } from "../schema";
 import type { TreeSnapshot } from "../snapshot/types";
 import { isSaidIn, norm } from "./keys";
 
@@ -38,6 +38,16 @@ export type Conflict = Asked &
       }
   );
 
+/** What the note with the other value belongs to, by its `hereId`. */
+export const NOTED_AT = {
+  place: "place",
+  relation: "person",
+  repository: "repository",
+  sex: "person",
+  source: "source",
+  union: "family",
+} as const satisfies Record<Conflict["kind"], TargetKind>;
+
 export type ConflictSide = "here" | "file";
 
 /**
@@ -56,23 +66,15 @@ interface Told<K extends RecordKind> {
   tree: TreeSnapshot;
 }
 
+/** One field the two records state differently, as the file has it. */
+interface Differing {
+  field: RecordField;
+  says: string;
+  taken: Record<string, unknown>;
+}
+
 /** Places found on two maps are seldom at the same spot. */
 const SAME_SPOT_KM = 1;
-
-/** Two positions as `saysOf` has them: "48.50000 9.50000". */
-const areSameSpot = (one: string, other: string): boolean => {
-  const [a, b] = [one, other].map((says) => {
-    const [lat = 0, lng = 0] = says.split(" ").map(Number);
-    return { lat, lng };
-  });
-  return a !== undefined && b !== undefined && kilometres(a, b) <= SAME_SPOT_KM;
-};
-
-/** One of the two says where a place lies in fewer words. */
-const areSameChain = (one: string, other: string): boolean => {
-  const [a, b] = [one.split("\n"), other.split("\n")];
-  return isWithinChain(a, b) || isWithinChain(b, a);
-};
 
 const isFurtherName = (
   tree: TreeSnapshot,
@@ -83,13 +85,21 @@ const isFurtherName = (
     (further) => norm(further.name) === name
   );
 
-/** What a field of a record takes along when it is taken from there. */
-export const takenWith = <K extends RecordKind>(
+const POINTERS: ReadonlySet<string> = new Set(["parentId", "repositoryId"]);
+
+/** What a field of a record of the file writes here when it is taken. */
+const takenWith = <K extends RecordKind>(
   kind: K,
   field: RecordField,
-  row: MergeRows[K]
+  row: MergeRows[K],
+  to: (id: string) => string
 ): Record<string, unknown> => {
-  const valueOf = (column: string): unknown => Reflect.get(row, column) ?? null;
+  const valueOf = (column: string): unknown => {
+    const value: unknown = Reflect.get(row, column) ?? null;
+    return POINTERS.has(column) && typeof value === "string"
+      ? to(value)
+      : value;
+  };
   const values = Object.fromEntries(
     (field === "text" ? ["text"] : columnsOf(kind, field)).map((column) => [
       column,
@@ -107,15 +117,16 @@ export const takenWith = <K extends RecordKind>(
 };
 
 /**
- * What a record of the file says otherwise than the one here it is, with
- * the words of the file. `to` finds the record here one of the file is.
+ * What a record of the file says otherwise than the one here it is: the
+ * words of the file, and what is written here where they are chosen. `to`
+ * finds the record here one of the file is.
  */
 export const differingFields = <K extends RecordKind>(
   kind: K,
   ours: Told<K>,
   theirs: Told<K>,
   to: (id: string) => string
-): { field: RecordField; says: string }[] => {
+): Differing[] => {
   const here = saysOf(ours.tree, kind, ours.row);
   const file = saysOf(theirs.tree, kind, theirs.row);
   /** Both name the same place or archive, whatever it is called. */
@@ -131,7 +142,10 @@ export const differingFields = <K extends RecordKind>(
       return true;
     }
     if (field === "parent") {
-      return pointsAlike("parentId") || areSameChain(one, other);
+      return (
+        pointsAlike("parentId") ||
+        areAroundAlike(one.split("\n"), other.split("\n"))
+      );
     }
     if (field === "repository") {
       return pointsAlike("repositoryId");
@@ -141,7 +155,11 @@ export const differingFields = <K extends RecordKind>(
       return file.get("repository") !== "" && !pointsAlike("repositoryId");
     }
     if (field === "position") {
-      return areSameSpot(one, other);
+      return (
+        "lat" in ours.row &&
+        "lat" in theirs.row &&
+        kilometresApart(ours.row, theirs.row) <= SAME_SPOT_KM
+      );
     }
     return (
       kind === "place" &&
@@ -149,12 +167,15 @@ export const differingFields = <K extends RecordKind>(
       isFurtherName(ours.tree, ours.row.id, other)
     );
   };
-  const found: { field: RecordField; says: string }[] = [...file].flatMap(
-    ([field, other]) =>
-      isSame(field, here.get(field) ?? "", other)
-        ? []
-        : [{ field, says: other }]
-  );
+  const found: Differing[] = [];
+  const add = (field: RecordField, says: string): void => {
+    found.push({ field, says, taken: takenWith(kind, field, theirs.row, to) });
+  };
+  for (const [field, other] of file) {
+    if (!isSame(field, here.get(field) ?? "", other)) {
+      add(field, other);
+    }
+  }
   const [text, textThere] = [ours.row, theirs.row].map((row) =>
     "text" in row ? norm(row.text) : ""
   );
@@ -163,7 +184,7 @@ export const differingFields = <K extends RecordKind>(
     textThere &&
     !(isSaidIn(text, textThere) || isSaidIn(textThere, text))
   ) {
-    found.push({ field: "text", says: textThere });
+    add("text", textThere);
   }
   return found;
 };
