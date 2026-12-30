@@ -54,21 +54,19 @@ const isLater = (orbit: Orbit): boolean => orbit !== "family";
  */
 const OrbitLabels = ({ radii }: Pick<CircleLayout, "radii">) => {
   const { t } = useTranslation("graph");
-  return ORBITS.flatMap((orbit) => {
+  return ORBITS.map((orbit) => {
     const reach = radii[orbit];
-    return reach
-      ? [
-          <span
-            className="bg-background text-muted-foreground pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-2 text-xs font-medium whitespace-nowrap"
-            data-enter=""
-            data-later={isLater(orbit) ? "" : undefined}
-            key={orbit}
-            style={{ left: 0, top: reach.ry }}
-          >
-            {t(`circle.orbit.${orbit}`)}
-          </span>,
-        ]
-      : [];
+    return reach ? (
+      <span
+        className="bg-background text-muted-foreground pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-2 text-xs font-medium whitespace-nowrap"
+        data-enter=""
+        data-later={isLater(orbit) ? "" : undefined}
+        key={orbit}
+        style={{ left: 0, top: reach.ry }}
+      >
+        {t(`circle.orbit.${orbit}`)}
+      </span>
+    ) : null;
   });
 };
 
@@ -133,22 +131,22 @@ const Orbits = ({
       aria-hidden="true"
       className="urahn-lines pointer-events-none absolute top-0 left-0 size-px overflow-visible"
     >
-      {ORBITS.flatMap((orbit) => {
+      {ORBITS.map((orbit) => {
         const reach = radii[orbit];
-        return reach ? [{ orbit, ...reach }] : [];
-      }).map(({ orbit, rx, ry }) => (
-        <ellipse
-          className={ORBIT_LOOK[orbit].className}
-          data-enter=""
-          data-grow=""
-          data-later={isLater(orbit) ? "" : undefined}
-          key={orbit}
-          rx={rx}
-          ry={ry}
-          strokeDasharray={ORBIT_LOOK[orbit].dash}
-          strokeLinecap="round"
-        />
-      ))}
+        return reach ? (
+          <ellipse
+            className={ORBIT_LOOK[orbit].className}
+            data-enter=""
+            data-grow=""
+            data-later={isLater(orbit) ? "" : undefined}
+            key={orbit}
+            rx={reach.rx}
+            ry={reach.ry}
+            strokeDasharray={ORBIT_LOOK[orbit].dash}
+            strokeLinecap="round"
+          />
+        ) : null;
+      })}
       {emptyWords !== null && known ? (
         <EmptyWords rx={known.rx} ry={known.ry} words={emptyWords} />
       ) : null}
@@ -166,10 +164,7 @@ const useEmptyWords = (layout: CircleLayout, rootId: string): string | null => {
   const { t } = useTranslation("graph");
   const snapshot = useSnapshot();
   const mobile = useIsMobile();
-  const filled = layout.members.some(
-    (member) => member.orbit === "known" || member.orbit === "names"
-  );
-  if (filled) {
+  if (layout.members.some((member) => member.orbit !== "family")) {
     return null;
   }
   if (mobile) {

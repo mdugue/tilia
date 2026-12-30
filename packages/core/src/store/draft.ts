@@ -207,35 +207,31 @@ export const withoutAdded = (
 type RowKey = Exclude<keyof TreeRows, "meta">;
 
 /** Where the rows of each table sit in `TreeRows`. */
-const ROW_KEYS = new Map<string, RowKey>(
-  (
-    [
-      [persons, "persons"],
-      [personNames, "names"],
-      [families, "families"],
-      [familyPartners, "familyPartners"],
-      [familyChildren, "familyChildren"],
-      [events, "events"],
-      [eventParticipants, "eventParticipants"],
-      [personAssociations, "associations"],
-      [places, "places"],
-      [placeNames, "placeNames"],
-      [repositories, "repositories"],
-      [sources, "sources"],
-      [citations, "citations"],
-      [citationLinks, "citationLinks"],
-      [researchNotes, "notes"],
-      [mediaItems, "media"],
-      [mediaLinks, "mediaLinks"],
-    ] as const
-  ).map(([table, key]) => [getTableName(table), key])
-);
+const ROW_KEYS = new Map<DomainTable, RowKey>([
+  [persons, "persons"],
+  [personNames, "names"],
+  [families, "families"],
+  [familyPartners, "familyPartners"],
+  [familyChildren, "familyChildren"],
+  [events, "events"],
+  [eventParticipants, "eventParticipants"],
+  [personAssociations, "associations"],
+  [places, "places"],
+  [placeNames, "placeNames"],
+  [repositories, "repositories"],
+  [sources, "sources"],
+  [citations, "citations"],
+  [citationLinks, "citationLinks"],
+  [researchNotes, "notes"],
+  [mediaItems, "media"],
+  [mediaLinks, "mediaLinks"],
+]);
 
 type Row = Values & { id: string };
 type Tables = Record<RowKey, Row[]>;
 
 const rowKeyOf = (table: DomainTable): RowKey => {
-  const key = ROW_KEYS.get(getTableName(table));
+  const key = ROW_KEYS.get(table);
   if (!key) {
     throw new Error(`Not a domain table: ${getTableName(table)}`);
   }
@@ -404,7 +400,7 @@ export const applyActions = (
 /** A row a draft removed: what it was and which action took it away. */
 export interface RemovedRow {
   /** Where the row sat in `TreeRows`, e.g. `events`. */
-  rows: Exclude<keyof TreeRows, "meta">;
+  rows: RowKey;
   row: { id: string };
   /**
    * The action to take back so the row returns; see `DraftAction.id`.

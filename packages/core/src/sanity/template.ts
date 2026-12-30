@@ -12,8 +12,14 @@ export interface MessageArgs {
   names: string[];
   /** Numeric params; missing ones read as 0. */
   num: (key: string) => number;
-  /** Text params, such as a span of years ("1883/85"); missing ones read as "". */
-  text: (key: string) => string;
+  /** A param that is a year, as it is said: "1743", "44 v. Chr.". */
+  year: (key: string) => string;
+  /**
+   * The years between the params `<key>From` and `<key>To`, in signs every
+   * language reads: "1856", "1883/85", "≥ 1901" where one is missing, "" where
+   * both are.
+   */
+  years: (key: string) => string;
   /** Localised label of `params.eventType`. */
   event: string;
 }

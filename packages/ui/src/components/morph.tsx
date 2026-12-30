@@ -52,12 +52,7 @@ export interface MorphAt {
  * `near-title`: a name that is already set large where it stands small;
  * `same-title`: one that is set as a page's title there, too.
  */
-export type MorphPart =
-  | "surface"
-  | "figure"
-  | "title"
-  | "near-title"
-  | "same-title";
+type MorphPart = "surface" | "figure" | "title" | "near-title" | "same-title";
 
 /** Call when a record is opened from `slot`, before navigating. */
 export const markMorph = (

@@ -12,6 +12,7 @@ import type {
   PersonName,
 } from "../../snapshot/types";
 import { isNameWithheld } from "../../snapshot/withheld";
+import { DEATH_TYPES } from "../shared/events.ts";
 import {
   languageForTran,
   legacyCarrier,
@@ -28,13 +29,18 @@ import {
   encodePedigree,
   LINEAGE_TYPE,
   nameTypeCode,
+  PRIVATE_RESTRICTIONS,
+  restrictionsOf,
 } from "../shared/vocabulary.ts";
 import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
+  hasExtension,
   inSortOrder,
+  isHeldBack,
   isModern,
   markWritten,
+  piece,
   present,
   takeExtensions,
   withExtensions,
@@ -50,33 +56,26 @@ import {
 import { eventNodes } from "./events.ts";
 import { stampNodes, uidNode } from "./stamps.ts";
 
-const PRIVATE_RESTRICTIONS: ReadonlySet<string> = new Set([
-  "PRIVACY",
-  "CONFIDENTIAL",
-]);
-const RESTRICTION_SEPARATOR = ", ";
-
-const piece = (tag: string, value: string | null): GedcomNode | undefined =>
-  value ? node(tag, value) : undefined;
-
 /** TYPE: free text in 5.5.1, enumeration (+ PHRASE) in 7.0. */
 const nameTypeNode = (
   ctx: ExportContext,
   name: PersonName,
-  originalText: string | undefined
+  originalText: string | undefined,
+  hasFurther: boolean
 ): GedcomNode | undefined => {
   const isCurrent =
     originalText !== undefined &&
     (decodeNameType(originalText) ?? "other") === name.type;
   const text = isCurrent ? originalText : name.type;
-  if (text === "birth") {
+  // Said where a further TYPE follows, which would be read in its place.
+  if (text === "birth" && !hasFurther) {
     return undefined;
   }
   if (!isModern(ctx)) {
     return node("TYPE", text);
   }
   const { code, phrase } = nameTypeCode(text);
-  return node("TYPE", code, [phrase ? node("PHRASE", phrase) : undefined]);
+  return node("TYPE", code, [piece("PHRASE", phrase)]);
 };
 
 /** The value alone says it all: no pieces needed under the form. */
@@ -92,7 +91,7 @@ const valueSaysAll = (form: NameForm, value: string): boolean => {
 
 /** `NPFX` … `NSFX` of a name or of one of its forms. */
 const pieceNodes = (name: NameText): (GedcomNode | undefined)[] =>
-  NAME_PIECES.map(([tag, key]) => piece(tag, name[key] ?? null));
+  NAME_PIECES.map(([tag, key]) => piece(tag, name[key]));
 
 /**
  * 7.0: `TRAN` with its `LANG`. 5.5.1: `ROMN` or `FONE` with the method in
@@ -119,7 +118,7 @@ const formNode = (ctx: ExportContext, form: NameForm): GedcomNode => {
       : null;
   return node(carrier, value, [
     ...pieces,
-    method ? node("TYPE", method) : undefined,
+    piece("TYPE", method),
     piece("_LANG", exactLanguage),
   ]);
 };
@@ -127,13 +126,16 @@ const formNode = (ctx: ExportContext, form: NameForm): GedcomNode => {
 const nameNode = (ctx: ExportContext, name: PersonName): GedcomNode => {
   const { rest, taken } = takeExtensions(
     name.extensions,
+    (extension) => extension.tag === "TYPE" && Boolean(extension.read)
+  );
+  const hasFurtherType = rest.some(
     (extension) => extension.tag === "TYPE" && extension.value !== undefined
   );
   markWritten(ctx, name.id);
   const children = present([
     ...pieceNodes(name),
     piece("_RUFNAME", name.callName),
-    nameTypeNode(ctx, name, taken[0]?.value),
+    nameTypeNode(ctx, name, taken[0]?.value, hasFurtherType),
     dateNode(ctx, name.dateValue, "_DATE"),
     piece("_LANG", name.language),
     ...(name.forms ?? []).map((form) => formNode(ctx, form)),
@@ -151,9 +153,9 @@ const nameNode = (ctx: ExportContext, name: PersonName): GedcomNode => {
 const restrictionNode = (
   ctx: ExportContext,
   person: Person,
-  preserved: string | undefined
+  preserved: readonly string[]
 ): GedcomNode | undefined => {
-  const flags = (preserved ?? "").split(RESTRICTION_SEPARATOR).filter(Boolean);
+  const flags = [...new Set(preserved.flatMap(restrictionsOf))];
   const isMarkedPrivate = flags.some((flag) => PRIVATE_RESTRICTIONS.has(flag));
   let current = flags;
   if (person.isPrivate && !isMarkedPrivate) {
@@ -164,26 +166,29 @@ const restrictionNode = (
   if (current.length === 0) {
     return undefined;
   }
-  const value = current.join(RESTRICTION_SEPARATOR);
+  const value = current.join(", ");
   return node("RESN", isModern(ctx) ? value : value.toLowerCase());
 };
 
-/** 5.5.1 has no X: written as U plus `_SEX X`. */
-const sexNodes = (ctx: ExportContext, person: Person): GedcomNode[] => {
+/**
+ * 5.5.1 has no X: written as U plus `_SEX X`. A value of the file that names
+ * no known sex goes back as it was while the sex is unknown.
+ */
+const sexNodes = (
+  ctx: ExportContext,
+  person: Person,
+  preserved: string | undefined
+): GedcomNode[] => {
   if (person.sex === "U") {
-    return [];
+    // Unsaid, unless something is kept with it.
+    const isSaid = hasExtension(person.extensions, "SEX");
+    return isSaid ? [node("SEX", preserved ?? "U")] : [];
   }
   if (person.sex === "X" && !isModern(ctx)) {
     return [node("SEX", "U"), node("_SEX", "X")];
   }
   return [node("SEX", person.sex)];
 };
-
-const DEATH_TYPES: ReadonlySet<string> = new Set([
-  "death",
-  "burial",
-  "cremation",
-]);
 
 interface PersonEvent {
   event: LifeEvent;
@@ -209,6 +214,7 @@ const eventsOf = (ctx: ExportContext, personId: string): PersonEvent[] => {
     const isOwn =
       event &&
       event.familyId === null &&
+      !isHeldBack(ctx.options, event) &&
       firstPrincipal(ctx, event)?.id === principal.id;
     if (isOwn) {
       found.push({ event, principal });
@@ -220,15 +226,6 @@ const eventsOf = (ctx: ExportContext, personId: string): PersonEvent[] => {
       left.event.id.localeCompare(right.event.id)
   );
 };
-
-/**
- * Citations of a parentage. GEDCOM has no SOUR under FAMC, so Urahn writes
- * the same structure as `_SOUR`.
- */
-const parentageCitationNodes = (
-  ctx: ExportContext,
-  link: FamilyChild
-): GedcomNode[] => citationNodes(ctx, "family_child", link.id, "_SOUR");
 
 /** `FAMC` with PEDI when both parents share a relation GEDCOM can name. */
 const childFamilyNode = (
@@ -256,7 +253,7 @@ const childFamilyNode = (
     xref,
     withExtensions(
       ctx,
-      [...present([pedi]), ...parentageCitationNodes(ctx, link)],
+      present([pedi, ...citationNodes(ctx, "family_child", link.id, "_SOUR")]),
       shellChildren
     )
   );
@@ -303,9 +300,7 @@ const tieNodes = (ctx: ExportContext, personId: string): GedcomNode[] =>
       }
       const code = encodeRoleCode(tie);
       const role = isModern(ctx)
-        ? node("ROLE", code.code, [
-            code.phrase ? node("PHRASE", code.phrase) : undefined,
-          ])
+        ? node("ROLE", code.code, [piece("PHRASE", code.phrase)])
         : node("RELA", encodeRoleText(tie) ?? "Other");
       return [
         pointerNode("ASSO", xref, withExtensions(ctx, [role], tie.extensions)),
@@ -340,6 +335,9 @@ const lineageNode = (person: Person): GedcomNode | undefined =>
     ? node("FACT", person.lineage, [node("TYPE", LINEAGE_TYPE)])
     : undefined;
 
+/** Read into a field that may have changed, and kept as the file says it. */
+const FIELD_TAGS: ReadonlySet<string> = new Set(["RESN", "SEX"]);
+
 export const personRecord = (
   ctx: ExportContext,
   person: Person
@@ -347,11 +345,19 @@ export const personRecord = (
   const { id } = person;
   const { rest, taken } = takeExtensions(
     person.extensions,
-    (extension) => extension.tag === "RESN" && extension.value !== undefined
+    (extension) => FIELD_TAGS.has(extension.tag) && Boolean(extension.read)
   );
+  const preserved = (tag: string): string[] =>
+    taken.flatMap(({ tag: own, value }) =>
+      own === tag && value !== undefined ? [value] : []
+    );
   const events = eventsOf(ctx, id);
   const names = (ctx.snapshot.namesByPerson.get(id) ?? []).filter(
-    (name) => !isNameWithheld(ctx.snapshot, name, ctx.todayJdn)
+    (name) =>
+      !(
+        isNameWithheld(ctx.snapshot, name, ctx.todayJdn) ||
+        isHeldBack(ctx.options, name)
+      )
   );
   const partnerFamilies = (ctx.snapshot.familiesByPartner.get(id) ?? [])
     .toSorted((left, right) => left.localeCompare(right))
@@ -361,8 +367,8 @@ export const personRecord = (
   );
   const children = present([
     ...names.map((name) => nameNode(ctx, name)),
-    ...sexNodes(ctx, person),
-    restrictionNode(ctx, person, taken[0]?.value),
+    ...sexNodes(ctx, person, preserved("SEX")[0]),
+    restrictionNode(ctx, person, preserved("RESN")),
     uidNode(person),
     livingNode(person, events),
     lineageNode(person),

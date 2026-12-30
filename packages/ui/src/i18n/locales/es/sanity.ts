@@ -56,7 +56,7 @@ export default {
     doneWith_other: "Unidos en: {{name}} y {{count}} personas más",
     noTwin: "No aparece",
     parentAndChild:
-      "Los dos están vinculados como padre o madre e hijo, así que no se pueden unir.",
+      "Los dos están vinculados como antepasado y descendiente, así que no se pueden unir.",
     portraitOf: "Retrato del registro {{number}}: {{name}}",
     rows: {
       child: "Hijos",

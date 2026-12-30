@@ -96,12 +96,19 @@ const OpenPairs = ({ pairs }: { pairs: readonly OpenPair[] }) => {
   );
 };
 
-const Persons = ({ ids, title }: { ids: readonly string[]; title: string }) =>
-  ids.length > 0 ? (
+const Persons = ({ ids, title }: { ids: readonly string[]; title: string }) => {
+  const { person } = useMergeWords();
+  const snapshot = useStoredSnapshot();
+  const findText = useCallback(
+    (id: string) => person(snapshot, id),
+    [person, snapshot]
+  );
+  return ids.length > 0 ? (
     <Section title={title}>
       {ids.length > LONG_LIST ? (
         <div className="h-96">
           <VirtualList
+            findText={findText}
             itemHeight={ROW_HEIGHT}
             itemKey={(id: string) => id}
             items={ids}
@@ -120,6 +127,7 @@ const Persons = ({ ids, title }: { ids: readonly string[]; title: string }) =>
       )}
     </Section>
   ) : null;
+};
 
 /** So many are shown here; the rest is in the list of all duplicates. */
 const KNOWN_SHOWN = 20;
@@ -162,7 +170,7 @@ export const DonePage = ({ imported }: { imported: Imported }) => {
   const { t } = useTranslation("transfer");
   const snapshot = useStoredSnapshot();
   const { persons } = snapshot;
-  const { changedIds, fileName, newIds, removed } = imported;
+  const { changedIds, fileName, newIds, recordsChanged, removed } = imported;
   const [query, setQuery] = useState("");
   const found = useRegisterSearch(snapshot, query, buildNameIndex);
   const foundIn = (ids: readonly string[]) =>
@@ -172,6 +180,9 @@ export const DonePage = ({ imported }: { imported: Imported }) => {
     newIds.length > 0 ? t("merge.done.new", { count: newIds.length }) : "",
     changedIds.length > 0
       ? t("merge.done.changed", { count: changedIds.length })
+      : "",
+    recordsChanged > 0
+      ? t("merge.done.records", { count: recordsChanged })
       : "",
     removed > 0 ? t("merge.done.removed", { count: removed }) : "",
   ].filter(Boolean);

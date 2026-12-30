@@ -16,12 +16,14 @@ import {
 import {
   ADULT_YEARS,
   ageAtUnion,
-  raisedIn,
   raisedLink,
+  raisedTieOf,
   siblingGroupsOf,
   stepParentsOf,
   stepSiblingsOf,
   stepChildrenOf,
+  stepTiesOf,
+  unionChildrenOf,
   unionsOf,
 } from "../relatives";
 
@@ -59,6 +61,20 @@ describe("step relatives", () => {
     const snapshot = await store.snapshot();
     // Maria died in 1740, Fritz was born in 1743.
     expect(stepParentsOf(snapshot, ids.half)).toEqual([]);
+  });
+
+  test("a partner who died some time after a year may have lived at the birth", async () => {
+    const { store, ids } = await seededStore();
+    const late = await store.write((tx) => {
+      fact(tx, ids.secondWife, "death", "nach 1750");
+      const child = addPerson(tx, { name: { given: "Paul" } });
+      fact(tx, child, "birth", "1790");
+      addChild(tx, ids.family, child);
+      return child;
+    });
+    expect(
+      stepParentsOf(await store.snapshot(), late).map((tie) => tie.personId)
+    ).toEqual([ids.secondWife]);
   });
 
   test("a union that ended before the birth makes none", async () => {
@@ -129,9 +145,31 @@ describe("step relatives", () => {
     const withFather = unionsOf(snapshot, ids.secondWife).find(
       (union) => union.partnerId === ids.father
     );
-    expect(withFather && raisedIn(withFather).map((c) => c.childId)).toEqual([
-      ids.anna,
+    const shown =
+      withFather && unionChildrenOf(snapshot, ids.secondWife, withFather);
+    // Anna, who grew up here, and Karl, by marriage alone, in one order.
+    expect(
+      shown?.steps.map(({ childId, tie }) => [childId, tie.link !== null])
+    ).toEqual([
+      [ids.anna, true],
+      [ids.karl, false],
     ]);
+    expect(shown?.raised).toEqual([]);
+    expect(shown?.kids.map(({ child }) => child.childId)).toEqual([ids.half]);
+    // With her father she stands among the children of his first marriage.
+    const [first, second] = unionsOf(snapshot, ids.father).map((union) =>
+      unionChildrenOf(snapshot, ids.father, union)
+    );
+    expect(
+      first?.kids.map(({ child, elsewhere }) => [
+        child.childId,
+        elsewhere.map((tie) => tie.link !== null),
+      ])
+    ).toEqual([
+      [ids.anna, [true]],
+      [ids.karl, [false]],
+    ]);
+    expect(second?.kids.map(({ child }) => child.childId)).toEqual([ids.half]);
     expect(
       withFather && stepChildrenOf(snapshot, ids.secondWife, withFather)
     ).toEqual([ids.karl]);
@@ -151,6 +189,107 @@ describe("step relatives", () => {
         siblings
       )
     ).toEqual([lena]);
+  });
+
+  test("a step-parent keeps one place, grown up with or not", async () => {
+    const { store, ids } = await withLena();
+    const before = await store.snapshot();
+    const [open] = stepTiesOf(before, ids.anna);
+    expect(open).toMatchObject({ link: null, personId: ids.secondWife });
+    await store.write((tx) => {
+      addChild(
+        tx,
+        ids.secondFamily,
+        ids.anna,
+        raisedLink(before, ids.secondFamily, ids.anna, ids.secondWife)
+      );
+    });
+    const ties = stepTiesOf(await store.snapshot(), ids.anna);
+    expect(ties).toHaveLength(1);
+    expect(ties[0]).toMatchObject({
+      familyId: ids.secondFamily,
+      personId: ids.secondWife,
+      viaParentIds: [ids.father],
+    });
+    expect(ties[0]?.link?.childId).toBe(ids.anna);
+  });
+
+  test("the only link to a parent is no place to grow up beside", async () => {
+    const { store, ids } = await seededStore();
+    const child = await store.write((tx) => {
+      const paul = addPerson(tx, { name: { given: "Paul" } });
+      addChild(tx, ids.secondFamily, paul, {
+        relationToPartner1: "biological",
+        relationToPartner2: "step",
+      });
+      return paul;
+    });
+    const snapshot = await store.snapshot();
+    const [link] = snapshot.familiesByChild.get(child) ?? [];
+    expect(link && raisedTieOf(snapshot, link)).toBeNull();
+  });
+
+  test("a second step-parent is a tie beside a family with the first", async () => {
+    const { store, ids } = await seededStore();
+    const { child, third } = await store.write((tx) => {
+      const paul = addPerson(tx, { name: { given: "Paul" } });
+      addChild(tx, ids.secondFamily, paul, {
+        relationToPartner1: "biological",
+        relationToPartner2: "step",
+      });
+      const wife = addPerson(tx, { name: { given: "Ida" } });
+      return {
+        child: paul,
+        third: addFamily(tx, { partner1Id: ids.father, partner2Id: wife }),
+      };
+    });
+    const before = await store.snapshot();
+    // The father's first wife is offered too; she stays as she is.
+    const open = stepTiesOf(before, child).find(
+      (tie) => tie.familyId === third
+    );
+    expect(open?.link).toBeNull();
+    await store.write((tx) => {
+      addChild(
+        tx,
+        third,
+        child,
+        raisedLink(before, third, child, open?.personId ?? "")
+      );
+    });
+    const snapshot = await store.snapshot();
+    const recorded = stepTiesOf(snapshot, child).filter((tie) => tie.link);
+    expect(recorded.map((tie) => tie.familyId)).toEqual([third]);
+    // The first family stays the one that makes him his father's child.
+    const shown = unionsOf(snapshot, ids.father).flatMap((union) =>
+      unionChildrenOf(snapshot, ids.father, union).kids.filter(
+        (kid) => kid.child.childId === child
+      )
+    );
+    expect(shown).toHaveLength(1);
+    expect(shown[0]?.child.familyId).toBe(ids.secondFamily);
+  });
+
+  test("a couple before their wedding were a step-family already", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      // Anna, born in 1726, died before the wedding, not before the start.
+      fact(tx, ids.anna, "death", "1745");
+      addEvent(tx, {
+        date: date("1748"),
+        familyId: ids.secondFamily,
+        type: "marriage",
+      });
+    });
+    expect(stepTiesOf(await store.snapshot(), ids.anna)).toEqual([]);
+    await store.write((tx) => {
+      addEvent(tx, {
+        date: date("1741"),
+        familyId: ids.secondFamily,
+        type: "partnership",
+      });
+    });
+    expect(stepTiesOf(await store.snapshot(), ids.anna)).toHaveLength(1);
   });
 
   test("the age at a wedding tells a grown-up step-child", async () => {

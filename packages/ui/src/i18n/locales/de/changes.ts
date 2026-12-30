@@ -3,7 +3,6 @@ export default {
     redoTo: "Bis hierhin wiederherstellen",
     undoTo: "Bis hierhin zurücknehmen",
   },
-  count: "{{count}} Einträge",
   empty: "Noch keine Änderungen in diesem Projekt.",
   kind: {
     citation_links: "Verknüpfung einer Fundstelle",

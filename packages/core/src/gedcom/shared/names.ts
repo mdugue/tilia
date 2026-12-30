@@ -112,22 +112,29 @@ export const joinMarkedSurname = <
   };
 };
 
+/** A slash in a part ("Anna/Anne") would end the surname: pieces keep it. */
+const withoutSlashes = (text: string | null | undefined): string | undefined =>
+  text?.replaceAll("/", " ");
+
 /** Builds the `NAME` payload; the inverse of `parseNameValue` plus pieces. */
-export const formatNameValue = (name: NameParts): string => {
-  const surname = [name.surnamePrefix, name.surname].filter(Boolean).join(" ");
-  if (name.surnameFirst && surname !== "") {
+export const formatNameValue = (parts: NameParts): string => {
+  const name = {
+    given: withoutSlashes(parts.given),
+    prefix: withoutSlashes(parts.prefix),
+    suffix: withoutSlashes(parts.suffix),
+    surnameFirst: parts.surnameFirst,
+  };
+  const surname = withoutSlashes(
+    [parts.surnamePrefix, parts.surname].filter(Boolean).join(" ")
+  );
+  if (name.surnameFirst && surname) {
     // "/孔/德庸", "/Nagy/ Imre": the slashes keep the parts apart.
     const between =
       name.given && !isWrittenTogether(surname, name.given) ? " " : "";
     const written = `/${surname}/${between}${name.given ?? ""}`;
     return [name.prefix, written, name.suffix].filter(Boolean).join(" ");
   }
-  return [
-    name.prefix,
-    name.given,
-    surname === "" ? "" : `/${surname}/`,
-    name.suffix,
-  ]
+  return [name.prefix, name.given, surname ? `/${surname}/` : "", name.suffix]
     .filter(Boolean)
     .join(" ");
 };

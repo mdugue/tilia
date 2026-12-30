@@ -1,4 +1,5 @@
 import { createLocalStorage } from "@ui-sdk/core";
+import type { NameStyle } from "@urahn/core";
 
 import { storedRecord } from "../../lib/stored";
 import { useRoute } from "../../state/router";
@@ -322,6 +323,10 @@ export const usePosterLook = (
   };
   return [look, change];
 };
+
+/** How names are written on a poster. */
+export const nameStyleOf = ({ shortNames }: PosterLook): NameStyle =>
+  shortNames ? "short" : "full";
 
 /** Which of the two choices of what the colours stand for a kind keeps. */
 export const colouringKeyOf = (

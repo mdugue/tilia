@@ -17,6 +17,7 @@ import {
   projectName,
   useApp,
 } from "./app";
+import type { AppState } from "./app";
 import { noteBackup } from "./backup";
 import { storageKindOf } from "./storage";
 import { projectKey } from "./storage-keys";
@@ -72,12 +73,12 @@ const adapter = (): LinkedFileAdapter | null =>
  * Whether projects can be kept in a file on the computer here: where the
  * platform offers it and the browser keeps what the file is renewed from.
  */
-export const useCanLinkFiles = (): boolean =>
-  useApp(
-    (state) =>
-      state.platform?.linkedFiles !== undefined &&
-      storageKindOf(state.platform) === "browser"
-  );
+export const canLinkFiles = ({
+  platform,
+}: Pick<AppState, "platform">): boolean =>
+  platform?.linkedFiles !== undefined && storageKindOf(platform) === "browser";
+
+export const useCanLinkFiles = (): boolean => useApp(canLinkFiles);
 
 const openProjectId = (): string | null =>
   useApp.getState().project?.ref.id ?? null;
@@ -133,8 +134,16 @@ const writeNow = async (): Promise<void> => {
   const startedAt = Date.now();
   const mark = behindMark(projectId).get() ?? markBehind(projectId);
   let outcome: LinkedFileWrite = "failed";
+  const bytes = async (): Promise<Uint8Array> => {
+    // The file is opened first, and another project may be open by then:
+    // its tree must not go into this one's file.
+    if (openProjectId() !== projectId) {
+      throw new Error("The project of the file is not open any more");
+    }
+    return await projectFileBytes();
+  };
   try {
-    outcome = await files.write(projectId, projectFileBytes, { force });
+    outcome = await files.write(projectId, bytes, { force });
   } catch {
     // Shown like a file that could not be written: the next stored change
     // tries again. A project closed meanwhile failed for that reason alone.
@@ -255,8 +264,12 @@ export const watchLinkedFile = (): (() => void) => {
       void load(projectId);
       return;
     }
-    // Stored rows change with a stored write only, never with a draft.
-    if (projectId && state.rows !== previous.rows) {
+    // Stored rows and kept designs change with a stored write only, never
+    // with a draft.
+    if (
+      projectId &&
+      (state.rows !== previous.rows || state.designs !== previous.designs)
+    ) {
       schedule();
     }
   });
@@ -312,15 +325,23 @@ export const chooseNewProjectFile = async (
   return chosen?.place ?? null;
 };
 
-/** Ties a chosen file to the open project and writes it. */
-export const linkFile = async (choice: LinkedFileChoice): Promise<void> => {
-  const projectId = openProjectId();
+/**
+ * Ties a chosen file to a project and writes it: at once where the project
+ * is open, else when it is opened next.
+ */
+export const linkFile = async (
+  choice: LinkedFileChoice,
+  projectId = openProjectId()
+): Promise<void> => {
   if (!projectId) {
     return;
   }
   const file = await choice.linkTo(projectId);
-  keepProject();
   markBehind(projectId);
+  if (openProjectId() !== projectId) {
+    return;
+  }
+  keepProject();
   moveTo(file);
   await write();
 };
@@ -381,7 +402,8 @@ export const linkProjectFile = async (): Promise<{
     file !== null &&
     problem !== "missing" &&
     !chosen.owners.includes(projectId);
-  await linkFile(chosen.place);
+  // Another project may have been opened while the dialog was.
+  await linkFile(chosen.place, projectId);
   return { leftBehind: stays ? file.name : null };
 };
 

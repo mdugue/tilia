@@ -399,7 +399,7 @@ const marksIn = (mark: Mark): Mark[] => [
 
 const ART_WORDS: ArtWords = {
   era: (id) => id,
-  role: () => "",
+  locale: "de",
   undated: "",
 };
 
@@ -412,7 +412,8 @@ const drawnLinks = (tree: TreeSnapshot) => {
   }
   const art = TimelineArt({
     colours: { ...POSTER_THEMES.night, hues: ["#336699"] },
-    eras: artWordsData(ART_WORDS, layout).eras,
+    eras: artWordsData(ART_WORDS).eras,
+    locale: "de",
     measure: WORDS.width,
     timeline,
   });
@@ -574,20 +575,41 @@ test("stems and timeline within a reach show no distant relatives", () => {
 });
 
 test("a fan can carry the circle of its person on a ring", () => {
-  const plain = layoutPoster(snapshot, {
-    ...reachOptions(null),
-    kind: "fan",
-  });
-  const ringed = layoutPoster(snapshot, {
-    ...reachOptions(null),
-    kind: "fan",
-    umfeld: true,
-  });
+  // Somebody with ties to persons outside the family.
+  const [rootId = ""] = snapshot.associationsByPerson.keys();
+  const plain = posterOf(snapshot, "fan", "ancestors", rootId);
+  const ringed = (gone: readonly string[]) =>
+    posterOf(snapshot, "fan", "ancestors", rootId, 4, {
+      gone: new Set(gone),
+      umfeld: true,
+    });
   expect(plain.umfeld).toBeUndefined();
-  if (ringed.umfeld) {
-    expect(ringed.width).toBeGreaterThan(plain.width);
-    expect(ringed.umfeld.radius).toBeGreaterThan(ringed.umfeld.from);
-  }
+  const { umfeld, width } = ringed([]);
+  const around = umfeld?.entries.flatMap(({ personId }) => personId ?? []);
+  expect(width).toBeGreaterThan(plain.width);
+  expect(umfeld?.radius).toBeGreaterThan(umfeld?.from ?? 0);
+
+  // Whoever is left out by hand is not on the ring either.
+  const [first = "", ...others] = around ?? [];
+  expect(
+    ringed([first]).umfeld?.entries.flatMap(({ personId }) => personId ?? []) ??
+      []
+  ).toEqual(others);
+});
+
+test("the middle of a fan of descendants names every partner", async () => {
+  const family = await treeOf([
+    [["Adam", "Berta"], ["Dora"]],
+    [["Adam", "Carla"], ["Emil"]],
+  ]);
+  const [adam = ""] = family.persons.keys();
+  const centreOf = (part: PosterPart) =>
+    posterOf(family, "fan", part, adam).fan?.centre;
+  expect(centreOf("descendants")?.partners.map(({ text }) => text)).toEqual([
+    "∞1 Berta",
+    "∞2 Carla",
+  ]);
+  expect(centreOf("ancestors")?.partners).toEqual([]);
 });
 
 const fanOf = (fanForm: FanForm, generations = 8) =>
@@ -922,4 +944,186 @@ test("a tree on a card keeps its generations close", () => {
   const onCard = poster("tree", "ancestors", home, 4, { card: true });
   expect(onCard.width).toBe(onSheet.width);
   expect(onCard.height).toBeLessThan(onSheet.height);
+});
+
+/** What a person of `treeOf` is called. */
+const givenOf = (of: TreeSnapshot, id: string): string =>
+  of.namesByPerson.get(id)?.[0]?.given ?? "";
+
+/** Who is called `name` in a tree of `treeOf`. */
+const called = (of: TreeSnapshot, name: string): string =>
+  [...of.persons.keys()].find((id) => givenOf(of, id) === name) ?? "";
+
+test("on arcs no box lies over another, brothers and sisters among them", () => {
+  const ids = [...snapshot.persons.keys()];
+  const over: string[] = [];
+  for (let at = 0; at < ids.length; at += Math.ceil(ids.length / 60)) {
+    const { boxes } = layoutPoster(snapshot, {
+      ...reachOptions(null),
+      generations: 5,
+      rootId: ids[at] ?? "",
+      siblings: "all",
+      treeForm: "arc",
+    });
+    over.push(...overlapping(boxes).map((box) => box.key));
+  }
+  expect(over).toEqual([]);
+});
+
+const COUSINS: TestFamily[] = [
+  [
+    ["Ahn", "Ahnin"],
+    ["Karl", "Lena"],
+  ],
+  [["Karl"], ["Vetter"]],
+  [["Lena"], ["Base"]],
+  [["Vetter", "Base"], ["Gemeinsam"]],
+  [["Zweiter", "Base"], ["Halb"]],
+];
+
+test("who married a cousin keeps the children they have with someone else", async () => {
+  const family = await treeOf(COUSINS);
+  const root = called(family, "Ahn");
+  const tree = posterOf(family, "tree", "descendants", root);
+  expect(tree.shown).toBe(family.persons.size);
+  const names = tree.boxes.map((box) => givenOf(family, box.personId));
+  expect(names.filter((name) => name === "Halb")).toHaveLength(1);
+  expect(names.filter((name) => name === "Gemeinsam")).toHaveLength(1);
+  const { fan } = posterOf(family, "fan", "descendants", root);
+  const fields = fan?.segments.map((each) => givenOf(family, each.personId));
+  expect(fields?.filter((name) => name === "Halb")).toHaveLength(1);
+  expect(fields?.filter((name) => name === "Gemeinsam")).toHaveLength(1);
+});
+
+test("cousins who married and have no other children are drawn once", async () => {
+  const family = await treeOf(COUSINS.slice(0, 4));
+  const root = called(family, "Ahn");
+  const { boxes } = posterOf(family, "tree", "descendants", root);
+  const drawn = boxes.flatMap((box) => [box.personId, ...box.partners]);
+  expect(drawn).toHaveLength(new Set(drawn).size);
+});
+
+test("an ancestor met twice stands where they are nearest, with their parents above", async () => {
+  // The father's mother and the mother are sisters.
+  const family = await treeOf([
+    [["Vater", "Mutter"], ["Ich"]],
+    [["Tante"], ["Vater"]],
+    [["Ahn"], ["Tante", "Mutter"]],
+    [["Urahn"], ["Ahn"]],
+  ]);
+  const { boxes } = posterOf(
+    family,
+    "tree",
+    "ancestors",
+    called(family, "Ich"),
+    4
+  );
+  const names = boxes.map((box) => givenOf(family, box.personId));
+  expect(names.toSorted()).toEqual([
+    "Ahn",
+    "Ich",
+    "Mutter",
+    "Tante",
+    "Urahn",
+    "Vater",
+  ]);
+});
+
+test("a fan of families draws a child of the person and their own child once", async () => {
+  const family = await treeOf([
+    [["Alt", "Frau"], ["Tochter"]],
+    [["Alt", "Tochter"], ["Kind"]],
+  ]);
+  const { fan } = posterOf(
+    family,
+    "fan",
+    "descendants",
+    called(family, "Alt"),
+    4,
+    { families: true }
+  );
+  const fields = fan?.segments.map((each) => givenOf(family, each.personId));
+  expect(fields?.filter((name) => name === "Kind")).toHaveLength(1);
+});
+
+test("within a reach, a partner stands beside the relative and not alone for an earlier marriage", async () => {
+  const family = await treeOf([
+    [
+      ["Opa", "Oma"],
+      ["Vater", "Tante"],
+    ],
+    [["Vater", "Mutter"], ["Ich"]],
+    [["Onkel", "Erste"], []],
+    [["Onkel", "Tante"], []],
+  ]);
+  const { sun } = posterOf(
+    family,
+    "stems",
+    "everyone",
+    called(family, "Ich"),
+    4,
+    { reach: 3 }
+  );
+  expect(sun?.fans.map((fan) => givenOf(family, fan.founderId))).toEqual([
+    "Opa",
+  ]);
+});
+
+test("on a timeline of descendants a partner has the colour of the branch, also with parents in the tree", async () => {
+  const family = await treeOf([
+    [
+      ["Opa", "Oma"],
+      ["Sohn", "Tochter"],
+    ],
+    [["Fremder"], ["Frau"]],
+    [["Sohn", "Frau"], ["Enkel"]],
+  ]);
+  const { timeline } = posterOf(
+    family,
+    "timeline",
+    "descendants",
+    called(family, "Opa")
+  );
+  const barOf = (name: string) =>
+    timeline?.bars.find((bar) => givenOf(family, bar.personId) === name);
+  expect(barOf("Frau")?.group).toBe(barOf("Sohn")?.group ?? Number.NaN);
+  expect(barOf("Frau")?.married).toBe(true);
+  expect(barOf("Sohn")?.married).toBe(false);
+});
+
+test("two parents of one sex, or of none entered, both have their line on every kind", async () => {
+  // `treeOf` enters nobody's sex.
+  const family = await treeOf([
+    [["Eins", "Zwei"], ["Ich"]],
+    [["Oma"], ["Zwei"]],
+  ]);
+  const root = called(family, "Ich");
+  const forebears = ["Eins", "Oma", "Zwei"];
+  const { fan } = posterOf(family, "fan", "ancestors", root);
+  const { boxes } = posterOf(family, "tree", "ancestors", root);
+  const { timeline } = posterOf(family, "timeline", "ancestors", root);
+  const namesOf = (drawn: readonly { personId: string }[] = []) =>
+    drawn.map(({ personId }) => givenOf(family, personId)).toSorted();
+  expect(namesOf(fan?.segments)).toEqual(forebears);
+  expect(namesOf(boxes)).toEqual(["Eins", "Ich", "Oma", "Zwei"]);
+  expect(namesOf(timeline?.bars)).toEqual(["Eins", "Ich", "Oma", "Zwei"]);
+});
+
+test("a child linked to two families of one father keeps the mother", async () => {
+  const family = await treeOf([
+    [["Vater", "Mutter"], ["Ich"]],
+    [["Vater", "Andere"], ["Ich"]],
+  ]);
+  const root = called(family, "Ich");
+  const sexes: Record<string, "M" | "F"> = { Mutter: "F", Vater: "M" };
+  const persons = new Map(
+    [...family.persons].map(([id, person]) => [
+      id,
+      { ...person, sex: sexes[givenOf(family, id)] ?? person.sex },
+    ])
+  );
+  const { boxes } = posterOf({ ...family, persons }, "tree", "ancestors", root);
+  expect(
+    boxes.map(({ personId }) => givenOf(family, personId)).toSorted()
+  ).toEqual(["Ich", "Mutter", "Vater"]);
 });

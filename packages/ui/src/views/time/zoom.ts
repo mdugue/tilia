@@ -68,7 +68,7 @@ const placeIn = (
   return { x: clientX - (box?.left ?? 0), y: clientY - (box?.top ?? 0) };
 };
 
-const createZoom = (show: (zoom: number) => void) => {
+export const createZoom = (show: (zoom: number) => void) => {
   /** What scrolls, and the lives in it. */
   let view: HTMLElement | null = null;
   let drawing: HTMLElement | null = null;
@@ -103,6 +103,14 @@ const createZoom = (show: (zoom: number) => void) => {
   const to = (wanted: number, at: Point): void => {
     const next = Math.min(CLOSEST, Math.max(1, wanted));
     if (next === zoom || !view || !picture) {
+      return;
+    }
+    if (next === step?.from) {
+      // Back before anything was drawn: no new picture comes to end the step.
+      step.land?.();
+      step = null;
+      zoom = next;
+      show(next);
       return;
     }
     const { axis, layout } = picture;

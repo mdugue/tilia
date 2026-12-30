@@ -1,5 +1,7 @@
-import { fromCanonical, fromJdn, toJdn } from "../dates";
+import { fromCanonical, toJdn } from "../dates";
+import { gregorianFromJdn } from "../dates/jdn";
 import {
+  completedYears,
   isOpenAfter,
   isOpenBefore,
   OPEN_BOUND_WINDOW_DAYS,
@@ -27,10 +29,7 @@ export const todayAsJdn = (): number => {
 };
 
 /** Astronomical Gregorian year of a Julian Day Number (1 BCE = 0). */
-export const yearOfJdn = (jdn: number): number => {
-  const point = fromJdn(jdn);
-  return point.bce ? 1 - point.year : point.year;
-};
+export const yearOfJdn = (jdn: number): number => gregorianFromJdn(jdn).year;
 
 /**
  * A day as a moment in years: 1848.5 is the middle of 1848. The whole part
@@ -51,16 +50,8 @@ export const momentOfJdn = (jdn: number): number => {
  * Completed calendar years between two Julian Day Numbers (an age). Used
  * for the numbers shown to the user; thresholds are compared in days.
  */
-export const yearsBetween = (fromDay: number, toDay: number): number => {
-  const from = fromJdn(fromDay);
-  const to = fromJdn(toDay);
-  const beforeBirthday =
-    (to.month ?? 1) < (from.month ?? 1) ||
-    ((to.month ?? 1) === (from.month ?? 1) && (to.day ?? 1) < (from.day ?? 1));
-  const years =
-    yearOfJdn(toDay) - yearOfJdn(fromDay) - (beforeBirthday ? 1 : 0);
-  return Math.max(0, years);
-};
+export const yearsBetween = (fromDay: number, toDay: number): number =>
+  Math.max(0, completedYears(fromDay, toDay));
 
 /**
  * A date as a range of Julian Day Numbers. An open side is infinite, unlike
@@ -123,10 +114,15 @@ export const isBirthType = (type: EventType): boolean =>
 export const isDeathType = (type: EventType): boolean =>
   DEATH_TYPES.includes(type);
 
-/** The first dated event in type order; primary events win within a type. */
+/**
+ * The first dated event in type order; primary events win within a type.
+ * All types but the first are substitutes, which bound the date from above:
+ * theirs may be up to `slackDays` earlier.
+ */
 const datedEvent = (
   events: LifeEvent[],
-  types: readonly EventType[]
+  types: readonly EventType[],
+  slackDays: number
 ): Span | null => {
   for (const type of types) {
     const candidates = events
@@ -134,17 +130,12 @@ const datedEvent = (
       .toSorted((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
     const span = candidates[0] ? spanOfEvent(candidates[0]) : null;
     if (span) {
-      return span;
+      return type === types[0]
+        ? span
+        : { ...span, min: span.min - slackDays, proxy: true };
     }
   }
   return null;
-};
-
-const widen = (span: Span | null, type: EventType, slack: number) => {
-  if (!span || type === "birth" || type === "death") {
-    return span;
-  }
-  return { ...span, min: span.min - slack, proxy: true };
 };
 
 const principalEvents = (
@@ -168,25 +159,15 @@ export const computeFacts = (
   personId: string
 ): PersonFacts => {
   const events = principalEvents(snapshot, personId);
-  const birth = datedEvent(events, BIRTH_TYPES);
-  const death = datedEvent(events, DEATH_TYPES);
   return {
-    birth: widen(
-      birth,
-      snapshot.events.get(birth?.eventId ?? "")?.type ?? "birth",
-      BAPTISM_SLACK_DAYS
-    ),
-    death: widen(
-      death,
-      snapshot.events.get(death?.eventId ?? "")?.type ?? "death",
-      BURIAL_SLACK_DAYS
-    ),
+    birth: datedEvent(events, BIRTH_TYPES, BAPTISM_SLACK_DAYS),
+    death: datedEvent(events, DEATH_TYPES, BURIAL_SLACK_DAYS),
     events,
     hasDeathEvent: events.some((event) => isDeathType(event.type)),
   };
 };
 
-export type SanityLimits = Required<SanityOptions>;
+type SanityLimits = Required<SanityOptions>;
 
 const DEFAULT_LIMITS = {
   includeDuplicates: true,

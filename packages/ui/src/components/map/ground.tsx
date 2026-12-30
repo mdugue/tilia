@@ -1,11 +1,11 @@
-import { AttributionControl, Map as MapLibreMap } from "maplibre-gl";
-import type { StyleSpecification } from "maplibre-gl";
+import { AttributionControl } from "maplibre-gl";
+import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
 import { useLocale } from "../../i18n";
 import { MAX_ZOOM, toGeo, toWorld } from "./camera";
 import type { Camera } from "./camera";
-import { FLAT, foldCredit } from "./maplibre";
+import { FLAT, foldCredit, startMap } from "./maplibre";
 import { STYLE_URL } from "./tiles";
 import type { MapView } from "./view";
 import { nameInWords } from "./words";
@@ -18,7 +18,7 @@ const cameraOf = (map: MapLibreMap): Camera => ({
   zoom: map.getZoom(),
 });
 
-export interface MapGroundProps {
+interface MapGroundProps {
   view: MapView;
   /** Everything that stands on the map; the ground takes it into itself. */
   overlay: HTMLElement;
@@ -70,18 +70,16 @@ const MapGround = ({
       return undefined;
     }
     const start = view.camera();
-    let instance: MapLibreMap;
-    try {
-      instance = new MapLibreMap({
-        ...FLAT,
-        attributionControl: false,
-        center: toGeo(start),
-        container: node,
-        cooperativeGestures: cooperative,
-        maxZoom: MAX_ZOOM,
-        zoom: start.zoom,
-      });
-    } catch {
+    const instance = startMap({
+      ...FLAT,
+      attributionControl: false,
+      center: toGeo(start),
+      container: node,
+      cooperativeGestures: cooperative,
+      maxZoom: MAX_ZOOM,
+      zoom: start.zoom,
+    });
+    if (!instance) {
       // No WebGL: persons and ways stand on paper, the buttons still zoom.
       fail.current();
       return undefined;

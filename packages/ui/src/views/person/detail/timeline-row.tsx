@@ -238,6 +238,7 @@ interface DerivedRowViewProps {
  */
 export const DerivedRowView = ({ row, year }: DerivedRowViewProps) => {
   const { t } = useTranslation("persons");
+  const labels = useLabels();
   const sex: Sex = useSnapshot().persons.get(row.relativeId)?.sex ?? "U";
   return (
     <li className={`timeline-row ${TIMELINE_ROW}`} data-kind="context">
@@ -252,6 +253,11 @@ export const DerivedRowView = ({ row, year }: DerivedRowViewProps) => {
             morphSlot={`derived:${row.key}`}
             personId={row.relativeId}
           />
+          {row.otherParentId ? (
+            <span>
+              {t("timeline.with")} {labels.person(row.otherParentId, "short")}
+            </span>
+          ) : null}
         </span>
         <Facts brief row={row} />
       </span>

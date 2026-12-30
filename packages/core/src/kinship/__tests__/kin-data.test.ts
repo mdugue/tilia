@@ -106,6 +106,24 @@ describe("toKinData", () => {
     });
   });
 
+  test("a wedding day that does not exist still makes a couple", () => {
+    const tree = createTree()
+      .person("a", "M")
+      .person("b", "F")
+      .family("f", ["a", "b"], "marriage");
+    dated(tree.event({ familyId: "f", type: "marriage" }), {
+      date: { calendar: "GREGORIAN", day: 29, month: 2, year: 1900 },
+      kind: "point",
+      qualifier: "ABOUT",
+    });
+    expect(toKinData(tree.build()).couples[0]?.start).toEqual({
+      approx: "about",
+      on: { day: 1, month: 3, year: 1900 },
+    });
+    expect(kinGraphOf(tree.build()).issues).toEqual([]);
+    expect(termFor(tree, "a", "b")).toBe("Ehefrau");
+  });
+
   test("keeps the closest bond when a pair is linked in two families", () => {
     const tree = createTree()
       .person("parent", "F")
@@ -118,6 +136,41 @@ describe("toKinData", () => {
       { child: "child", parent: "parent", type: "adoptive" },
     ]);
     expect(kinGraphOf(tree.build()).issues).toEqual([]);
+  });
+});
+
+describe("more parents than two", () => {
+  test("a child of three biological parents is related to all of them", () => {
+    const tree = createTree()
+      .person("mother", "F")
+      .person("one", "M")
+      .person("other", "M")
+      .person("child", "F")
+      .person("grandfather", "M")
+      .family("f1", ["one", "mother"])
+      .family("f2", ["other", "mother"])
+      .family("f3", ["grandfather"])
+      .child("f1", "child")
+      .child("f2", "child")
+      .child("f3", "other");
+    expect(kinGraphOf(tree.build()).issues).toEqual([]);
+    expect(
+      ["mother", "one", "other", "grandfather"].map((id) =>
+        termFor(tree, "child", id)
+      )
+    ).toEqual(["Mutter", "Vater", "Vater", "Großvater"]);
+  });
+
+  test("a third adoptive parent does not take the first two away", () => {
+    const tree = createTree().person("child", "F");
+    for (const id of ["one", "two", "three"]) {
+      tree
+        .person(id, "M")
+        .family(`f-${id}`, [id])
+        .child(`f-${id}`, "child", "adopted");
+    }
+    expect(termFor(tree, "child", "one")).toBe("Adoptivvater");
+    expect(termFor(tree, "child", "two")).toBe("Adoptivvater");
   });
 });
 

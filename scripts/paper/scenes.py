@@ -14,8 +14,8 @@ from mathutils import Vector
 from shapely.geometry import LineString, Polygon
 
 from paper import (
-    BIG, GOLD, RED, RIM, STEP, TAU, aim, begin, blob, book, camera, circle, curve,
-    dashes, flatten, mix, nobody, on_picture, picture, portrait, rect, render, sector,
+    BIG, GOLD, RED, RIM, STEP, aim, begin, blob, book, camera, circle, curve,
+    dashes, mix, nobody, on_picture, picture, portrait, rect, render, sector,
     sheet, straight, terraces, thread, turned, valleys,
 )
 
@@ -269,18 +269,16 @@ def generations(rows, colors, marked, r, y0, every):
         sheet(circle(*at, r * 1.08), z + 0.0026, RIM)
         sheet(circle(*at, r), z + 0.004, marked.get(number, "#fbf8f1"), thick=0.0014)
         words[str(number)] = at
-    return words, height, places
+    return words
 
 
 def kekule():
-    words, _, _ = generations(3, BERRY[:3], {1: BERRY[5]}, 0.066, -0.245, 0.235)
-    return words
+    return generations(3, BERRY[:3], {1: BERRY[5]}, 0.066, -0.245, 0.235)
 
 
 def ahnenschwund():
     same = {8: GOLD, 12: GOLD, 9: BLUE[4], 13: BLUE[4]}
-    words, _, _ = generations(4, UMBER[:4], same, 0.050, -0.275, 0.182)
-    return words
+    return generations(4, UMBER[:4], same, 0.050, -0.275, 0.182)
 
 
 def faecher():
@@ -323,10 +321,8 @@ def forms():
     for k, x in enumerate((-0.40, 0.0, 0.40)):
         sheet(rect(x - 0.175, -0.235, x + 0.175, 0.31, 0.012), 0.003, "#f9f8f1")
         ground = lambda *_: 0.003  # noqa: E731
-        rows = [[(0, 1)]]
         if k == 0:
             rows = [[(0, -0.17)], [(-0.072, 0.035), (0.072, 0.035)], [(-0.117, 0.235), (-0.039, 0.235), (0.039, 0.235), (0.117, 0.235)]]
-            ways = [(0, 0), (0, 1), (0, 0), (0, 1), (1, 2), (1, 3)]
             links = [(rows[0][0], b) for b in rows[1]] + [(rows[1][i // 2], b) for i, b in enumerate(rows[2])]
         else:
             rows = [[(0, 0.235)], [(-0.09, 0.035), (0, 0.035), (0.09, 0.035)], [(-0.125, -0.17), (-0.055, -0.17), (0.055, -0.17), (0.125, -0.17)]]
@@ -460,6 +456,50 @@ APP = {
 }
 
 
+# ------------------------------------------------------------------ Versions
+# The picture at the top of a version on the site (public/heroes).
+
+SEA = ["#ebe2d0", "#d3dcd2", "#b0c7c5", "#86a8ae", "#5d8591", "#426775", "#2f4f5e"]
+
+
+def ways():
+    """0.7.0: two ways of life across the water meet on one island."""
+    places = [
+        (-0.64, 0.25, 0.37, 3, 0.05), (0.64, -0.25, 0.37, 8, 0.05),
+        (0, 0, 0.135, 5, 0.03), (-0.205, -0.165, 0.034, 6, 0.03), (0.205, 0.165, 0.034, 7, 0.03),
+    ]
+    land = Polygon()
+    for x, y, r, seed, amount in places:
+        land = land.union(blob(x, y, r, seed, amount, 1.25 if r == 0.135 else 1))
+    regions = []
+    for i in range(len(SEA) - 1):
+        shore = land.buffer(0.021 * i + 0.0012 * i * i).buffer(0.03).buffer(-0.03)
+        regions.append(BIG.buffer(-0.05).difference(shore))
+    height = terraces(regions, SEA)
+    left, right = (-0.068, 0.0), (0.068, 0.0)
+    for side, end in ((-1, left), (1, right)):
+        home, stop = (side * 0.415, -side * 0.145), (side * 0.205, side * 0.165)
+        gaps = [(home, 0.040), (stop, 0.012), (end, 0.066)]
+        first = curve(home, (side * 0.30, -side * 0.12), (side * 0.29, side * 0.10), stop)
+        second = curve(stop, (side * 0.15, side * 0.20), (side * 0.13, side * 0.09), end)
+        for part in (first, second):
+            thread(part, height, gaps=gaps, width=0.0036)
+        sheet(circle(*stop, 0.0125), 0.0035, RED, thick=0.0035)
+        sheet(circle(*stop, 0.0055), 0.0052, RIM, thick=0.0016)
+        portrait("fc-1880-01.jpg" if side < 0 else "mc-1880-01.jpg", *home, 0, 0.036)
+    portrait("f-1900-02.jpg", *left, 0, 0.060)
+    portrait("m-1900-01.jpg", *right, 0, 0.060)
+
+
+HEROES = {"0.7.0": ways}
+
+
+def hero(version, out):
+    HEROES[version]()
+    camera((0, -0.80, 1.72), (0, -0.012, 0), 64, 11)
+    render(out)
+
+
 def main():
     scene, width, height, samples, out, *flight = sys.argv[1:]
     small = scene.removeprefix("app-")
@@ -469,6 +509,8 @@ def main():
         APP[small]()
         camera((0, -0.62, 1.45), (0, -0.004, 0), 92, 16)
         render(out)
+    elif scene in HEROES:
+        hero(scene, out)
     elif scene in FIGURES:
         figure(scene, out)
     else:

@@ -9,7 +9,7 @@ import {
   familyPartners,
   mergeFamilies,
 } from "@urahn/core";
-import type { FamilyType, TieAnswer, TreeSnapshot, Tx } from "@urahn/core";
+import type { TieAnswer, TreeSnapshot, Tx } from "@urahn/core";
 
 export type PartnerSlot = 1 | 2;
 
@@ -24,7 +24,6 @@ export type FamilyPlan =
       /** The existing person in the other role. */
       partnerId: string | null;
       childId: string | null;
-      type?: FamilyType;
     }
   /**
    * The person would make a couple that already has a family: the two
@@ -174,7 +173,11 @@ export const planAddParent = (
     return planJoinFamily(snapshot, familyId, parentId);
   }
   for (const link of links) {
-    const slot = freeSlotOf(snapshot, link.familyId);
+    // An elder sister who took the child in is no partner in the family
+    // she is a child of herself.
+    const slot = isChildIn(snapshot, link.familyId, parentId)
+      ? null
+      : freeSlotOf(snapshot, link.familyId);
     if (slot) {
       return fillPlace(snapshot, link.familyId, parentId, slot, true);
     }
@@ -357,17 +360,13 @@ export const applyFamilyPlan = (
     return plan.familyId;
   }
   if (plan.as === "child") {
-    const familyId = addFamily(tx, {
-      partner1Id: plan.partnerId,
-      type: plan.type,
-    });
+    const familyId = addFamily(tx, { partner1Id: plan.partnerId });
     addChild(tx, familyId, personId);
     return familyId;
   }
   const familyId = addFamily(tx, {
     partner1Id: plan.partnerId ?? personId,
     partner2Id: plan.partnerId ? personId : null,
-    type: plan.type,
   });
   if (plan.childId) {
     addChild(tx, familyId, plan.childId);

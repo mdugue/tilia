@@ -34,7 +34,7 @@ const FACE_LEFT = 10;
 export const FACE_AT = FACE_LEFT + FACE_SIZE / 2 - PERSON_BOX.width / 2;
 
 /** The box somebody would have whose face stands here. */
-export const boxAround = (
+const boxAround = (
   { x, y }: Point,
   /** How large the face is, in units of the picture. */
   size: number
@@ -54,7 +54,7 @@ export const boxAround = (
 const LARGEST_DOT = 15;
 
 /** The size of a dot, in pixels: `--dot` in styles.css. */
-export const dotSize = (room: number): number =>
+const dotSize = (room: number): number =>
   Math.max(2, Math.min(0.92 * room, LARGEST_DOT));
 
 export const standsInCrowd = (

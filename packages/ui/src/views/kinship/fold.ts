@@ -1,5 +1,7 @@
 import type { PathDiagram } from "@urahn/core";
 
+import { groupBy } from "../../lib/group-by";
+
 /** A run of generations that stand straight under one another, folded. */
 export interface Fold {
   column: number;
@@ -39,15 +41,7 @@ export const findFolds = (diagram: PathDiagram): Fold[] => {
       straightFrom.set(parentId, (straightFrom.get(parentId) ?? 0) + 1);
     }
   }
-  const byRow = new Map<number, PathDiagram["persons"]>();
-  for (const person of diagram.persons) {
-    const row = byRow.get(person.row);
-    if (row) {
-      row.push(person);
-    } else {
-      byRow.set(person.row, [person]);
-    }
-  }
+  const byRow = groupBy(diagram.persons, (person) => person.row);
   const foldable = (row: number): number | null => {
     const persons = byRow.get(row) ?? [];
     const [person] = persons;

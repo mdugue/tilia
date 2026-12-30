@@ -402,7 +402,7 @@ export const companionsDe: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       },
       gedcom: "In GEDCOM: {gedcom}",
       invalid:
-        "Das kann Urahn so nicht lesen. Versuch etwa „um 1702“, „vor 3. Mai 1768“ oder „zwischen 1740 und 1742“.",
+        "Das kann dieses Feld nicht lesen. Versuch etwa „um 1702“, „vor 3. Mai 1768“ oder „zwischen 1740 und 1742“.",
       kinds: {
         about: "Ein ungefähres Jahr. Urahn sortiert es in dieses Jahr ein.",
         after:
@@ -426,6 +426,8 @@ export const companionsDe: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       more: "Das sind mehr, als heute Menschen leben. Dieselben Vorfahren stehen also auf vielen Plätzen, das ist der Ahnenschwund.",
       result:
         "Vor {generations} Generationen, etwa um {year}, hat jeder Mensch rechnerisch {count} Vorfahren.",
+      resultOne:
+        "Vor einer Generation, etwa um {year}, hat jeder Mensch rechnerisch {count} Vorfahren.",
       total: "Alle Generationen bis dorthin zusammen haben {total} Plätze.",
     },
     kekule: {
@@ -455,7 +457,7 @@ export const companionsDe: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       twice: "Dieselbe Person steht auch unter {numbers}.",
     },
     kinship: {
-      alt: "Zwei Linien führen von den gemeinsamen Vorfahren hinab, {up} Generationen zu dir und {down} zur anderen Person. Für dich ist sie: {term}.",
+      alt: "Zwei Linien führen von den gemeinsamen Vorfahren hinab. Generationen bis zu dir: {up}, bis zur anderen Person: {down}. Für dich ist sie: {term}.",
       collateral:
         "In der Seitenlinie verwandt, im {degree}. Grad nach § 1589 BGB.",
       common: "gemeinsame Vorfahren",

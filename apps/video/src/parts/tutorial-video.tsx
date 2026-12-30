@@ -30,7 +30,7 @@ const byId = (id: string): Tutorial => {
 };
 
 /** The recording of a tutorial in a language, under `public/`. */
-export const recordingOf = (id: string, lang: Lang): string =>
+const recordingOf = (id: string, lang: Lang): string =>
   `recordings/${id}.${lang}.mp4`;
 
 export const TutorialVideo = ({ video, lang }: TutorialProps) => {

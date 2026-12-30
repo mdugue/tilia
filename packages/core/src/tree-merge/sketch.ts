@@ -1,3 +1,4 @@
+import { pushTo } from "../collections";
 import { colognePhonetic } from "../phonetics/cologne";
 import { computeFacts } from "../sanity/context";
 import type { Span } from "../sanity/context";
@@ -194,9 +195,7 @@ export class Sketches {
     const index = new Map<string, string[]>();
     for (const personId of this[side].persons.keys()) {
       for (const key of this.of(side, personId)[keys]) {
-        const list = index.get(key) ?? [];
-        list.push(personId);
-        index.set(key, list);
+        pushTo(index, key, personId);
       }
     }
     byKey.set(keys, index);

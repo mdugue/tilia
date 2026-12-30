@@ -14,6 +14,37 @@ test("reads a typed name as given names and surname", () => {
   expect(nameFromText("Anna")).toEqual({ given: "Anna", surname: null });
 });
 
+test("a particle belongs to the surname, not to the given names", () => {
+  const berg = { given: "Anna", surname: "Berg", surnamePrefix: "von" };
+  expect(nameFromText("Anna von Berg")).toEqual(berg);
+  expect(nameFromText("von Berg, Anna")).toEqual(berg);
+  expect(nameFromText("von Berg")).toEqual({ ...berg, given: null });
+  expect(nameFromText("Karl Otto von und zu Stein")).toEqual({
+    given: "Karl Otto",
+    surname: "Stein",
+    surnamePrefix: "von und zu",
+  });
+  expect(nameFromText("João da Silva")).toEqual({
+    given: "João",
+    surname: "Silva",
+    surnamePrefix: "da",
+  });
+  // The particle of a given name stays there.
+  expect(nameFromText("María de los Ángeles García")).toEqual({
+    given: "María de los Ángeles",
+    surname: "García",
+  });
+  expect(namesFromText("Anna von Berg geb. van der Meer")).toEqual([
+    {
+      given: "Anna",
+      surname: "Meer",
+      surnamePrefix: "van der",
+      type: "birth",
+    },
+    { ...berg, type: "married" },
+  ]);
+});
+
 test("a name with geb. gives the birth name first and the married name", () => {
   const born = { given: "Maria", surname: "Müller", type: "birth" } as const;
   const married = {
@@ -30,6 +61,19 @@ test("a name with geb. gives the birth name first and the married name", () => {
   expect(namesFromText("Marie Dupont née Martin")).toEqual([
     { given: "Marie", surname: "Martin", type: "birth" },
     { given: "Marie", surname: "Dupont", type: "married" },
+  ]);
+  // With a comma or in brackets, as it is written just as often.
+  for (const text of [
+    "Maria Schröder, geb. Müller",
+    "Maria Schröder (geb. Müller)",
+    "Schröder, Maria (geborene Müller)",
+    "Maria (geb. Müller) Schröder",
+  ]) {
+    expect(namesFromText(text)).toEqual([born, married]);
+  }
+  // Only the bracket "geb." stands in ends the name.
+  expect(namesFromText("Maria geb. Müller (Linz)")).toEqual([
+    { ...born, surname: "Müller (Linz)" },
   ]);
   expect(namesFromText("Anna Wolf")).toEqual([
     { given: "Anna", surname: "Wolf" },
@@ -66,12 +110,22 @@ test("an offered surname of several words stays one surname", () => {
   expect(namesFromText(offer?.text ?? "")).toEqual([
     { given: "Anna", surname: "García López" },
   ]);
+  const [typed] = namesToCreate("Anna García López", ["García López"]);
+  expect(typed?.label).toBe("Anna García López");
+  expect(namesFromText(typed?.text ?? "")).toEqual([
+    { given: "Anna", surname: "García López" },
+  ]);
   expect(labels("Anna García López", ["García López"])).toEqual([
     "Anna García López",
   ]);
 });
 
 test("a text that names its surname is offered as it is", () => {
+  // The family's own Berg does not take the "von" off what was typed.
+  const [berg] = namesToCreate("Anna von Berg", ["Berg", "Lindner"]);
+  expect(namesFromText(berg?.text ?? "")).toEqual([
+    { given: "Anna", surname: "Berg", surnamePrefix: "von" },
+  ]);
   expect(labels("Anna lindner", ["Lindner", "Weber"])).toEqual([
     "Anna lindner",
   ]);

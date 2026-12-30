@@ -37,10 +37,7 @@ const hasCitedFamilyEvent = (
  * A citation linked to the person, one of their names or one of their
  * principal events (own events and events of their unions).
  */
-export const hasAnySource = (
-  snapshot: TreeSnapshot,
-  personId: string
-): boolean =>
+const hasAnySource = (snapshot: TreeSnapshot, personId: string): boolean =>
   isCited(snapshot, "person", personId) ||
   hasCitedName(snapshot, personId) ||
   hasCitedOwnEvent(snapshot, personId) ||

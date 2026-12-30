@@ -71,6 +71,8 @@ const NewPlaceForm = ({
   };
 
   const [found, setFound] = useState<Found | null>(null);
+  // A second press while the tree is read again would make it twice.
+  const [busy, setBusy] = useState(false);
   const type = found?.type ?? draft.type;
   const position = found?.position ?? "";
   const parent = found?.parent;
@@ -94,6 +96,7 @@ const NewPlaceForm = ({
   };
 
   const create = async () => {
+    setBusy(true);
     const at = positionOf(position);
     const id = await run(
       async () =>
@@ -109,6 +112,7 @@ const NewPlaceForm = ({
           return placeId;
         })
     );
+    setBusy(false);
     if (id) {
       onDone();
       navigate({ id, view: "places" });
@@ -198,7 +202,7 @@ const NewPlaceForm = ({
         <DialogClose>{t("common:actions.cancel")}</DialogClose>
         <Button
           data-variant="solid"
-          disabled={draft.name.trim() === ""}
+          disabled={busy || draft.name.trim() === ""}
           type="submit"
         >
           {t("common:actions.create")}

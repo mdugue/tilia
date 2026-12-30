@@ -1,9 +1,11 @@
 import {
   birthOf,
   deathOf,
+  formatYearRange,
   formatYears,
   fromCanonical,
   isWideDate,
+  joinYears,
   yearOf,
   yearSpanOf,
 } from "@urahn/core";
@@ -14,12 +16,12 @@ import type {
   TreeSnapshot,
 } from "@urahn/core";
 
-/** The year of an event's date, as `yearOf`; `null` without a date. */
-export const yearOfEvent = (event: LifeEvent | undefined): number | null =>
-  event?.dateValue ? yearOf(fromCanonical(event.dateValue)) : null;
-
 const dateOf = (event: LifeEvent | undefined): HistoricalDate | null =>
   event?.dateValue ? fromCanonical(event.dateValue) : null;
+
+/** The year of an event's date, as `yearOf`; `null` without a date. */
+export const yearOfEvent = (event: LifeEvent | undefined): number | null =>
+  yearOf(dateOf(event));
 
 /** The event's date names one day, month or year, without "about" or "before". */
 export const isExactEvent = (event: LifeEvent | undefined): boolean => {
@@ -40,13 +42,8 @@ export const widenYears = (years: Years, more: Years): Years =>
     : (years ?? more);
 
 /** "1743–1810", "1743" for a single year, or "". */
-export const yearsText = (years: Years): string => {
-  if (!years) {
-    return "";
-  }
-  const { from, to } = years;
-  return from === to ? String(from) : `${from}–${to}`;
-};
+export const yearsText = (years: Years, locale: Locale): string =>
+  years ? formatYearRange(years.from, years.to, locale) : "";
 
 /** The years a stored date may fall in, see `yearsOfEvent`. */
 export const yearsOfDate = (value: string | null | undefined): Years => {
@@ -93,7 +90,7 @@ export const lifespanOf = (
   if (born && died) {
     // Only a century is said once; a year stays "1900–1900".
     const oneCentury = born === died && isWideDate(birth);
-    return oneCentury ? born : `${born}–${died}`;
+    return oneCentury ? born : joinYears(born, died, locale);
   }
   if (born) {
     return `* ${born}`;

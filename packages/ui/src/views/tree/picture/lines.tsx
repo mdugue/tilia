@@ -77,14 +77,16 @@ const Line = memo(LineView);
  * drawn last, so those they share a stretch with do not cover them.
  */
 const LinesView = ({
-  picture: { lines, parts, trail },
+  picture: { lines, trail },
+  shown,
   leaving,
 }: {
   picture: TreePicture;
+  /** The keys of its parts. */
+  shown: ReadonlySet<string>;
   /** Ids of lines the next picture no longer has. */
   leaving: ReadonlySet<string>;
 }) => {
-  const shown = useMemo(() => new Set(parts.map(({ key }) => key)), [parts]);
   const pointed = usePointed(shown);
   const marked = useMemo(
     () => (pointed === null ? NO_LINES : trail(pointed)),

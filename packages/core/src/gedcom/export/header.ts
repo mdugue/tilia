@@ -15,7 +15,7 @@ import type { ExportContext } from "./context.ts";
 const DEFAULT_SOURCE_SYSTEM = "Urahn";
 // The version of the app; the release pull request keeps it current.
 // x-release-please-start-version
-const SOURCE_VERSION = "0.6.0";
+const SOURCE_VERSION = "0.7.0";
 // x-release-please-end
 const EXTENSION_URI_BASE = "https://urahn.app/gedcom/ext/";
 /** Header structures the exporter writes itself. */
@@ -31,7 +31,7 @@ const GENERATED_TAGS: ReadonlySet<string> = new Set([
 ]);
 const SCHEMA_TAG = /^(?<tag>_\S+)\s+(?<uri>\S+)$/u;
 
-export const storedHeader = (ctx: ExportContext): GedcomNode | null =>
+const storedHeader = (ctx: ExportContext): GedcomNode | null =>
   parseStoredNode(ctx.snapshot.meta.get(META_KEYS.gedcomHeader));
 
 /** HEAD pointer to the home person; keeps a preserved `_ROOT` spelling. */

@@ -1,10 +1,15 @@
 /** @jsxImportSource ./draw */
 import { hueOf, inkOn, mix, pairHue } from "./colours";
 import type { Hues } from "./colours";
-import { partnerMark } from "./layout";
 import { personMark } from "./pick";
-import { nameMiddle, point, roundedSectorPath, YEARS_SIZE } from "./rings";
-import type { RingSegment } from "./rings";
+import {
+  DISC_LINE,
+  nameMiddle,
+  point,
+  roundedSectorPath,
+  YEARS_SIZE,
+} from "./rings";
+import type { DiscPartner, RingSegment } from "./rings";
 
 /** The colours of the paper a round chart is printed on. */
 export interface PaperColours {
@@ -207,13 +212,10 @@ export const RingName = ({
   segment,
   colours,
   faint = false,
-  curved = false,
 }: {
   segment: RingSegment;
   colours: PaperColours;
   faint?: boolean;
-  /** Names along a ring follow its curve, as on a printed fan chart. */
-  curved?: boolean;
 }) => {
   if (segment.lines.length === 0) {
     return null;
@@ -225,7 +227,8 @@ export const RingName = ({
     ...segment.lines.map((line) => ({ line, small: false })),
     ...(segment.years ? [{ line: segment.years, small: true }] : []),
   ];
-  if (curved && segment.along) {
+  // Names along a ring follow its curve, as on a printed fan chart.
+  if (segment.along) {
     return <CurvedName faint={faint} ink={ink} rows={rows} segment={segment} />;
   }
   return (
@@ -254,8 +257,6 @@ export const RingName = ({
   );
 };
 
-const LINE_HEIGHT = 1.15;
-
 /** A line of the text in a disc. */
 interface DiscRow {
   text: string;
@@ -265,15 +266,11 @@ interface DiscRow {
   personId?: string | null;
 }
 
-/** The row that names a partner in a disc, if there is one. */
-export const partnerRow = (
-  name: string | null | undefined,
-  personId: string | null | undefined,
+/** The rows that name the partners in a disc. */
+export const partnerRows = (
+  partners: readonly DiscPartner[],
   small = false
-): DiscRow[] =>
-  name
-    ? [{ bold: false, personId, small, text: `${partnerMark(0, 1)}${name}` }]
-    : [];
+): DiscRow[] => partners.map((partner) => ({ ...partner, bold: false, small }));
 
 /** Lines of text in the middle disc of a fan. */
 export const DiscText = ({
@@ -289,7 +286,7 @@ export const DiscText = ({
   fontSize: number;
   fill: string;
 }) => {
-  const top = y - ((rows.length - 1) / 2) * fontSize * LINE_HEIGHT;
+  const top = y - ((rows.length - 1) / 2) * fontSize * DISC_LINE;
   return (
     <g>
       {rows.map((row, index) => (
@@ -301,7 +298,7 @@ export const DiscText = ({
           fontWeight={row.bold ? 600 : 400}
           textAnchor="middle"
           x={x}
-          y={top + index * fontSize * LINE_HEIGHT}
+          y={top + index * fontSize * DISC_LINE}
         >
           {row.text}
         </text>

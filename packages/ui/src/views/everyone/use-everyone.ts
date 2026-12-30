@@ -1,6 +1,7 @@
 import type { TreeSnapshot } from "@urahn/core";
 import { useEffect, useState } from "react";
 
+import { askWorker } from "../../lib/ask-worker";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import type { EveryoneTask } from "./everyone.worker";
@@ -23,26 +24,14 @@ const running = {
 };
 const SHAPES: Record<Frame, number> = { phone: PHONE_SHAPE, wide: WIDE_SHAPE };
 
-const inWorker = async (task: EveryoneTask): Promise<Everyone> => {
-  const worker = new Worker(new URL("everyone.worker.ts", import.meta.url), {
-    type: "module",
-  });
-  try {
-    // oxlint-disable-next-line promise/avoid-new -- bridges the worker's message to a promise
-    return await new Promise<Everyone>((resolve, reject) => {
-      worker.addEventListener("message", (event: MessageEvent<Everyone>) => {
-        resolve(event.data);
-      });
-      worker.addEventListener("error", (event) => {
-        reject(new Error(event.message || "The layout worker failed"));
-      });
-      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage has no target origin
-      worker.postMessage(task);
-    });
-  } finally {
-    worker.terminate();
-  }
-};
+const inWorker = async (task: EveryoneTask): Promise<Everyone> =>
+  await askWorker<Everyone>(
+    new Worker(new URL("everyone.worker.ts", import.meta.url), {
+      type: "module",
+    }),
+    task,
+    "The layout worker failed"
+  );
 
 const arrange = async (
   snapshot: TreeSnapshot,

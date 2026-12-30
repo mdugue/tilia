@@ -2,6 +2,7 @@ import { KnownProblemError } from "@urahn/core";
 
 import type { PosterDrawing } from "../export";
 import type { Drawer } from "./client";
+import type { Box } from "./matrix";
 import type { View } from "./paint";
 import type { SheetData } from "./protocol";
 import type { PickArea } from "./scene";
@@ -56,13 +57,6 @@ interface Shown {
   height: number;
 }
 
-interface Part {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
 interface Wanted {
   view: View;
   width: number;
@@ -70,7 +64,7 @@ interface Wanted {
   /** The screen's pixels for one of the page, when this was worked out. */
   ratio: number;
   /** What of the sheet is in view, without the room around it. */
-  seen: Part;
+  seen: Box;
   /** With the room around the view that this view gets: the last step. */
   roomy: boolean;
 }
@@ -122,7 +116,7 @@ const wantedIn = (
   // The picture starts on a pixel of the screen, so it is not blurred.
   const snap = (edge: number, rough: number): number =>
     (Math.floor((edge + rough * zoom) * ratio) / ratio - edge) / zoom;
-  const partWith = (margin: number): Part => {
+  const partWith = (margin: number): Box => {
     const roomX = (seen.width * margin) / zoom;
     const roomY = (seen.height * margin) / zoom;
     const roughLeft = between(
@@ -146,13 +140,13 @@ const wantedIn = (
       top: Math.max(0, snap(sheet.top, roughTop)),
     };
   };
-  const pixelsOf = (part: Part): number =>
+  const pixelsOf = (part: Box): number =>
     (part.right - part.left) * (part.bottom - part.top) * sharp * sharp;
   const bare = partWith(0);
   const roomy =
     MARGINS.map(partWith).find((tried) => pixelsOf(tried) <= ROOMY_PIXELS) ??
     bare;
-  const wanted = (part: Part, scale: number, last: boolean): Wanted | null => {
+  const wanted = (part: Box, scale: number, last: boolean): Wanted | null => {
     const { left, top, right, bottom } = part;
     if (right <= left || bottom <= top) {
       return null;
@@ -166,7 +160,7 @@ const wantedIn = (
       width: Math.max(1, Math.ceil((right - left) * scale)),
     };
   };
-  const scaleOf = (part: Part): number => {
+  const scaleOf = (part: Box): number => {
     const pixels = pixelsOf(part);
     return pixels > MOST_PIXELS
       ? sharp * Math.sqrt(MOST_PIXELS / pixels)

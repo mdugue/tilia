@@ -2,7 +2,7 @@ import type { PickedFile, ProjectRef } from "@urahn/core";
 
 import { currentLocale, i18n, isLocale, setLocale } from "../i18n";
 import type { Locale } from "../i18n";
-import { acceleratorOf, COMMAND_IDS } from "../keys/catalog";
+import { acceleratorOf, isCommandId } from "../keys/catalog";
 import type { CommandId } from "../keys/catalog";
 import { boundCommandIds, runCommand, useLiveCommands } from "../keys/commands";
 import { runSave } from "../lib/backup-action";
@@ -108,9 +108,6 @@ export const RECORD_MENU: readonly (CommandId | "-")[] = [
   "record.delete",
 ];
 
-const isCommandId = (value: string): value is CommandId =>
-  COMMAND_IDS.some((id) => id === value);
-
 export const SHELL_VIEWS: readonly NavView[] = NAV_ITEMS.map(
   (item) => item.view
 );
@@ -148,9 +145,7 @@ const SIMPLE: Record<string, () => void> = {
       await loadDemoProject("small");
     });
   },
-  "new-person": () => {
-    openNewPerson();
-  },
+  "new-person": openNewPerson,
   "open-folder": () => {
     void run(async () => await openFolder("open"));
   },
@@ -158,18 +153,14 @@ const SIMPLE: Record<string, () => void> = {
     openPalette();
   },
   "toggle-sidebar": toggleSidebar,
-  transfer: () => {
-    openExport();
-  },
+  transfer: openExport,
   redo: () => {
     void stepWithKeys("redo", "menu");
   },
   undo: () => {
     void stepWithKeys("undo", "menu");
   },
-  welcome: () => {
-    openWelcome();
-  },
+  welcome: openWelcome,
 };
 
 /** Runs a command exactly as the matching in-app control would. */

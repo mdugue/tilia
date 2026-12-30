@@ -2,7 +2,7 @@
 import { inked, inkOn, mix } from "./colours";
 import type { FanPoster } from "./fan";
 import { personMark } from "./pick";
-import { DiscText, partnerRow, RingField, RingName } from "./ring-art";
+import { DiscText, partnerRows, RingField, RingName } from "./ring-art";
 import type { PaperColours } from "./ring-art";
 import { roundedSectorPath } from "./rings";
 import type { Sector } from "./rings";
@@ -83,7 +83,7 @@ export const FanPosterArt = ({
   const rows = [
     ...centre.lines.map((text) => ({ bold: true, text })),
     ...(centre.years ? [{ bold: false, small: true, text: centre.years }] : []),
-    ...partnerRow(centre.partner, centre.partnerId, true),
+    ...partnerRows(centre.partners, true),
   ];
   return (
     <g>
@@ -97,7 +97,7 @@ export const FanPosterArt = ({
         {...personMark(
           centre.personId,
           null,
-          centre.partnerId ? [centre.partnerId] : []
+          centre.partners.map((partner) => partner.personId)
         )}
         cx={centre.x}
         cy={centre.y}
@@ -125,7 +125,7 @@ export const FanPosterArt = ({
         y={centre.y}
       />
       {fan.segments.map((segment) => (
-        <RingName colours={rings} curved segment={segment} />
+        <RingName colours={rings} segment={segment} />
       ))}
       {marks
         ? fan.marks.map((mark) => (

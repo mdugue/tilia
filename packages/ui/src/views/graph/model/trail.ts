@@ -1,3 +1,5 @@
+import { pushTo } from "@urahn/core";
+
 import type { GraphModel } from "./types";
 
 /** The empty trail. */
@@ -24,17 +26,9 @@ export const trailBetween = (
     return NO_EDGES;
   }
   const neighbours = new Map<string, { nodeId: string; edgeId: string }[]>();
-  const link = (a: string, b: string, edgeId: string): void => {
-    const known = neighbours.get(a);
-    if (known) {
-      known.push({ edgeId, nodeId: b });
-    } else {
-      neighbours.set(a, [{ edgeId, nodeId: b }]);
-    }
-  };
-  for (const edge of model.edges) {
-    link(edge.source, edge.target, edge.id);
-    link(edge.target, edge.source, edge.id);
+  for (const { id: edgeId, source, target } of model.edges) {
+    pushTo(neighbours, source, { edgeId, nodeId: target });
+    pushTo(neighbours, target, { edgeId, nodeId: source });
   }
   const reached = new Map<string, Step | null>([[fromId, null]]);
   // The queue grows while it is walked; the iterator picks that up.

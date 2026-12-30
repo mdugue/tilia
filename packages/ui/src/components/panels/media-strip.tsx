@@ -4,7 +4,7 @@ import { useTranslation } from "../../i18n";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { RemoveButton, RestoreButton, useGone } from "../record-field";
 import { unlinkMedia, useLinkMedia } from "./link-media";
-import { MediaAdd, MediaRail, MediaTile } from "./media-gallery";
+import { MediaAdd, MediaRail, MediaTile, useMediaTitle } from "./media-gallery";
 import type { Target } from "./target";
 
 interface MediaStripProps {
@@ -28,18 +28,17 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
     "mediaLinks",
     (row) => row.targetKind === target.kind && row.targetId === target.id
   );
+  const titleOf = useMediaTitle();
 
   return (
     <MediaRail>
       {links.map((link) => {
         const item = snapshot.media.get(link.mediaId);
-        const title =
-          item?.title ?? item?.originalName ?? t("panels.media.untitled");
         return item ? (
           <MediaTile
             controls={
               <RemoveButton
-                label={t("edit.media.remove", { title })}
+                label={t("edit.media.remove", { title: titleOf(item) })}
                 onClick={() => {
                   void unlinkMedia(link);
                 }}
@@ -53,8 +52,6 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
       })}
       {gone.map(({ row, restore }) => {
         const item = stored.media.get(row.mediaId);
-        const title =
-          item?.title ?? item?.originalName ?? t("panels.media.untitled");
         return item ? (
           <MediaTile
             below={
@@ -64,7 +61,7 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
             }
             controls={
               <RestoreButton
-                label={t("edit.media.restore", { title })}
+                label={t("edit.media.restore", { title: titleOf(item) })}
                 onClick={restore}
               />
             }

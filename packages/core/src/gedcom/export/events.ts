@@ -6,20 +6,19 @@ import {
   isOccurrenceTag,
 } from "../shared/events.ts";
 import { encodeRoleCode, encodeRoleText } from "../shared/roles.ts";
-import { node, pointerNode } from "../syntax/index.ts";
+import { node, pointerNode, VOID_POINTER } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
   inSortOrder,
   isModern,
   markWritten,
+  piece,
   present,
   withExtensions,
   xrefOf,
 } from "./context.ts";
 import type { ExportContext } from "./context.ts";
 import { attachmentNodes, dateNode, placeNode } from "./details.ts";
-
-const VOID_POINTER = "@VOID@";
 
 /** GEDCOM 7: event-level `ASSO` + `ROLE`, `@VOID@` for a bare name. */
 const associationNode = (
@@ -29,14 +28,10 @@ const associationNode = (
 ): GedcomNode => {
   const role = encodeRoleCode(participant);
   const children = present([
-    participant.personPhrase
-      ? node("PHRASE", participant.personPhrase)
-      : undefined,
-    node("ROLE", role.code, [
-      role.phrase ? node("PHRASE", role.phrase) : undefined,
-    ]),
-    participant.age ? node("_AGE", participant.age) : undefined,
-    participant.note ? node("NOTE", participant.note) : undefined,
+    piece("PHRASE", participant.personPhrase),
+    node("ROLE", role.code, [piece("PHRASE", role.phrase)]),
+    piece("_AGE", participant.age),
+    piece("NOTE", participant.note),
   ]);
   return pointerNode(
     "ASSO",
@@ -53,12 +48,10 @@ const sharedNode = (
 ): GedcomNode => {
   const role = encodeRoleText(participant);
   const children = present([
-    xref && participant.personPhrase
-      ? node("PHRASE", participant.personPhrase)
-      : undefined,
-    role ? node("ROLE", role) : undefined,
-    participant.age ? node("_AGE", participant.age) : undefined,
-    participant.note ? node("NOTE", participant.note) : undefined,
+    xref ? piece("PHRASE", participant.personPhrase) : undefined,
+    piece("ROLE", role),
+    piece("_AGE", participant.age),
+    piece("NOTE", participant.note),
   ]);
   const merged = withExtensions(ctx, children, participant.extensions);
   return xref
@@ -110,21 +103,19 @@ const typeDescription = (event: LifeEvent, tag: string): string | undefined => {
 /** TYPE: the label of a generic event, or of a custom tag that has one. */
 const typeNode = (event: LifeEvent, tag: string): GedcomNode | undefined => {
   if (isGenericEventTag(tag)) {
-    const label = event.customLabel ?? eventLabelOfType(event.type);
-    return label ? node("TYPE", label) : undefined;
+    return piece("TYPE", event.customLabel ?? eventLabelOfType(event.type));
   }
   const description = typeDescription(event, tag);
   if (description) {
     return node("TYPE", description);
   }
-  const hasLabel =
-    event.type === "custom" && event.customLabel && event.customLabel !== tag;
-  return hasLabel ? node("TYPE", event.customLabel ?? "") : undefined;
+  const hasLabel = event.type === "custom" && event.customLabel !== tag;
+  return hasLabel ? piece("TYPE", event.customLabel) : undefined;
 };
 
 const DETAIL_TAGS: ReadonlySet<string> = new Set(["DATE", "PLAC"]);
 
-export interface EventScope {
+interface EventScope {
   isFamily: boolean;
   /** The participant row of the person the event is written under. */
   principal?: EventParticipant;
@@ -133,7 +124,7 @@ export interface EventScope {
 }
 
 /** One event or attribute structure, `NO <tag>` when it is negated. */
-export const eventNode = (
+const eventNode = (
   ctx: ExportContext,
   event: LifeEvent,
   scope: EventScope
@@ -153,11 +144,11 @@ export const eventNode = (
       typeNode(event, tag),
       dateNode(ctx, event.dateValue),
       placeNode(ctx, event.placeId, extensions),
-      event.address ? node("ADDR", event.address) : undefined,
-      event.agency ? node("AGNC", event.agency) : undefined,
-      event.cause ? node("CAUS", event.cause) : undefined,
-      principal?.age ? node("AGE", principal.age) : undefined,
-      event.uid ? node("UID", event.uid) : undefined,
+      piece("ADDR", event.address),
+      piece("AGNC", event.agency),
+      piece("CAUS", event.cause),
+      piece("AGE", principal?.age),
+      piece("UID", event.uid),
       scope.needsPrimaryFlag ? node("_PRIM", "Y") : undefined,
       event.description && !typeDescription(event, tag)
         ? node("NOTE", event.description, [node("_DESC", "Y")])

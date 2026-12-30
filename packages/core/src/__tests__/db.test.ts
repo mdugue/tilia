@@ -18,6 +18,15 @@ describe("uuidv7", () => {
     expect(ids.toSorted()).toEqual(ids);
     expect(new Set(ids).size).toBe(ids.length);
   });
+
+  test("the ids of a large import do not run ahead of the clock", () => {
+    let last = "";
+    for (let made = 0; made < 20_000; made += 1) {
+      last = uuidv7();
+    }
+    const madeAt = Number.parseInt(last.replace("-", "").slice(0, 12), 16);
+    expect(madeAt - Date.now()).toBeLessThan(1000);
+  });
 });
 
 describe("migrations", () => {

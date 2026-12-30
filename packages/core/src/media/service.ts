@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
+import { pushTo } from "../collections";
 import { dateToColumns } from "../dates";
 import type { HistoricalDate } from "../dates";
 import type {
@@ -133,6 +134,19 @@ const storeFile = async (
   };
 };
 
+/** The item that has these bytes already, if the project knows them. */
+const itemWithBytes = async (
+  store: TreeStore,
+  sha256: string
+): Promise<string | null> => {
+  const [existing] = await store.db
+    .select({ id: mediaItems.id })
+    .from(mediaItems)
+    .where(and(eq(mediaItems.sha256, sha256), isNull(mediaItems.deletedAt)))
+    .limit(1);
+  return existing?.id ?? null;
+};
+
 /**
  * Hashes a file, stores its bytes once and embeds a thumbnail in the row
  * it returns. `known` names an item with the same bytes that is not stored
@@ -143,19 +157,11 @@ export const stageMedia = async (
   file: MediaImport,
   known?: (sha256: string) => string | null
 ): Promise<StagedMedia> => {
-  const { store } = services;
   const sha256 = await sha256Hex(file.bytes);
-  const unstored = known?.(sha256) ?? null;
-  if (unstored !== null) {
-    return { deduplicated: true, mediaId: unstored, sha256 };
-  }
-  const [existing] = await store.db
-    .select({ id: mediaItems.id })
-    .from(mediaItems)
-    .where(and(eq(mediaItems.sha256, sha256), isNull(mediaItems.deletedAt)))
-    .limit(1);
-  if (existing) {
-    return { deduplicated: true, mediaId: existing.id, sha256 };
+  const existing =
+    known?.(sha256) ?? (await itemWithBytes(services.store, sha256));
+  if (existing !== null) {
+    return { deduplicated: true, mediaId: existing, sha256 };
   }
   return {
     deduplicated: false,
@@ -187,7 +193,9 @@ export const importMedia = async (
   return { deduplicated: false, mediaId, sha256: staged.sha256 };
 };
 
-const waitingKey = (path: string): string => fileNameOfPath(path).toLowerCase();
+/** A Mac hands out "ü" as "u" and its dots; the file may name it as one. */
+const waitingKey = (path: string): string =>
+  fileNameOfPath(path).toLowerCase().normalize("NFC");
 
 /** The items that wait for a file, by the name of that file. */
 export type WaitingMedia = Map<string, string[]>;
@@ -202,10 +210,7 @@ export const waitingMedia = async (store: TreeStore): Promise<WaitingMedia> => {
     );
   const waiting: WaitingMedia = new Map();
   for (const row of rows) {
-    const key = waitingKey(row.originalName ?? "");
-    const ids = waiting.get(key) ?? [];
-    ids.push(row.id);
-    waiting.set(key, ids);
+    pushTo(waiting, waitingKey(row.originalName ?? ""), row.id);
   }
   return waiting;
 };
@@ -228,12 +233,7 @@ export const supplyMissingMedia = async (
   }
   const { store } = services;
   const sha256 = await sha256Hex(file.bytes);
-  const [existing] = await store.db
-    .select({ id: mediaItems.id })
-    .from(mediaItems)
-    .where(and(eq(mediaItems.sha256, sha256), isNull(mediaItems.deletedAt)))
-    .limit(1);
-  if (existing) {
+  if ((await itemWithBytes(store, sha256)) !== null) {
     return null;
   }
   const columns = await storeFile(services, file, sha256);

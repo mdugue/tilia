@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { toCanonical } from "../canonical";
 import { fromJdn } from "../jdn";
-import { parseDate } from "../parse";
+import { dayWithoutYear, parseDate } from "../parse";
 import type { DatePoint, HistoricalDate } from "../types";
 
 /** Input and the canonical form of what it must parse to. */
@@ -108,6 +108,13 @@ const CASES: readonly (readonly [string, string])[] = [
   ["13 Tishrei 5600", "HEBREW 13 TSH 5600"],
   ["1 Adar II 5784", "HEBREW 1 ADS 5784"],
   ["5600 (hebr.)", "HEBREW 5600"],
+  ["Mai 5 n. Chr.", "MAY 5"],
+  ["05.5 n. Chr.", "MAY 5"],
+  // A day without a year is no month of the year 5
+  ["12.5.", "(12.5.)"],
+  ["12.5", "(12.5)"],
+  ["May 5", "(May 5)"],
+  ["um 12.5.", "(um 12.5.)"],
   // Not dates
   ["(unbekannt)", "(unbekannt)"],
   ["irgendwann", "(irgendwann)"],
@@ -289,4 +296,24 @@ describe("parseDate", () => {
       "@#DHEBREW@ "
     );
   });
+});
+
+test("a day without a year is recognised as one", () => {
+  const may12 = { day: 12, month: 5 };
+  for (const text of ["12.5.", "12.5", "12. 5.", "12. Mai", "May 12", "12/5"]) {
+    expect([text, dayWithoutYear(text)]).toEqual([text, may12]);
+  }
+  expect(dayWithoutYear("5/12", { locale: "en" })).toEqual(may12);
+  expect(dayWithoutYear("29.2.")).toEqual({ day: 29, month: 2 });
+  for (const text of [
+    "",
+    "12",
+    "1743",
+    "12.1743",
+    "Ostern",
+    "32.5.",
+    "um 12.5.",
+  ]) {
+    expect([text, dayWithoutYear(text)]).toEqual([text, null]);
+  }
 });

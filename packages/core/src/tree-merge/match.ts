@@ -1,3 +1,4 @@
+import { identityOf } from "../ids";
 import { isCloselyDated, shares } from "../sanity/likeness";
 import { relativesOf } from "../snapshot/selectors";
 import type { KinRelation } from "../snapshot/selectors";
@@ -305,6 +306,13 @@ export const pairPersons = (
 ): PersonPair[] => {
   const pairing = new Pairing(here, incoming, apart);
   pairing.byAnswer(same);
+  // By its own identity first: one that took in a duplicate answers to the
+  // identity of that one too, and both may still be here.
+  pairing.byKeys(
+    (person) => [identityOf(person)],
+    ({ uid }) => (uid ? [uid] : []),
+    "identity"
+  );
   pairing.byKeys(identitiesOf, fileIdentitiesOf, "identity");
   pairing.byKeys(referenceKeysOf, referenceKeysOf, "reference");
   pairing.walkFamilies(pairing.pairs);

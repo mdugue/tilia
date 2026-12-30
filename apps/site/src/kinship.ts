@@ -15,12 +15,12 @@ export interface KinSteps {
   up: number;
 }
 
-/** Repeated up to two times, counted from three on. */
+/** "Ur", "Urur", from three on counted: "3×-Ur". */
 const urDe = (count: number): string => {
   if (count <= 0) {
     return "";
   }
-  return count <= 2 ? "Ur".repeat(count) : `${count}×-Ur`;
+  return count <= 2 ? `Ur${"ur".repeat(count - 1)}` : `${count}×-Ur`;
 };
 
 const lowerFirst = (text: string): string =>
@@ -77,11 +77,8 @@ export const kinTermDe = ({ down, up }: KinSteps, sex: KinSex): string => {
 
 const ORDINALS = ["", "first", "second", "third", "fourth", "fifth", "sixth"];
 
-const ordinal = (number: number): string => {
-  const word = ORDINALS[number];
-  if (word) {
-    return word;
-  }
+/** "1st", "2nd", "11th". */
+export const shortOrdinal = (number: number): string => {
   const tens = number % 100;
   if (tens >= 11 && tens <= 13) {
     return `${number}th`;
@@ -94,18 +91,8 @@ const ordinal = (number: number): string => {
   return `${number}${suffixes[number % 10] ?? "th"}`;
 };
 
-const shortOrdinal = (number: number): string => {
-  const tens = number % 100;
-  if (tens >= 11 && tens <= 13) {
-    return `${number}th`;
-  }
-  const suffixes: Readonly<Record<number, string>> = {
-    1: "st",
-    2: "nd",
-    3: "rd",
-  };
-  return `${number}${suffixes[number % 10] ?? "th"}`;
-};
+const ordinal = (number: number): string =>
+  ORDINALS[number] || shortOrdinal(number);
 
 /** "great-", "great-great-", "3rd great-". */
 const greatEn = (count: number): string => {

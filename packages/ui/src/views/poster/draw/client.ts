@@ -66,7 +66,7 @@ const pictureOf = async (href: string): Promise<ImageBitmap | null> => {
   }
 };
 
-export const createDrawer = (): Drawer => {
+const createDrawer = (): Drawer => {
   const worker = new Worker(new URL("draw.worker.ts", import.meta.url), {
     type: "module",
   });

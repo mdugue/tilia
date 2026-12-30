@@ -1,4 +1,5 @@
-import { dateToColumns, fromGedcom } from "../../dates";
+import { pushTo } from "../../collections";
+import { dateToColumns } from "../../dates";
 import { mimeTypeOf } from "../../media/service";
 import type { CropRect } from "../../ports";
 import type { GedcomExtensionNode, mediaItems } from "../../schema";
@@ -11,6 +12,7 @@ import {
   dispatch,
   newId,
   orNull,
+  plainDateOf,
   preserve,
   preserveShell,
   shellNode,
@@ -18,9 +20,9 @@ import {
   warn,
 } from "./context.ts";
 import type {
-  Handler,
   Handlers,
   ImportContext,
+  MissingMedia,
   ResolvedMedia,
   Target,
 } from "./context.ts";
@@ -42,25 +44,31 @@ interface ItemState {
 const AREA =
   /^\{?\s*(?<left>\d+)\s*,\s*(?<top>\d+)\s*,\s*(?<right>\d+)\s*,\s*(?<bottom>\d+)\s*\}?$/u;
 
-const readTitle: Handler<ItemState> = (_ctx, state, titl) => {
-  if (state.patch.title || !titl.value || titl.children.length > 0) {
+/** Takes a title the item does not have yet; the same one says nothing new. */
+const takeTitle = (patch: ItemPatch, titl: GedcomNode): boolean => {
+  if (!titl.value || (patch.title && patch.title !== titl.value)) {
     return false;
   }
-  state.patch.title = titl.value;
+  patch.title = titl.value;
   return true;
 };
 
 const OBJECT_HANDLERS: Handlers<ItemState> = new Map([
-  ["TITL", readTitle],
+  [
+    "TITL",
+    (_ctx, state, titl) =>
+      titl.children.length === 0 && takeTitle(state.patch, titl),
+  ],
   ["FORM", (_ctx, _state, form) => form.children.length === 0],
   ["UID", (ctx, state, uid) => takeUid(ctx, state.patch, uid)],
   [
     "_DATE",
     (_ctx, state, date) => {
-      if (state.patch.dateValue || date.children.length > 0) {
+      const parsed = plainDateOf(date);
+      if (state.patch.dateValue || !parsed) {
         return false;
       }
-      Object.assign(state.patch, dateToColumns(fromGedcom(date.value ?? "")));
+      Object.assign(state.patch, dateToColumns(parsed));
       return true;
     },
   ],
@@ -75,7 +83,8 @@ const OBJECT_HANDLERS: Handlers<ItemState> = new Map([
         state.patch.transcriptionStatus = status;
         return true;
       }
-      if (text !== undefined && !state.patch.description) {
+      const { description } = state.patch;
+      if (text !== undefined && (!description || description === text)) {
         state.patch.description = text;
         return true;
       }
@@ -103,6 +112,7 @@ const formShell = (
   return preserveShell(ctx, form, leftover);
 };
 
+/** What a FILE says that Urahn has no field for. */
 const readFile = (
   ctx: ImportContext,
   file: GedcomNode,
@@ -110,43 +120,77 @@ const readFile = (
 ): GedcomExtensionNode[] => {
   const inner: GedcomExtensionNode[] = [];
   for (const child of file.children) {
-    if (child.tag === "TITL" && child.value && !patch.title) {
-      patch.title = child.value;
+    if (child.tag === "TITL" && takeTitle(patch, child)) {
+      inner.push(...preserveShell(ctx, child, child.children));
     } else if (child.tag === "_ONAME" && child.value) {
       patch.originalName = child.value;
+      inner.push(...preserveShell(ctx, child, child.children));
     } else if (child.tag === "FORM") {
       inner.push(...formShell(ctx, child, file.value ?? ""));
     } else {
       inner.push(...preserve(ctx, [child]));
     }
   }
-  return inner.length === 0 ? [] : [shellNode(file, inner)];
+  return inner;
 };
+
+/** Kept structures with those of `more` that are not among them already. */
+const addNew = (
+  kept: readonly GedcomExtensionNode[],
+  more: readonly GedcomExtensionNode[]
+): GedcomExtensionNode[] => {
+  const known = new Set(kept.map((extension) => JSON.stringify(extension)));
+  return [
+    ...kept,
+    ...more.filter((extension) => !known.has(JSON.stringify(extension))),
+  ];
+};
+
+const isFileShell = (extension: GedcomExtensionNode): boolean =>
+  extension.tag === "FILE" && Boolean(extension.shell);
 
 interface ResolvedFile {
   file: GedcomNode;
   media: ResolvedMedia;
 }
 
+/** Two records of one file with identities of their own are two pictures. */
+const isSamePicture = (known: MissingMedia, uids: readonly string[]): boolean =>
+  uids.length === 0 ||
+  known.uids.size === 0 ||
+  uids.some((uid) => known.uids.has(uid));
+
 /**
  * The item of a file that is named but did not come along: it is
  * catalogued without its bytes, so its title, its links and the portraits
- * it is are there, and the file can be handed in later.
+ * it is are there, and the file can be handed in later. Without the bytes
+ * a name says little: a tree has many a "Scan 1.jpg".
  */
-const missingItem = (ctx: ImportContext, path: string): ResolvedMedia => {
+const missingItem = (
+  ctx: ImportContext,
+  path: string,
+  object: GedcomNode
+): ResolvedMedia => {
   const key = mediaPathKey(path);
-  const known = ctx.missingMedia.get(key);
+  const uids = findChildren(object, "UID").flatMap(({ value }) => value ?? []);
+  const known = ctx.missingMedia
+    .get(key)
+    ?.find((item) => isSamePicture(item, uids));
   if (known) {
+    for (const uid of uids) {
+      known.uids.add(uid);
+    }
     return known;
   }
-  const media: ResolvedMedia = {
+  const media: MissingMedia = {
     height: null,
     isNew: true,
     mediaId: newId(),
     missingPath: path,
+    uids: new Set(uids),
     width: null,
   };
-  ctx.missingMedia.set(key, media);
+  pushTo(ctx.missingMedia, key, media);
   return media;
 };
 
@@ -166,13 +210,16 @@ const resolveFiles = (
     } else if (path === "" || isRemotePath(written)) {
       missing.push(file);
     } else {
-      resolved.push({ file, media: missingItem(ctx, path) });
+      resolved.push({ file, media: missingItem(ctx, path, object) });
     }
   }
   return { missing, resolved };
 };
 
-/** Fills the catalogue row of a file, stored or missing, from its OBJE data. */
+/**
+ * Fills the catalogue row of a file, stored or missing, from its OBJE data.
+ * A second record of the same file adds what the first one did not say.
+ */
 const describeItem = (
   ctx: ImportContext,
   entry: ResolvedFile,
@@ -180,7 +227,7 @@ const describeItem = (
   xref: string | undefined
 ): void => {
   const state: ItemState = {
-    patch: {
+    patch: ctx.mediaUpdates.get(entry.media.mediaId) ?? {
       description: null,
       gedcomXref: xref ?? null,
       originalName: entry.media.missingPath ?? baseName(entry.file.value ?? ""),
@@ -189,16 +236,25 @@ const describeItem = (
     },
     target: { id: entry.media.mediaId, kind: "media" },
   };
-  const extensions = readFile(ctx, entry.file, state.patch);
+  const kept = state.patch.extensions ?? [];
+  const inFile = addNew(
+    kept.find(isFileShell)?.children ?? [],
+    readFile(ctx, entry.file, state.patch)
+  );
   const leftover = dispatch(ctx, state, shared, OBJECT_HANDLERS);
-  extensions.push(...preserve(ctx, leftover));
-  state.patch.extensions = orNull(extensions);
+  state.patch.extensions = orNull([
+    ...(inFile.length === 0 ? [] : [shellNode(entry.file, inFile)]),
+    ...addNew(
+      kept.filter((extension) => !isFileShell(extension)),
+      preserve(ctx, leftover)
+    ),
+  ]);
   ctx.mediaUpdates.set(entry.media.mediaId, state.patch);
 };
 
 const LINK_ONLY_TAGS: ReadonlySet<string> = new Set(["FILE", "_PRIM"]);
 
-export interface MappedObject {
+interface MappedObject {
   items: ResolvedMedia[];
   /** Structures of a repeated object that no catalogue row took. */
   unclaimed: GedcomNode[];
@@ -208,7 +264,7 @@ export interface MappedObject {
  * Maps an OBJE record or inline object: one media item per FILE that
  * names a file, with or without its bytes. Returns null when it names none.
  */
-export const mapMediaObject = (
+const mapMediaObject = (
   ctx: ImportContext,
   object: GedcomNode
 ): MappedObject | null => {
@@ -222,14 +278,18 @@ export const mapMediaObject = (
   const unclaimed: GedcomNode[] = [];
   for (const [index, entry] of resolved.entries()) {
     const extras = index === 0 ? [...shared, ...missing] : [];
-    const isClaimable =
-      entry.media.isNew && !ctx.mediaUpdates.has(entry.media.mediaId);
-    if (isClaimable) {
+    const known = ctx.mediaUpdates.get(entry.media.mediaId);
+    // An inline object of a known item describes this use of it.
+    if (entry.media.isNew && (!known || object.xref !== undefined)) {
       describeItem(ctx, entry, extras, index === 0 ? object.xref : undefined);
     } else {
+      // A title the item does not have yet belongs to this use of it.
+      const titles = index === 0 ? findChildren(entry.file, "TITL") : [];
       unclaimed.push(
-        ...extras.filter(
-          (child) => child.tag !== "FORM" && child.tag !== "TITL"
+        ...[...extras, ...titles].filter(
+          (child) =>
+            child.tag !== "FORM" &&
+            !(child.tag === "TITL" && child.value === known?.title)
         )
       );
     }
@@ -246,7 +306,7 @@ export const mapMediaRecords = (ctx: ImportContext): void => {
       if (mapped.unclaimed.length > 0) {
         warn(
           ctx,
-          `Media object ${xref} has the same file content as an existing item; its own description was not imported`
+          `Media object ${xref} has the same file content as an item of the tree; its own description was not imported`
         );
       }
     } else {
@@ -392,9 +452,7 @@ const addLink = (
   };
   ctx.rows.mediaLinks.push(link);
   if (target.kind === "person") {
-    const links = ctx.mediaLinksByPerson.get(target.id) ?? [];
-    links.push(link);
-    ctx.mediaLinksByPerson.set(target.id, links);
+    pushTo(ctx.mediaLinksByPerson, target.id, link);
   }
 };
 

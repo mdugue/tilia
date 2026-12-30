@@ -16,7 +16,9 @@ import {
   lensOf,
   MAIN_LENSES,
   mainLensOf,
+  useRoute,
 } from "../../state/router";
+import type { Route } from "../../state/router";
 import { useLens, useTreeRootId } from "../tree/root";
 import { showMainLens } from "./reach";
 import { TreeFormKeys } from "./tree-form";
@@ -76,10 +78,12 @@ const LensItem = ({ mode }: { mode: MainLens }) => {
  */
 export const LensSwitch = () => {
   const { t } = useTranslation("shell");
+  const route = useRoute();
   const shown = mainLensOf(useLens());
-  // The mark goes there with the press, not with the picture.
-  const [pressed, setPressed] = useState<{ from: MainLens; to: MainLens }>();
-  const mode = pressed?.from === shown ? pressed.to : shown;
+  // The mark goes there with the press, not with the picture. It holds only
+  // while the address is the one it was pressed at, or Back would show it.
+  const [pressed, setPressed] = useState<{ from: Route; to: MainLens }>();
+  const mode = pressed?.from === route ? pressed.to : shown;
   const rootId = useTreeRootId();
 
   const choose = (next: unknown) => {
@@ -89,7 +93,7 @@ export const LensSwitch = () => {
       // Something unsaved may keep us here.
       const now = lensOf(currentRoute());
       const isGoing = now !== null && mainLensOf(now) === lens;
-      setPressed(isGoing ? { from: shown, to: lens } : undefined);
+      setPressed(isGoing ? { from: route, to: lens } : undefined);
     }
   };
   return (

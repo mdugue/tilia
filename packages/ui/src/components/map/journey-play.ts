@@ -19,13 +19,13 @@ const FAR_KM = 5000;
 export const TURN = 0.8;
 
 /** One of those who travel goes from one place to another. */
-export interface PlayWay {
+interface PlayWay {
   /** Which of the travellers. */
   who: number;
   from: GeoPoint;
 }
 
-export interface PlayStep<Visit> {
+interface PlayStep<Visit> {
   visit: Visit;
   spot: GeoPoint;
   /** Who is there. */

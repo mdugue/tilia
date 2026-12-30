@@ -13,7 +13,6 @@ import {
 } from "remotion";
 
 import { withAlpha } from "./brand";
-import type { Tone } from "./brand";
 
 /** A point of the picture, in CSS pixels of the page it was taken from. */
 export interface Spot {
@@ -89,19 +88,12 @@ interface OpenerProps {
   seconds: number;
   /** Drawn over the shot. */
   children?: React.ReactNode;
-  /** The colour of the dark around the drawing; near black without one. */
-  tone?: Tone;
 }
 
-const NIGHT: Tone = { deep: "#0a0a09", high: "#1a1a18", mid: "#0f0f0e" };
+/** The dark around the drawing, near black. */
+const NIGHT = { deep: "#0a0a09", mid: "#0f0f0e" } as const;
 
-export const Opener = ({
-  picture,
-  flight,
-  seconds,
-  children,
-  tone = NIGHT,
-}: OpenerProps) => {
+export const Opener = ({ picture, flight, seconds, children }: OpenerProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   // Steady speed once under way, never a stop: it eases out of rest over
@@ -137,7 +129,7 @@ export const Opener = ({
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(ellipse 90% 80% at 50% 45%, ${tone.mid}, ${tone.deep})`,
+        background: `radial-gradient(ellipse 90% 80% at 50% 45%, ${NIGHT.mid}, ${NIGHT.deep})`,
         overflow: "hidden",
       }}
     >
@@ -156,7 +148,7 @@ export const Opener = ({
       {/* Haze in the distance, a warm pool of light on the focus, dark edges. */}
       <AbsoluteFill
         style={{
-          background: `linear-gradient(to bottom, ${tone.mid} 0%, transparent 38%)`,
+          background: `linear-gradient(to bottom, ${NIGHT.mid} 0%, transparent 38%)`,
         }}
       />
       <AbsoluteFill
@@ -167,7 +159,7 @@ export const Opener = ({
       />
       <AbsoluteFill
         style={{
-          background: `radial-gradient(ellipse 80% 75% at 50% 45%, transparent 45%, ${withAlpha(tone.deep, 0.85)} 100%)`,
+          background: `radial-gradient(ellipse 80% 75% at 50% 45%, transparent 45%, ${withAlpha(NIGHT.deep, 0.85)} 100%)`,
         }}
       />
       {children}

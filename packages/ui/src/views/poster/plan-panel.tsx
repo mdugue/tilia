@@ -21,7 +21,7 @@ import { SwitchRow } from "./section-title";
 import type { Plan } from "./use-plan";
 
 /** How a plan is looked at: one of its sides laid flat, or folded up in the hand. */
-export const PLAN_SIDES = ["front", "back", "folded"] as const;
+const PLAN_SIDES = ["front", "back", "folded"] as const;
 export type PlanSide = (typeof PLAN_SIDES)[number];
 
 /** A line of explanation under a control. */

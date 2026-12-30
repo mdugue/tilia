@@ -1470,6 +1470,11 @@ e2e(
     await button(first, t("poster:reach.all")).click();
     await expect(first).toHaveCount(0);
     await expect(degree).toHaveText(t("poster:reach.all"));
+
+    // The small picture on the start shows everyone too, as the last one:
+    // the worker lays it out while the page can be used.
+    await openRoute(app, "/poster", t("poster:title"));
+    await expect(page.locator('[data-slot="poster-small"]')).toHaveCount(4);
   }
 );
 

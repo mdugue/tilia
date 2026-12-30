@@ -11,7 +11,7 @@ export interface OpenedPath {
 }
 
 /** The event the shell sends when the system hands it more files. */
-export const OPENED_EVENT = "opened-paths";
+const OPENED_EVENT = "opened-paths";
 
 /**
  * Opens what the system handed the app, one after the other: those that

@@ -1,6 +1,7 @@
 import type { GlossaryFigure, GlossaryFigureId } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
+import { FORMAT_LOCALES } from "../routes";
 import type { SiteLocale } from "../site-locales";
 import { FIGURE_PLACES as places } from "./figure-places";
 import { imageSet } from "./shot";
@@ -17,13 +18,6 @@ const PICTURE_SMALL = 640;
 
 /** Average shared centimorgans (Shared cM Project, version 4). */
 const SHARED_CM = [3485, 2613, 1754, 866, 229, 73] as const;
-const NUMBER_LOCALES: Readonly<Record<SiteLocale, string>> = {
-  de: "de-DE",
-  en: "en-GB",
-  es: "es",
-  fr: "fr-FR",
-  pt: "pt-BR",
-};
 
 /** The words of a picture by the name of their place. */
 const wordsOf = (
@@ -40,7 +34,7 @@ const wordsOf = (
       );
     }
     case "centimorgan": {
-      const format = new Intl.NumberFormat(NUMBER_LOCALES[locale]);
+      const format = new Intl.NumberFormat(FORMAT_LOCALES[locale]);
       return Object.fromEntries(
         SHARED_CM.flatMap((cm, index) => [
           [`label${index + 1}`, labels[index] ?? ""],

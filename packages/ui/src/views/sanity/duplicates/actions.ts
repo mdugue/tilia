@@ -45,6 +45,12 @@ const followMerge = (merges: readonly RecordMerge[]): void => {
   }
 };
 
+/**
+ * A merge on its way: the page shows the records until the tree is read
+ * again, and a second press would add their names and notes once more.
+ */
+let isMerging = false;
+
 /** Makes one record of each of the merges, in one step; true once done. */
 export const storeMerges = async (
   snapshot: TreeSnapshot,
@@ -52,12 +58,17 @@ export const storeMerges = async (
   words: MergeWords,
   success: string
 ): Promise<boolean> => {
+  if (isMerging) {
+    return false;
+  }
+  isMerging = true;
   const done = await run(async () => {
     await mutate((tx) => {
       mergeRecords(tx, snapshot, merges, words);
     });
     return true;
   });
+  isMerging = false;
   if (!done) {
     return false;
   }

@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { createDemoTree, openTreeStore, placeLabel } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
-import { buildJourney, coordinatesOf } from "../geo";
+import { buildJourney, coordinatesOf, isOnEarth } from "../geo";
 
 const load = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
@@ -34,6 +34,22 @@ describe("coordinatesOf", () => {
     }
     expect(coordinatesOf(snapshot, null)).toBeNull();
     expect(coordinatesOf(snapshot, "missing")).toBeNull();
+  });
+
+  test("a latitude beyond the poles is nowhere, the place around it is", async () => {
+    const { snapshot, located, inherited } = await load();
+    const [first] = located;
+    if (!(first && inherited)) {
+      throw new Error("Demo needs a located place and one inside another");
+    }
+    expect(isOnEarth({ lat: 513.4, lng: 12.4 })).toBe(false);
+    expect(isOnEarth({ lat: -90, lng: 180 })).toBe(true);
+    const places = new Map(snapshot.places)
+      .set(first.id, { ...first, lat: 513.4, parentId: null })
+      .set(inherited.id, { ...inherited, lat: 513.4, lng: 12.4 });
+    const broken = { ...snapshot, places };
+    expect(coordinatesOf(broken, first.id)).toBeNull();
+    expect(coordinatesOf(broken, inherited.id)?.approximate).toBe(true);
   });
 });
 

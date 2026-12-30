@@ -52,11 +52,13 @@ const nameOf = (part: string, names: KeyNames, apple: boolean): string => {
   if (part === "mod" || part === "ctrl") {
     return names.ctrl;
   }
-  if (part === "shift" || part === "backspace" || part === "enter") {
+  if (
+    part === "shift" ||
+    part === "backspace" ||
+    part === "enter" ||
+    part === "home"
+  ) {
     return names[part];
-  }
-  if (part === "home") {
-    return names.home;
   }
   return OTHER_GLYPHS[part] ?? part.toUpperCase();
 };

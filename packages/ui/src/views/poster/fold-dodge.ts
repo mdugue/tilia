@@ -8,7 +8,6 @@ import {
   PARTNER_SIZE,
   PORTRAIT_SIZE,
   nameIn,
-  partnerMark,
   ROW_FONT,
   SIBLING_JOIN,
   rowWidth,
@@ -18,6 +17,7 @@ import type { Couple, PosterBox, PosterLayout, RowLabel } from "./layout";
 import type { Measure } from "./metrics";
 import { creasesOf, readableShare } from "./paper";
 import { drawingHeight, frameOf } from "./register";
+import { partnerMark } from "./rings";
 
 /*
  * On a sheet to fold names keep off the creases as far as the tree stays as
@@ -870,7 +870,7 @@ const boxesAside = (
   };
   const cutDown = (box: PosterBox): boolean => {
     const middle = box.x + box.width / 2;
-    const half = (halves.get(box.personId) ?? 0) + clear;
+    const half = (halves.get(box.key) ?? 0) + clear;
     return down.some((crease) => Math.abs(crease - middle) < half);
   };
   const aside =
@@ -1026,7 +1026,7 @@ export const onFoldedSheet = (
     return { crossed: namesOnCreases(asLaid, fit, measure), layout: asLaid };
   }
   const halves = new Map(
-    layout.boxes.map((box) => [box.personId, halfTextOf(box, measure)])
+    layout.boxes.map((box) => [box.key, halfTextOf(box, measure)])
   );
   const links = linksOf(layout);
   const piled = new Set(

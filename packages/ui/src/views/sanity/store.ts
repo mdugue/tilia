@@ -47,10 +47,7 @@ export const parseSanityState = (
       typeof stored.includeMissingSources === "boolean"
         ? stored.includeMissingSources
         : DEFAULT_PREFERENCES.includeMissingSources,
-    thresholds:
-      stored.thresholds === undefined
-        ? DEFAULT_THRESHOLDS
-        : normalizeThresholds(stored.thresholds),
+    thresholds: normalizeThresholds(stored.thresholds),
   };
 };
 

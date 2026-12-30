@@ -7,8 +7,8 @@ export const PERSON_BOX = { height: 60, width: 188 } as const;
 export type BoxDetail = "called" | "field" | "whole";
 
 /** From so wide a box on, in pixels, there is that much to read. */
-export const CALLED_FROM = 48;
-export const WHOLE_FROM = 112;
+const CALLED_FROM = 48;
+const WHOLE_FROM = 112;
 
 /*
  * The zoom of every tree of boxes (D-181). It opens with everything in it as

@@ -190,17 +190,17 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
   }, []);
   const prove = async () => {
     setLinked(candidates);
-    try {
-      await change((tx) => {
-        for (const item of chosen) {
-          linkCitation(tx, citation.id, item.target);
-        }
-      });
-    } catch (error) {
+    const done = await change((tx) => {
+      for (const item of chosen) {
+        linkCitation(tx, citation.id, item.target);
+      }
+      return true;
+    });
+    if (done) {
+      onDone();
+    } else {
       setLinked(null);
-      throw error;
     }
-    onDone();
   };
 
   return (
@@ -258,7 +258,7 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
           <div>
             <Button
               data-variant="solid"
-              disabled={count === 0}
+              disabled={count === 0 || linked !== null}
               onClick={() => {
                 void prove();
               }}

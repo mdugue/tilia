@@ -38,8 +38,13 @@ export const applyInverse = (
   return { x: (d * dx - c * dy) / det, y: (a * dy - b * dx) / det };
 };
 
-const STEP = /(?<name>[a-z]+)\s*\((?<numbers>[^)]*)\)/giu;
 const NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/giu;
+
+/** The numbers in a piece of SVG text: a path or a `transform`. */
+export const numbersIn = (text: string | undefined): number[] =>
+  (text?.match(NUMBER) ?? []).map(Number);
+
+const STEP = /(?<name>[a-z]+)\s*\((?<numbers>[^)]*)\)/giu;
 const HALF_TURN = 180;
 
 const stepOf = (name: string, n: number[]): Matrix => {
@@ -82,8 +87,8 @@ export const matrixOf = (transform: string | undefined): Matrix => {
   }
   let matrix = IDENTITY;
   for (const { groups } of transform.matchAll(STEP)) {
-    const numbers = (groups?.numbers?.match(NUMBER) ?? []).map(Number);
-    matrix = multiply(matrix, stepOf(groups?.name ?? "", numbers));
+    const step = stepOf(groups?.name ?? "", numbersIn(groups?.numbers));
+    matrix = multiply(matrix, step);
   }
   return matrix;
 };
@@ -94,6 +99,22 @@ export interface Box {
   right: number;
   bottom: number;
 }
+
+/** A box around nothing yet, to take points into (`grow`). */
+export const emptyBox = (): Box => ({
+  bottom: Number.NEGATIVE_INFINITY,
+  left: Number.POSITIVE_INFINITY,
+  right: Number.NEGATIVE_INFINITY,
+  top: Number.POSITIVE_INFINITY,
+});
+
+/** Takes the point `x`, `y` into `box`. */
+export const grow = (box: Box, x: number, y: number): void => {
+  box.left = Math.min(box.left, x);
+  box.right = Math.max(box.right, x);
+  box.top = Math.min(box.top, y);
+  box.bottom = Math.max(box.bottom, y);
+};
 
 /** The upright box around a box that `matrix` moved and turned. */
 export const boxUnder = (matrix: Matrix, box: Box): Box => {

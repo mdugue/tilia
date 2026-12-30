@@ -19,44 +19,35 @@ export const ViewOptions = () => {
   const { t } = useTranslation("graph");
   const { expanded, includeSiblings, includePartners, includeCircle } =
     useGraphLook();
-  const hasExpansion = expanded.size > 0;
   return (
     <>
       <Toggle
         className={TOUCH}
         pressed={includeSiblings}
-        onPressedChange={(pressed) => {
-          setIncludeSiblings(pressed);
-        }}
+        onPressedChange={setIncludeSiblings}
       >
         {t("toolbar.siblings")}
       </Toggle>
       <Toggle
         className={TOUCH}
         pressed={includePartners}
-        onPressedChange={(pressed) => {
-          setIncludePartners(pressed);
-        }}
+        onPressedChange={setIncludePartners}
       >
         {t("toolbar.partners")}
       </Toggle>
       <Toggle
         className={TOUCH}
         pressed={includeCircle}
-        onPressedChange={(pressed) => {
-          setIncludeCircle(pressed);
-        }}
+        onPressedChange={setIncludeCircle}
       >
         {t("toolbar.circle")}
       </Toggle>
       <Button
         className={TOUCH}
         data-variant="ghost"
-        disabled={!hasExpansion}
+        disabled={expanded.size === 0}
         focusableWhenDisabled
-        onClick={() => {
-          resetBranches();
-        }}
+        onClick={resetBranches}
       >
         <RotateCcwIcon aria-hidden="true" />
         {t("toolbar.reset")}

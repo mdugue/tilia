@@ -11,6 +11,7 @@
     "src",
     "scripts",
     "*.ts",
+    "src-tauri/capabilities/default.json",
     "src-tauri/tauri.conf.json",
     "msix/identity.json"
   ]

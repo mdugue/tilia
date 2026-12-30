@@ -17,6 +17,7 @@ import type { Box, Mark, Marks } from "../src/marks";
 import type { Lang } from "../src/parts/lang";
 import { FPS } from "../src/parts/timing";
 import { demoProject } from "./demo";
+import { ffmpeg } from "./ffmpeg";
 import { hasBuild, PROJECT_NAME, serveApp } from "./serve-app";
 
 const ROOT = path.join(import.meta.dir, "..");
@@ -271,31 +272,21 @@ const encode = async (
   }
   await Promise.all(links);
   await mkdir(path.dirname(out), { recursive: true });
-  const ffmpeg = Bun.spawn(
-    [
-      "ffmpeg",
-      "-y",
-      "-loglevel",
-      "error",
-      "-framerate",
-      String(FPS),
-      "-i",
-      path.join(steady, "%06d.jpg"),
-      "-c:v",
-      "libx264",
-      "-preset",
-      "slow",
-      "-crf",
-      "12",
-      "-pix_fmt",
-      "yuv420p",
-      out,
-    ],
-    { stderr: "inherit" }
-  );
-  if ((await ffmpeg.exited) !== 0) {
-    throw new Error("ffmpeg could not encode the recording.");
-  }
+  await ffmpeg([
+    "-framerate",
+    String(FPS),
+    "-i",
+    path.join(steady, "%06d.jpg"),
+    "-c:v",
+    "libx264",
+    "-preset",
+    "slow",
+    "-crf",
+    "12",
+    "-pix_fmt",
+    "yuv420p",
+    out,
+  ]);
 };
 
 /** How a browser is opened on the app: as the recordings see it, or larger for a still. */

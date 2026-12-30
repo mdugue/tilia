@@ -26,7 +26,7 @@ export type Route =
   | ({ view: "family"; mode?: Lens; id?: string; edit?: boolean } & TreeLook)
   | { view: "person"; id: string; edit?: boolean }
   | { view: "families"; id: string; edit?: boolean }
-  | { view: "places"; id?: string; edit?: boolean }
+  | { view: "places"; id?: string; edit?: boolean; part?: "complete" }
   | { view: "sources"; id?: string; edit?: boolean }
   | { view: "media"; id?: string; edit?: boolean }
   | { view: "kinship"; id?: string; other?: string }
@@ -197,6 +197,8 @@ const isView = (value: string | undefined): value is ViewName =>
 const EDIT = "edit";
 /** The other half of "Prüfung": `#/sanity/duplicates`. */
 const DUPLICATES = "duplicates";
+/** The places that lack something, with what is known: `#/places/complete`. */
+const COMPLETE = "complete";
 /** The steps after designing a poster, the last part of their address. */
 export const POSTER_STEPS = ["print", "register"] as const;
 export type PosterStep = (typeof POSTER_STEPS)[number];
@@ -386,6 +388,29 @@ const addressOf = (path: string): string =>
     ? `#/${path}`
     : `#/${TREE_MARK}${encodeURIComponent(openTree)}/${path}`;
 
+/** The page of a view that is named by a word instead of a record's id. */
+const partRoute = (view: ViewName, name: string | undefined): Route | null => {
+  if (view === "sanity") {
+    return name === DUPLICATES ? { part: DUPLICATES, view } : { view };
+  }
+  if (view === "extra") {
+    return { page: name || undefined, view };
+  }
+  return view === "places" && name === COMPLETE
+    ? { part: COMPLETE, view }
+    : null;
+};
+
+/** The word `partRoute` reads, for the address of such a page. */
+const partOf = (route: Route): string | undefined => {
+  if (route.view === "extra") {
+    return route.page;
+  }
+  return route.view === "sanity" || route.view === "places"
+    ? route.part
+    : undefined;
+};
+
 /** `#/person/<id>`, `#/kinship/<a>/<b>`, `#/persons`, in any project. */
 export const parseRoute = (hash: string): Route => {
   const [path = "", query] = hash
@@ -408,11 +433,9 @@ export const parseRoute = (hash: string): Route => {
   if (view === "kinship") {
     return { id: id || undefined, other: other || undefined, view };
   }
-  if (view === "sanity") {
-    return id === DUPLICATES ? { part: DUPLICATES, view } : { view };
-  }
-  if (view === "extra") {
-    return { page: id || undefined, view };
+  const part = partRoute(view, id);
+  if (part) {
+    return part;
   }
   if (view === "poster") {
     return posterRoute(id, other, query);
@@ -445,6 +468,7 @@ export const formatRoute = (route: Route): string => {
     return formatPoster(route);
   }
   const parts: string[] = [route.view];
+  const named = partOf(route);
   if (route.view === "family") {
     const lens = route.mode ?? (route.id ? "graph" : null);
     if (lens) {
@@ -453,10 +477,8 @@ export const formatRoute = (route: Route): string => {
     if (route.id && lens !== "list") {
       parts.push(route.id);
     }
-  } else if (route.view === "sanity" && route.part) {
-    parts.push(route.part);
-  } else if (route.view === "extra" && route.page) {
-    parts.push(route.page);
+  } else if (named) {
+    parts.push(named);
   } else if ("id" in route && route.id) {
     parts.push(route.id);
     if ("other" in route && route.other) {

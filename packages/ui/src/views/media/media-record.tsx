@@ -8,7 +8,7 @@ import type { MediaItem } from "@urahn/core";
 import { DownloadIcon } from "lucide-react";
 
 import { DateField } from "../../components/date-field";
-import type { FieldDraft } from "../../components/edit-session";
+import { sameValue } from "../../components/edit-page";
 import { deleteRecord } from "../../components/record-actions";
 import {
   ChoiceValue,
@@ -105,7 +105,6 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
   const services = { files: project.media, store };
   const title = draft.title.trim() || mediaTitleOf(item);
   const date = labels.date(item.dateValue);
-  const fields: FieldDraft = { changes: form.changes, write: form.write };
 
   const saveCopy = async () => {
     await run(async () => {
@@ -153,7 +152,7 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
             ]
           : []
       }
-      fields={fields}
+      fields={form}
       id={item.id}
       layout="side"
       onDelete={async () => {
@@ -194,11 +193,7 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
             <Fact empty={draft.date === null} label={t("fields.date")}>
               {editing ? (
                 <span className="block max-w-64" data-quiet-labels="">
-                  <Control
-                    changed={
-                      JSON.stringify(draft.date) !== JSON.stringify(saved.date)
-                    }
-                  >
+                  <Control changed={!sameValue(draft.date, saved.date)}>
                     <DateField
                       className="w-full"
                       label={t("fields.date")}

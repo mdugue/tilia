@@ -1,4 +1,4 @@
-import { formatName, placeLabel } from "@urahn/core";
+import { fileNameOfPath, formatName, placeLabel } from "@urahn/core";
 import type {
   FamilyChild,
   LifeEvent,
@@ -171,7 +171,10 @@ const RESOLVERS: Record<
     const item = snapshot.media.get(id);
     return item
       ? {
-          label: item.title || item.originalName || wording.kind("media"),
+          label:
+            item.title ||
+            fileNameOfPath(item.originalName ?? "") ||
+            wording.kind("media"),
           route: { id, view: "media" },
         }
       : null;

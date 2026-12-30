@@ -31,6 +31,7 @@ import type {
   TargetKind,
 } from "../schema";
 import { shownForm } from "../snapshot/name-order";
+import type { TreeSnapshot } from "../snapshot/types";
 import type { InsertValues, PatchValues, Tx } from "./tx";
 
 /*
@@ -439,17 +440,27 @@ export const linkMedia = (
 
 /**
  * Takes a file off a record. A person whose portrait it was has none
- * after: the portrait is one of the person's own files.
+ * after: the portrait is one of the person's own files. It stays while
+ * the person has the file a second time, as files read in can bring it.
  */
 export const removeMediaLink = (
   tx: Tx,
+  snapshot: Pick<TreeSnapshot, "mediaLinksByMedia">,
   link: Pick<
     typeof mediaLinks.$inferSelect,
     "id" | "mediaId" | "targetId" | "targetKind"
   >
 ): void => {
   tx.remove(mediaLinks, link.id);
-  if (link.targetKind === "person") {
+  const linkedAgain = snapshot.mediaLinksByMedia
+    .get(link.mediaId)
+    ?.some(
+      (other) =>
+        other.id !== link.id &&
+        other.targetKind === link.targetKind &&
+        other.targetId === link.targetId
+    );
+  if (link.targetKind === "person" && !linkedAgain) {
     tx.updateMatching(
       persons,
       { id: link.targetId, primaryMediaId: link.mediaId },

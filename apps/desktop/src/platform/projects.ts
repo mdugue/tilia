@@ -1,5 +1,10 @@
 import { KnownProblemError } from "@urahn/core";
-import type { OpenProject, ProjectRef, UrahnPlatform } from "@urahn/core";
+import type {
+  DatabaseAdapter,
+  OpenProject,
+  ProjectRef,
+  UrahnPlatform,
+} from "@urahn/core";
 
 import { openDatabase } from "./database";
 import type { DesktopDeps } from "./deps";
@@ -13,12 +18,13 @@ import {
   joinPath,
   parentPath,
   projectNameFromFolder,
+  stripTrailingSeparators,
   uniqueProjectFolderName,
 } from "./paths";
 import { createFolderRegistry } from "./registry";
 
-export const LIBRARY_DIRECTORY_NAME = "Urahn";
-export const REGISTRY_FILE_NAME = "projects.json";
+const LIBRARY_DIRECTORY_NAME = "Urahn";
+const REGISTRY_FILE_NAME = "projects.json";
 
 export type ProjectManager = Required<
   Pick<
@@ -89,15 +95,38 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
     }
   };
 
+  /** The ports that are open on a database file. */
+  const openPorts = new Map<string, Set<DatabaseAdapter>>();
+
+  /**
+   * The backend holds one connection per file. A project opened while it is
+   * open already (its folder picked in the dialog) shares that connection,
+   * so it only closes with the last port on it.
+   */
+  const openShared = async (
+    file: string,
+    options: { create: boolean }
+  ): Promise<DatabaseAdapter> => {
+    const db = await openDatabase(invoke, file, options);
+    const ports = openPorts.get(file) ?? new Set();
+    openPorts.set(file, ports);
+    const port: DatabaseAdapter = {
+      ...db,
+      close: async () => {
+        if (ports.delete(port) && ports.size === 0) {
+          await db.close();
+        }
+      },
+    };
+    ports.add(port);
+    return port;
+  };
+
   const open = async (
     folder: string,
     options: { create: boolean }
   ): Promise<OpenProject> => {
-    const db = await openDatabase(
-      invoke,
-      join(folder, DATABASE_FILE_NAME),
-      options
-    );
+    const db = await openShared(join(folder, DATABASE_FILE_NAME), options);
     const ref = (await describe(folder)) ?? {
       id: folder,
       location: "folder",
@@ -154,9 +183,13 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
 
   /**
    * Lets a project folder in and, outside the library, remembers it.
-   * `null` when the folder holds no project.
+   * `null` when the folder holds no project. macOS hands a folder over with
+   * a slash at its end; without it, it is the project the list knows.
    */
-  const adoptFolder = async (folder: string): Promise<ProjectRef | null> => {
+  const adoptFolder = async (
+    handedOver: string
+  ): Promise<ProjectRef | null> => {
+    const folder = stripTrailingSeparators(handedOver);
     const isProject =
       isProjectFolderName(baseName(folder)) && (await allow(folder, false));
     if (!isProject) {
@@ -178,12 +211,13 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
     if (typeof selection !== "string") {
       return null;
     }
-    if (!(await adoptFolder(selection))) {
+    const ref = await adoptFolder(selection);
+    if (!ref) {
       throw new KnownProblemError("not-project", {
         params: { folder: baseName(selection) },
       });
     }
-    return await open(selection, { create: false });
+    return await open(ref.id, { create: false });
   };
 
   /**
@@ -223,7 +257,10 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
      * user: they are only forgotten, their files stay untouched.
      */
     deleteProject: async (ref) => {
-      await invoke("db_close", { path: join(ref.id, DATABASE_FILE_NAME) });
+      const file = join(ref.id, DATABASE_FILE_NAME);
+      // A port that is still held must not close a later project of this name.
+      openPorts.get(file)?.clear();
+      await invoke("db_close", { path: file });
       if (!(await isInLibrary(ref.id))) {
         await registry.forget(ref.id);
         return;
@@ -235,8 +272,14 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
 
     importProject: async (name, sqlite) => {
       const folder = await createLibraryFolder(name);
-      await fs.writeFile(join(folder, DATABASE_FILE_NAME), sqlite);
-      return await open(folder, { create: false });
+      try {
+        await fs.writeFile(join(folder, DATABASE_FILE_NAME), sqlite);
+        return await open(folder, { create: false });
+      } catch (error) {
+        // Half a database would be listed as a project that does not open.
+        await fs.remove(folder, { recursive: true }).catch(() => null);
+        throw error;
+      }
     },
 
     listProjects: async () => {

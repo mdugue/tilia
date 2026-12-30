@@ -84,6 +84,18 @@ export default defineConfig({
         ],
         maximumFileSizeToCacheInBytes: PRECACHE_LIMIT_BYTES,
         navigateFallback: "index.html",
+        // The place directory (4 MB) is only for those who complete places:
+        // it is kept from its first use on, not loaded with the shell.
+        runtimeCaching: [
+          {
+            handler: "CacheFirst",
+            options: {
+              cacheName: "places",
+              expiration: { maxEntries: 1 },
+            },
+            urlPattern: /\/assets\/gazetteer-[^/]+\.bin$/u,
+          },
+        ],
       },
     }),
   ],

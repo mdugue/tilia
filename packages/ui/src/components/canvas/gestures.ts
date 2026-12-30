@@ -135,6 +135,17 @@ export const smoothZoomFactor = ({ deltaY }: WheelSample): number => {
   return Math.exp(-pixels * SMOOTH_RATE);
 };
 
+/**
+ * Whether a mouse moves without a button. A press on somebody whose release
+ * went elsewhere (over the edge of the canvas, to a menu of the system) is
+ * over then, and must not become a drag that nobody holds.
+ */
+export const isLetGo = ({
+  buttons,
+  pointerType,
+}: Pick<PointerEvent, "buttons" | "pointerType">): boolean =>
+  pointerType === "mouse" && buttons === 0;
+
 /** Where the view was at a moment of a drag, in screen pixels. */
 export interface DragSample {
   time: number;

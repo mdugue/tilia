@@ -15,7 +15,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { homePersonOf } from "@urahn/core";
+import { homePersonOf, sortedPersons } from "@urahn/core";
 import { SearchIcon, UserPlusIcon, UserRoundPenIcon } from "lucide-react";
 import { useLayoutEffect, useMemo, useState } from "react";
 
@@ -119,7 +119,7 @@ const useStartGroups = (exclude: ReadonlySet<string>): Group[] => {
       return groups;
     }
     const first = take(
-      buildPickerIndex(snapshot, locale).map((entry) => entry.id),
+      sortedPersons(snapshot, locale).map((person) => person.id),
       BROWSE_LIMIT
     );
     return first.length > 0
@@ -130,7 +130,10 @@ const useStartGroups = (exclude: ReadonlySet<string>): Group[] => {
 
 const ROW_CLASS = "min-h-14 gap-3 rounded-xl px-2.5 py-2";
 
-type BodyProps = Omit<PersonPickerDialogProps, "open" | "onOpenChange"> & {
+type PanelProps = Omit<
+  PersonPickerDialogProps,
+  "description" | "open" | "onOpenChange"
+> & {
   /** Closes the dialog; a picker that stands in a page has none. */
   onDone?: () => void;
 };
@@ -145,7 +148,7 @@ export const PersonPickerPanel = ({
   onName,
   initialQuery = "",
   onDone,
-}: BodyProps) => {
+}: PanelProps) => {
   const { t } = useTranslation();
   const snapshot = useSnapshot();
   const locale = useLocale();
@@ -172,17 +175,17 @@ export const PersonPickerPanel = ({
     [index, query, excluded]
   );
   const startGroups = useStartGroups(excluded);
-  const searching = query.trim() !== "";
+  const typed = query.trim();
+  const searching = typed !== "";
   const named = result.hits.filter((hit) => hit.match === "name");
   const phonetic = result.hits.filter((hit) => hit.match === "phonetic");
   const available = snapshot.persons.size - excluded.size;
-  const typed = query.trim();
   const creates = onCreate !== undefined;
   const offers = useMemo(
     () => (creates ? namesToCreate(typed, surnames) : []),
     [creates, typed, surnames]
   );
-  const canName = onName !== undefined && typed !== "";
+  const canName = onName !== undefined && searching;
   const controller = useMemo(() => createCommandController(), []);
   const preferred = searching
     ? preferredEntry(
@@ -249,7 +252,7 @@ export const PersonPickerPanel = ({
       {isEmpty ? (
         <CommandEmpty className="text-muted-foreground px-4 py-10 text-center text-sm">
           {searching
-            ? t("personPicker.noMatch", { query: query.trim() })
+            ? t("personPicker.noMatch", { query: typed })
             : t("personPicker.nobody")}
         </CommandEmpty>
       ) : null}
@@ -357,21 +360,15 @@ export const PersonPickerPanel = ({
 export const PersonPickerDialog = ({
   open,
   onOpenChange,
-  title,
   description,
-  exclude,
-  onPick,
-  onCreate,
-  surnames,
-  onName,
-  initialQuery,
+  ...panel
 }: PersonPickerDialogProps) => (
   <Dialog onOpenChange={onOpenChange} open={open}>
     <DialogBackdrop />
     <DialogContent data-size="palette">
       <div className="px-4 pt-3.5">
         <DialogTitle className="font-display text-base font-semibold">
-          {title}
+          {panel.title}
         </DialogTitle>
         {description ? (
           <DialogDescription className="text-muted-foreground text-sm">
@@ -381,16 +378,10 @@ export const PersonPickerDialog = ({
       </div>
       {open ? (
         <PersonPickerPanel
-          exclude={exclude}
-          initialQuery={initialQuery}
-          onCreate={onCreate}
-          onName={onName}
+          {...panel}
           onDone={() => {
             onOpenChange(false);
           }}
-          onPick={onPick}
-          surnames={surnames}
-          title={title}
         />
       ) : null}
     </DialogContent>

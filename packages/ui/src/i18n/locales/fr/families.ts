@@ -10,7 +10,6 @@ export default {
     },
     frame: {
       addEnd: "Ajouter la fin",
-      addStart: "Ajouter le début",
       death: "Décès de {{name}}",
       end: "Fin",
       start: "Début",
@@ -27,7 +26,6 @@ export default {
   link: {
     description:
       "Cherchez la personne dans le projet ou créez-la à partir de son nom.",
-    person: "Personne",
     placeholder: "Rechercher une personne…",
     merged:
       "{{first}} et {{second}} avaient déjà une famille commune. Tous les enfants y figurent maintenant.",
@@ -37,7 +35,6 @@ export default {
       "family-full": "Cette famille compte déjà deux conjoints.",
       self: "Une personne ne peut pas être liée à elle-même.",
     },
-    submit: "Lier",
     title: {
       child: "Ajouter un enfant",
       parent: "Ajouter un parent",

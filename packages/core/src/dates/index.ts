@@ -1,13 +1,15 @@
 export { fromCanonical, toCanonical } from "./canonical";
-export { centuryOf, formatDate, formatYears } from "./format";
+export { formatDate } from "./format";
 export { fromGedcom, toGedcom } from "./gedcom";
 export { fromJdn, toJdn } from "./jdn";
-export { parseDate } from "./parse";
+export { dayWithoutYear, parseDate } from "./parse";
 export { fromRoman, toRoman } from "./roman";
 export {
   ageBetween,
   compareDates,
   dateToColumns,
+  isOpenAfter,
+  isOpenBefore,
   isWideDate,
   OPEN_BOUND_WINDOW_DAYS,
   sortRange,
@@ -22,3 +24,11 @@ export type {
   HistoricalDate,
   JdnRange,
 } from "./types";
+export {
+  centuryOf,
+  eraOf,
+  formatYear,
+  formatYearRange,
+  formatYears,
+  joinYears,
+} from "./years";

@@ -223,6 +223,34 @@ describe("import: malformed input", () => {
     expect(text).toContain("0 @F2@ FAM\n1 HUSB @I4@\n1 WIFE @I3@\n");
   });
 
+  test("of two notes or pictures with one id, pointers go to the first and the other is kept", async () => {
+    const { report, snapshot } = await importText(
+      `${HEADER}0 @I1@ INDI\n1 NOTE @N1@\n1 OBJE @O1@\n0 @N1@ NOTE Erste Notiz\n0 @N1@ NOTE Zweite Notiz\n0 @O1@ OBJE\n1 FILE erstes.jpg\n0 @O1@ OBJE\n1 FILE zweites.jpg\n0 TRLR\n`
+    );
+    expect(report.warnings.map((warning) => warning.message)).toEqual([
+      "Record id @N1@ is used twice; pointers go to the first",
+      "Record id @O1@ is used twice; pointers go to the first",
+    ]);
+    expect([...snapshot.notes.values()].map((note) => note.body)).toEqual([
+      "Erste Notiz",
+    ]);
+    expect(
+      [...snapshot.media.values()].map((item) => item.originalName)
+    ).toEqual(["erstes.jpg"]);
+    const { text } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    expect(text).toContain("NOTE Erste Notiz");
+    expect(text).toContain("NOTE Zweite Notiz");
+    expect(text).toContain("1 FILE erstes.jpg");
+    expect(text).toContain("1 FILE zweites.jpg");
+    const again = await importText(text);
+    expect([...again.snapshot.notes.values()].map((note) => note.body)).toEqual(
+      ["Erste Notiz"]
+    );
+  });
+
   test("duplicate record ids and records without an id", async () => {
     const { report, snapshot } = await importText(
       `${HEADER}0 @I1@ INDI\n1 NAME Erste /A/\n0 @I1@ INDI\n1 NAME Zweite /A/\n0 INDI\n1 NAME Ohne /Id/\n0 @F1@ FAM\n1 WIFE @I1@\n0 TRLR\n`

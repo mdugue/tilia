@@ -74,19 +74,6 @@ export const parseRegistry = (text: string | null): RegistryEntry[] => {
   return entries;
 };
 
-export const upsertEntry = (
-  entries: readonly RegistryEntry[],
-  entry: RegistryEntry
-): RegistryEntry[] => [
-  ...entries.filter((existing) => existing.id !== entry.id),
-  entry,
-];
-
-export const removeEntry = (
-  entries: readonly RegistryEntry[],
-  id: string
-): RegistryEntry[] => entries.filter((existing) => existing.id !== id);
-
 export const toProjectRef = (entry: RegistryEntry): ProjectRef => ({
   id: entry.id,
   location: "opfs",
@@ -96,7 +83,7 @@ export const toProjectRef = (entry: RegistryEntry): ProjectRef => ({
 
 /** Newest first. */
 export const sortProjects = (refs: readonly ProjectRef[]): ProjectRef[] =>
-  [...refs].toSorted(
+  refs.toSorted(
     (left, right) => (right.updatedAt ?? 0) - (left.updatedAt ?? 0)
   );
 
@@ -112,13 +99,15 @@ export const createRegistry = (store: KeyValueStore): ProjectRegistry => {
   const save = (entries: readonly RegistryEntry[]): void => {
     store.setItem(REGISTRY_KEY, serialiseRegistry(entries));
   };
+  const others = (id: string): RegistryEntry[] =>
+    list().filter((entry) => entry.id !== id);
   return {
     list,
     remove: (id) => {
-      save(removeEntry(list(), id));
+      save(others(id));
     },
     upsert: (entry) => {
-      save(upsertEntry(list(), entry));
+      save([...others(entry.id), entry]);
     },
   };
 };

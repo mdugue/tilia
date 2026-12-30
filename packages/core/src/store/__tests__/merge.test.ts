@@ -224,6 +224,19 @@ describe("mergePersons", () => {
     expect(after.persons.has(ids.anna)).toBe(true);
   });
 
+  test("refuses to merge a grandparent with their grandchild", async () => {
+    const { ids, store } = await setup();
+    const grandchild = await store.write((tx) => {
+      const child = addPerson(tx, { name: { given: "Emil" } });
+      addChild(tx, addFamily(tx, { partner1Id: ids.child }), child);
+      return child;
+    });
+    const snapshot = await store.snapshot();
+    expect(canMergePersons(snapshot, ids.anna, grandchild)).toBe(false);
+    expect(canMergePersons(snapshot, grandchild, ids.anna)).toBe(false);
+    expect(canMergePersons(snapshot, grandchild, ids.duplicate)).toBe(true);
+  });
+
   test("ties move over; one that would name the person itself is dropped", async () => {
     const { ids, store } = await setup();
     const godson = await store.write((tx) => {

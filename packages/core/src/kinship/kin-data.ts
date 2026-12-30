@@ -15,8 +15,9 @@ import type {
   ParentLink,
 } from "tree-utile/type";
 
-import { fromCanonical, fromJdn, toJdn } from "../dates";
+import { fromCanonical, toJdn } from "../dates";
 import type { DatePoint, DateQualifier, HistoricalDate } from "../dates";
+import { gregorianFromJdn } from "../dates/jdn";
 import type { FamilyType, ParentRelation, Sex } from "../schema";
 import { principalEvent, relationIn } from "../snapshot/selectors";
 import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
@@ -83,7 +84,11 @@ const placeholderId = (familyId: string, slot: number): string =>
 export const isPlaceholderId = (personId: string): boolean =>
   personId.startsWith(PLACEHOLDER_PREFIX);
 
-/** A Gregorian point as is; `null` when it has to be converted by day. */
+/**
+ * A Gregorian point as is; `null` when it has to be converted by day. A full
+ * date always is: the library leaves a couple out whose wedding day does not
+ * exist ("31 FEB 1850"), and with it the couple itself.
+ */
 const plainPoint = (point: DatePoint): KinDatePoint | null => {
   if (point.calendar !== "GREGORIAN" || point.bce) {
     return null;
@@ -92,39 +97,27 @@ const plainPoint = (point: DatePoint): KinDatePoint | null => {
   if (point.month === undefined) {
     return { year };
   }
-  if (point.day === undefined) {
-    return { month: point.month, year };
-  }
-  return { day: point.day, month: point.month, year };
-};
-
-/** A Julian Day Number as a proleptic Gregorian day (1 BCE is year 0). */
-const dayPoint = (jdn: number): KinDatePoint => {
-  const point = fromJdn(jdn, "GREGORIAN");
-  return {
-    day: point.day ?? 1,
-    month: point.month ?? 1,
-    year: point.bce ? 1 - point.year : point.year,
-  };
+  return point.day === undefined ? { month: point.month, year } : null;
 };
 
 const earliest = (point: DatePoint): KinDatePoint =>
-  plainPoint(point) ?? dayPoint(toJdn(point).min);
+  plainPoint(point) ?? gregorianFromJdn(toJdn(point).min);
 
 const latest = (point: DatePoint): KinDatePoint =>
-  plainPoint(point) ?? dayPoint(toJdn(point).max);
+  plainPoint(point) ?? gregorianFromJdn(toJdn(point).max);
 
 const pointSpec = (point: DatePoint, qualifier: DateQualifier): DateSpec => {
-  const plain = plainPoint(point);
+  const range = toJdn(point);
+  const plain =
+    plainPoint(point) ??
+    (range.min === range.max ? gregorianFromJdn(range.min) : null);
   if (plain) {
     const approx = APPROXIMATIONS[qualifier];
     return approx ? { approx, on: plain } : { on: plain };
   }
-  const range = toJdn(point);
-  if (range.min === range.max) {
-    return { on: dayPoint(range.min) };
-  }
-  return { between: [dayPoint(range.min), dayPoint(range.max)] };
+  return {
+    between: [gregorianFromJdn(range.min), gregorianFromJdn(range.max)],
+  };
 };
 
 /** `undefined` for free text and for periods, which say nothing certain. */
@@ -170,6 +163,37 @@ const toPerson = (
 const closerLink = (a: ParentLink, b: ParentLink): ParentLink =>
   LINK_ORDER.indexOf(a) <= LINK_ORDER.indexOf(b) ? a : b;
 
+/** The library drops all parents of a kind once a child has more of it. */
+const PARENTS_PER_LINK = 2;
+
+/** Both count as descent by birth; one takes in what the other has no room for. */
+const OTHER_BIRTH_LINK: Partial<Record<ParentLink, ParentLink>> = {
+  biological: "unknown",
+  unknown: "biological",
+};
+
+/**
+ * At most two parents of a kind for each child. Sources that disagree name a
+ * third biological parent: at most two of them are right, so the further ones
+ * are parents whose bond is not known, and all of them are still related.
+ */
+const withinLimits = (
+  links: Iterable<ParentChildInput<string>>
+): ParentChildInput<string>[] => {
+  const taken = new Map<string, number>();
+  return [...links].flatMap(({ child, parent, type: recorded }) => {
+    const type = [recorded, OTHER_BIRTH_LINK[recorded]].find(
+      (each) => each && (taken.get(`${child}|${each}`) ?? 0) < PARENTS_PER_LINK
+    );
+    if (!type) {
+      return [];
+    }
+    const key = `${child}|${type}`;
+    taken.set(key, (taken.get(key) ?? 0) + 1);
+    return [{ child, parent, type }];
+  });
+};
+
 /**
  * One link per child and parent. A pair recorded in several families (for
  * example as a step-child in one and adopted in another) keeps the closest
@@ -207,7 +231,7 @@ const collectParentLinks = (
       }
     }
   }
-  return [...links.values()];
+  return withinLimits(links.values());
 };
 
 const collectCouples = (snapshot: TreeSnapshot): CoupleInput<string>[] => {

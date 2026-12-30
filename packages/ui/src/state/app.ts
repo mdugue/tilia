@@ -10,7 +10,6 @@ import {
   DEMO_PROJECT_NAME,
   demoText,
   exportGedcom,
-  exportGedzip,
   exportUrahnArchive,
   importGedcom,
   setSurnamePrefixSplit,
@@ -40,6 +39,7 @@ import {
   exportStand,
   keepStand,
   storedBases,
+  packGedzip,
   uuidv7,
 } from "@urahn/core";
 import type {
@@ -48,6 +48,7 @@ import type {
   MergeBase,
   DraftAction,
   DraftDiff,
+  GedcomExport,
   GedcomImportReport,
   GedcomVersion,
   IncomingTree,
@@ -96,7 +97,7 @@ import { nameScriptPreference } from "./settings";
 import { forgetProjectKeys, STORAGE_KEYS } from "./storage-keys";
 import { rememberTree } from "./trees";
 
-export type AppPhase = "start" | "opening" | "ready";
+type AppPhase = "start" | "opening" | "ready";
 
 export interface AppState {
   platform: UrahnPlatform | null;
@@ -141,7 +142,7 @@ export interface AppState {
 }
 
 /** A project that could not be opened, and why. */
-export interface ProjectProblem {
+interface ProjectProblem {
   name: string;
   error: unknown;
 }
@@ -204,11 +205,48 @@ export const keepProject = (): void => {
 };
 
 /**
+ * The last thing done on a page whose work the user gave up when it was
+ * asked: a page that was stored holds no steps any more.
+ */
+let givenUp: DraftStep["states"] | undefined;
+
+/**
  * Asks the page being edited, if any, whether it may be left for another
  * project: its changes are saved or dropped first, or nothing happens.
  */
-export const mayLeaveProject = async (): Promise<boolean> =>
-  useApp.getState().project === null || (await canLeavePage());
+export const mayLeaveProject = async (): Promise<boolean> => {
+  if (useApp.getState().project === null) {
+    return true;
+  }
+  const agreed = await canLeavePage();
+  givenUp = agreed ? lastStep()?.states : undefined;
+  return agreed;
+};
+
+/**
+ * Asked once more right before the next project takes the place of the open
+ * one: reading a file in takes a while, and what was entered here meanwhile
+ * is stored like on every other way out. A page that cannot be left stays.
+ */
+const leavePage = async (): Promise<void> => {
+  const last = lastStep()?.states;
+  const isGivenUp = last !== undefined && last === givenUp;
+  if (isDrafting() && !isGivenUp && !(await mayLeaveProject())) {
+    throw new DraftUnsupportedError("Opening another project");
+  }
+};
+
+/**
+ * The project before could be worked on until now. What its page stores on
+ * the way out goes to its file on the computer as well; the page is there
+ * while that is written, so it is asked again after it.
+ */
+const leaveProject = async (): Promise<void> => {
+  await leavePage();
+  await settleProject();
+  await leavePage();
+};
+
 const EXTENSION = /\.[^.]+$/u;
 export const IMPORT_EXTENSIONS = [URAHN_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
 
@@ -232,7 +270,7 @@ const requireStore = (): TreeStore => {
 export const byRecent = (a: ProjectRef, b: ProjectRef): number =>
   (b.updatedAt ?? 0) - (a.updatedAt ?? 0);
 
-export const refreshProjects = async (): Promise<void> => {
+const refreshProjects = async (): Promise<void> => {
   const projects = await requirePlatform().listProjects();
   useApp.setState({ projects: withNames(projects) });
 };
@@ -288,12 +326,17 @@ export const refresh = async (): Promise<void> => {
     store.designs(),
     depthsOf(store),
   ]);
-  useApp.setState((state) => ({
-    ...snapshotsOf(rows, state.draft),
-    designs,
-    ...depths,
-    revision: state.revision + 1,
-  }));
+  useApp.setState((state) =>
+    // Another project was opened meanwhile: this tree is not its own.
+    state.store === store
+      ? {
+          ...snapshotsOf(rows, state.draft),
+          designs,
+          ...depths,
+          revision: state.revision + 1,
+        }
+      : {}
+  );
 };
 
 const closing = new Set<() => Promise<void>>();
@@ -309,6 +352,19 @@ export const beforeProjectCloses = (
   return () => {
     closing.delete(settle);
   };
+};
+
+/** Work in several steps on the open project, which stays open until its end. */
+const whileOpen = async <T>(work: () => Promise<T>): Promise<T> => {
+  const running = work();
+  const settled = beforeProjectCloses(async () => {
+    await Promise.allSettled([running]);
+  });
+  try {
+    return await running;
+  } finally {
+    settled();
+  }
 };
 
 const settleProject = async (): Promise<void> => {
@@ -353,20 +409,18 @@ const nothingToPrepare: Prepare<null> = async () => await Promise.resolve(null);
 /** How the address follows a project that opens, see `enterTree`. */
 type Arrival = Parameters<typeof enterTree>[0];
 
-/** The projects open one after the other, never two at once. */
-let turn: Promise<unknown> = Promise.resolve();
-
-const inTurn = async <T>(work: () => Promise<T>): Promise<T> => {
-  const before = turn;
-  const { promise, resolve } = Promise.withResolvers<null>();
-  turn = promise;
-  await before;
-  try {
-    return await work();
-  } finally {
-    resolve(null);
-  }
+/** Runs what it is given one after the other, never two at once. */
+const createQueue = () => {
+  let last: Promise<unknown> = Promise.resolve();
+  return async <T>(work: () => Promise<T>): Promise<T> => {
+    const next = last.then(work);
+    last = next.catch(() => null);
+    return await next;
+  };
 };
+
+/** The projects open one after the other. */
+const inTurn = createQueue();
 
 /** Shows a project that was just made or picked, once it is its turn. */
 const activate = async <T>(
@@ -405,14 +459,10 @@ const replaceProject = async <T>(
   arrival: Arrival = "next"
 ): Promise<T> => {
   const previous = useApp.getState().project;
-  const replaced = isUntouchedBlank(useApp.getState()) ? previous : null;
-  if (previous) {
-    await settleProject();
-  }
   useApp.setState({ phase: "opening" });
   // In the same step as the project is put into the app: a page of the one
   // before would otherwise be drawn with this one's data and stay.
-  const showProject = (id: string): void => {
+  const showProject = (id: string, isInstead: boolean): void => {
     lastProject.set(id);
     resetSections();
     resetListPlaces();
@@ -421,14 +471,13 @@ const replaceProject = async <T>(
     resetLists();
     loadHistory(id);
     // A page of the project before has no place here; it was asked first.
-    enterTree(
-      arrival === "next" && (previous === null || replaced)
-        ? "instead"
-        : arrival
-    );
+    enterTree(arrival === "next" && isInstead ? "instead" : arrival);
   };
   // What a project needs to open is said; what `prepare` builds says itself.
-  const load = async (): Promise<T> => {
+  const load = async (): Promise<{
+    prepared: T;
+    replaced: OpenProject | null;
+  }> => {
     const store = await whileBusy(
       "opening",
       async () => await openTreeStore(project.db, { name: project.ref.name })
@@ -436,13 +485,15 @@ const replaceProject = async <T>(
     const prepared = await prepare(store);
     // Only what is known of the project's files depends on it.
     await rememberTree(project.ref.id, project.db).catch(() => null);
-    openedAt = Date.now();
     const [rows, designs, depths] = await whileBusy(
       "opening",
       async () =>
         await Promise.all([store.rows(), store.designs(), depthsOf(store)])
     );
     const snapshots = snapshotsOf(rows, null);
+    await leaveProject();
+    const replaced = isUntouchedBlank(useApp.getState()) ? previous : null;
+    openedAt = Date.now();
     nameTree(project.ref.id);
     useApp.setState((state) => ({
       ...snapshots,
@@ -455,17 +506,18 @@ const replaceProject = async <T>(
       revision: state.revision + 1,
       store,
     }));
-    showProject(project.ref.id);
-    return prepared;
+    showProject(project.ref.id, previous === null || replaced !== null);
+    return { prepared, replaced };
   };
-  let prepared: T;
+  let loaded: Awaited<ReturnType<typeof load>>;
   try {
-    prepared = await load();
+    loaded = await load();
   } catch (error) {
     await project.db.close().catch(() => null);
     useApp.setState({ phase: previous ? "ready" : "start" });
     throw error;
   }
+  const { prepared, replaced } = loaded;
   if (previous && previous.db !== project.db) {
     // Switching projects (e.g. from the native menu): release the old one.
     await previous.db.close().catch(() => null);
@@ -491,6 +543,10 @@ const tryOpen = async (
     await activateKept(ref, arrival);
     return null;
   } catch (error) {
+    if (error instanceof DraftUnsupportedError) {
+      // The page being edited stays, whichever project would be next.
+      throw error;
+    }
     return { failed: error };
   }
 };
@@ -501,7 +557,7 @@ const openBlankProject = async (): Promise<void> => {
     i18n.t("start:create.defaultName")
   );
   setBlank(project.ref.id);
-  await activate(project, nothingToPrepare, "instead");
+  await activateNew(project, nothingToPrepare, "instead");
 };
 
 /**
@@ -641,12 +697,13 @@ export const loadDemoProject = async (
     return false;
   }
   const platform = requirePlatform();
+  // First, so that no empty project stays behind where it cannot be loaded.
+  const { demoPortraitProvider } = await import("../demo-portraits/provider");
   const large = kind === "large";
   const locale = currentLocale();
   const project = await platform.createProject(
     large ? LARGE_DEMO_PROJECT_NAME : demoText(locale, DEMO_PROJECT_NAME)
   );
-  const { demoPortraitProvider } = await import("../demo-portraits/provider");
   const prepare = async (store: TreeStore): Promise<void> => {
     const options = {
       derivatives: platform.derivatives,
@@ -695,15 +752,16 @@ const requireGenealogyFile = (file: PickedFile): void => {
 };
 
 /**
- * Opens a project that was just made for a file or a demo family. If that
- * fails, the project goes again, so nothing half made is left behind.
+ * Opens a project that was just made. If that fails, the project goes
+ * again, so nothing half made is left behind.
  */
 const activateNew = async <T>(
   project: OpenProject,
-  prepare: Prepare<T>
+  prepare: Prepare<T>,
+  arrival?: Arrival
 ): Promise<T> => {
   try {
-    return await activate(project, prepare);
+    return await activate(project, prepare, arrival);
   } catch (error) {
     await dropProject(project.ref).catch(() => null);
     await refreshProjects().catch(() => null);
@@ -766,8 +824,11 @@ const importAsProject = async (
   }
 };
 
-/** Imports a file once the page being edited was asked. */
-const importAsked = async (file: PickedFile): Promise<boolean> => {
+/**
+ * Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it.
+ * The caller asks `mayLeaveProject`.
+ */
+export const importAsked = async (file: PickedFile): Promise<void> => {
   const report = await whileBusy(
     "importing",
     async () =>
@@ -779,15 +840,25 @@ const importAsked = async (file: PickedFile): Promise<boolean> => {
   // The report comes once the project stands on its overview: whatever
   // is done from the report then is not undone by that way there.
   useApp.setState({ lastImport: report });
+};
+
+/** The same; false when the page being edited stays and nothing was imported. */
+export const importFile = async (file: PickedFile): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
+  await importAsked(file);
   return true;
 };
 
-/**
- * Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it.
- * False when the page being edited stays and nothing was imported.
- */
-export const importFile = async (file: PickedFile): Promise<boolean> =>
-  (await mayLeaveProject()) && (await importAsked(file));
+/** A file of another kind, in the words the app has for it. */
+export const asFamilyFileProblem = (error: unknown): unknown => {
+  if (error instanceof UnsupportedFileTypeError) {
+    const [name = ""] = error.fileNames;
+    return new KnownProblemError("not-family-file", { params: { name } });
+  }
+  return error;
+};
 
 export const pickImportFile = async (): Promise<PickedFile[]> => {
   try {
@@ -795,11 +866,7 @@ export const pickImportFile = async (): Promise<PickedFile[]> => {
       extensions: IMPORT_EXTENSIONS,
     });
   } catch (error) {
-    if (error instanceof UnsupportedFileTypeError) {
-      const [name = ""] = error.fileNames;
-      throw new KnownProblemError("not-family-file", { params: { name } });
-    }
-    throw error;
+    throw asFamilyFileProblem(error);
   }
 };
 
@@ -876,6 +943,28 @@ export const mutate = async <T>(build: (tx: Tx) => T): Promise<T> => {
 };
 
 /**
+ * `mutate` for hundreds of records at once: the search index is built anew
+ * after it, which is much faster than taking each record out of it and in
+ * again.
+ */
+export const mutateMany = async (build: (tx: Tx) => void): Promise<void> => {
+  if (isDrafting()) {
+    await mutate(build);
+    return;
+  }
+  const store = requireStore();
+  await whileOpen(async () => {
+    await store.write(build, { reindex: false });
+    try {
+      await store.rebuildSearchIndex();
+    } finally {
+      // It is stored already, so the app shows it.
+      await refresh();
+    }
+  });
+};
+
+/**
  * `mutate` for the designs kept in Gestalten and nothing else: one step in
  * the history like any other, but the tree is not read again.
  */
@@ -886,11 +975,11 @@ export const mutateDesigns = async <T>(build: (tx: Tx) => T): Promise<T> => {
     store.designs(),
     depthsOf(store),
   ]);
-  useApp.setState((state) => ({
-    designs,
-    ...depths,
-    revision: state.revision + 1,
-  }));
+  useApp.setState((state) =>
+    state.store === store
+      ? { designs, ...depths, revision: state.revision + 1 }
+      : {}
+  );
   return result;
 };
 
@@ -1199,7 +1288,7 @@ export const mergeFile = async (
   if (!project) {
     return null;
   }
-  const merged = await asLongWork(async () => {
+  const work = async (): Promise<MergedFile> => {
     const [before = null] = await store.stepsAfter(null);
     // Read before the file's media are stored: what is said of an item goes
     // by whether it was here already.
@@ -1222,30 +1311,36 @@ export const mergeFile = async (
       { reindex: false }
     );
     await store.rebuildSearchIndex();
-    return { plan, steps: await store.stepsAfter(before) };
-  });
-  await refresh();
-  return merged;
+    const steps = await store.stepsAfter(before);
+    await refresh();
+    return { plan, steps };
+  };
+  return await whileOpen(async () => await asLongWork(work));
 };
+
+/**
+ * Every step through the change history waits for the one before, from the
+ * keys as from a button: so what it says it took back is what it took back.
+ */
+const stepInTurn = createQueue();
 
 /**
  * Takes a merged file back, with the files it brought, as long as nothing
  * was changed since. False when something was.
  */
-export const undoMerge = async (steps: readonly string[]): Promise<boolean> => {
-  if (steps.length === 0) {
+export const undoMerge = async (steps: readonly string[]): Promise<boolean> =>
+  steps.length === 0 ||
+  (await stepInTurn(async () => {
+    const store = storeToStep("Undo");
+    const [newest, ...older] = await store.stepsAfter(null);
+    if (newest !== steps[0]) {
+      return false;
+    }
+    // The oldest of its steps may have left the history (`HISTORY_KEEP`).
+    await store.undo(1 + older.filter((step) => steps.includes(step)).length);
+    await refresh();
     return true;
-  }
-  const store = storeToStep("Undo");
-  const [newest, ...older] = await store.stepsAfter(null);
-  if (newest !== steps[0]) {
-    return false;
-  }
-  // The oldest of its steps may have left the history (`HISTORY_KEEP`).
-  await store.undo(1 + older.filter((step) => steps.includes(step)).length);
-  await refresh();
-  return true;
-};
+  }));
 
 /** Whether what a merge wrote is still in the open tree. */
 export const mergeStands = async ([
@@ -1277,29 +1372,28 @@ const storeToStep = (what: string): TreeStore => {
   return requireStore();
 };
 
-export const undo = async (): Promise<boolean> => {
-  const undone = await storeToStep("Undo").undo();
-  if (undone) {
-    await refresh();
-  }
-  return undone;
-};
+export const undo = async (): Promise<boolean> =>
+  await stepInTurn(async () => {
+    const undone = await storeToStep("Undo").undo();
+    if (undone) {
+      await refresh();
+    }
+    return undone;
+  });
 
-export const redo = async (): Promise<boolean> => {
-  const redone = await storeToStep("Redo").redo();
-  if (redone) {
-    await refresh();
-  }
-  return redone;
-};
+export const redo = async (): Promise<boolean> =>
+  await stepInTurn(async () => {
+    const redone = await storeToStep("Redo").redo();
+    if (redone) {
+      await refresh();
+    }
+    return redone;
+  });
 
 /** What Cmd/Ctrl+Z or Shift+Cmd/Ctrl+Z went back or forward over. */
 export type Stepped =
   | { kind: "draft" }
   | { kind: "stored"; entry: ChangeEntry | null };
-
-/** The presses still being worked through, one after the other. */
-let pressQueue: Promise<unknown> = Promise.resolve();
 
 const stepOnce = async (
   direction: "undo" | "redo"
@@ -1327,10 +1421,8 @@ const stepOnce = async (
     return null;
   }
   // Newest first: undone actions on top, the oldest of them is redone next,
-  // so the page asked for holds every undone one.
-  const entries = await store.history(
-    direction === "undo" ? 1 : await store.redoDepth()
-  );
+  // and the one below them is undone next.
+  const entries = await store.history((await store.redoDepth()) + 1);
   const entry =
     direction === "undo"
       ? entries.find((candidate) => !candidate.undone)
@@ -1352,34 +1444,50 @@ const stepOnce = async (
  * Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z: on an edit page a step of its draft,
  * elsewhere a stored change, but only one made or undone since the project
  * was opened; older ones are in the change history. `null` when there was
- * nothing to step over. Presses that come faster than a step is stored
- * wait for the one before.
+ * nothing to step over.
  */
 export const stepRecent = async (
   direction: "undo" | "redo"
-): Promise<Stepped | null> => {
-  const next = pressQueue.then(async () => await stepOnce(direction));
-  pressQueue = next.catch(() => null);
-  return await next;
-};
+): Promise<Stepped | null> =>
+  await stepInTurn(async () => await stepOnce(direction));
+
+/** How many steps in effect the list of the change history shows. */
+const HISTORY_LENGTH = 40;
+
+/**
+ * The change history as its list shows it, newest first: every undone step,
+ * since the way to one is counted through all below it, then the latest
+ * ones in effect.
+ */
+export const recentHistory = async (store: TreeStore): Promise<ChangeEntry[]> =>
+  await store.history((await store.redoDepth()) + HISTORY_LENGTH);
 
 /**
  * Jumps to the state right before (`undo`) or right after (`redo`) an action
- * of the change history by stepping through everything in between.
+ * of the change history by stepping through everything in between. `steps`
+ * was counted in a list read at `revision`: once the tree has gone on (the
+ * second press of a double click), it leads somewhere else, and nothing
+ * happens.
  */
 export const stepHistory = async (
   direction: "undo" | "redo",
-  steps: number
+  steps: number,
+  revision: number
 ): Promise<void> => {
-  const store = storeAtOnce("The change history");
-  for (let step = 0; step < steps; step += 1) {
-    const moved =
-      direction === "undo" ? await store.undo() : await store.redo();
-    if (!moved) {
-      break;
+  await stepInTurn(async () => {
+    const store = storeAtOnce("The change history");
+    if (useApp.getState().revision !== revision) {
+      return;
     }
-  }
-  await refresh();
+    for (let step = 0; step < steps; step += 1) {
+      const moved =
+        direction === "undo" ? await store.undo() : await store.redo();
+      if (!moved) {
+        break;
+      }
+    }
+    await refresh();
+  });
 };
 
 /**
@@ -1440,6 +1548,7 @@ export const setHomePerson = async (personId: string): Promise<void> => {
  * name belongs to no record, and the draft stays on top of it.
  */
 export const renameProject = async (name: string): Promise<void> => {
+  const { project } = useApp.getState();
   // A name of its own marks an empty project as one the user keeps.
   keepProject();
   await requireStore().write(
@@ -1449,7 +1558,6 @@ export const renameProject = async (name: string): Promise<void> => {
     { log: false }
   );
   await refresh();
-  const { project } = useApp.getState();
   if (project) {
     rememberName(project.ref.id, name);
     await refreshProjects();
@@ -1494,6 +1602,8 @@ export const datedBackupName = (project: string, time: number): string =>
   exportFileName(`${project} ${localDay(time)}`, "urahn");
 
 export interface ExportOptions {
+  /** The family file, where it was written already (`fileWithoutLiving`). */
+  written?: GedcomExport;
   excludeLiving?: boolean;
   /**
    * A project file to pass on: without deleted records, the change
@@ -1504,9 +1614,10 @@ export interface ExportOptions {
   fileName?: string;
 }
 
-const GEDCOM_VERSION: Record<"gedcom-7.0" | "gedcom-5.5.1", GedcomVersion> = {
+const GEDCOM_VERSION: Record<Exclude<ExportKind, "urahn">, GedcomVersion> = {
   "gedcom-5.5.1": "5.5.1",
   "gedcom-7.0": "7.0",
+  gedzip: "7.0",
 };
 
 /**
@@ -1554,29 +1665,43 @@ const buildExport = async (
   }
   const stand = await standOfExport(options);
   const kept = stand ? { stand, snapshot } : undefined;
+  const written =
+    options.written ??
+    exportGedcom(snapshot, {
+      excludeLiving: options.excludeLiving,
+      stand,
+      version: GEDCOM_VERSION[kind],
+    });
   if (kind === "gedzip") {
     return {
-      bytes: await exportGedzip({
-        files: project.media,
-        options: { ...options, stand },
-        snapshot,
-      }),
+      bytes: await packGedzip(written, project.media),
       mimeType: "application/zip",
       name,
       stand: kept,
     };
   }
-  const { bytes } = exportGedcom(snapshot, {
-    ...options,
-    stand,
-    version: GEDCOM_VERSION[kind],
-  });
   return {
-    bytes,
+    bytes: written.bytes,
     mimeType: "text/vnd.familysearch.gedcom",
     name,
     stand: kept,
   };
+};
+
+/**
+ * The family file as it is without the living, to look at before it is
+ * saved: its `tellingTitles` still name somebody the file leaves out.
+ */
+export const fileWithoutLiving = (
+  kind: Exclude<ExportKind, "urahn">
+): GedcomExport | undefined => {
+  const { snapshot } = useApp.getState();
+  return snapshot
+    ? exportGedcom(snapshot, {
+        excludeLiving: true,
+        version: GEDCOM_VERSION[kind],
+      })
+    : undefined;
 };
 
 /** The open project as one project file (`.urahn`): data, media, history. */
@@ -1641,14 +1766,16 @@ export const exportProject = async (
   kind: ExportKind,
   options: ExportOptions = {}
 ): Promise<boolean> => {
+  const store = requireStore();
   const { stand, ...file } = await whileBusy(
     "preparing",
     async () => await buildExport(kind, options)
   );
   const saved = await requirePlatform().files.saveFile(file);
-  // Only a file that was saved is a stand a copy can grow from.
-  if (saved && stand) {
-    await keepStand(requireStore(), stand.stand, stand.snapshot, Date.now());
+  // Only a file that was saved is a stand a copy can grow from, and only of
+  // the tree it was made of: another project may be open by now.
+  if (saved && stand && useApp.getState().store === store) {
+    await keepStand(store, stand.stand, stand.snapshot, Date.now());
   }
   return saved;
 };

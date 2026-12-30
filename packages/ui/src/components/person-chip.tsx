@@ -1,5 +1,4 @@
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
-import type { NameStyle } from "@urahn/core";
 
 import { useSnapshot } from "../state/app";
 import { formatRoute } from "../state/router";
@@ -13,8 +12,6 @@ interface PersonChipProps {
   personId: string;
   /** Extra text after the lifespan, e.g. a role. */
   detail?: string;
-  /** Defaults to opening the person's page. */
-  onSelect?: (personId: string) => void;
   /** Where the link leads instead of the person's page, e.g. their tree. */
   href?: string;
   /** Unique place of this chip on its page; enables the morph (`Morph`). */
@@ -23,24 +20,20 @@ interface PersonChipProps {
   inline?: boolean;
   /** Off where the name alone is enough, e.g. a list to go on with. */
   lifespan?: boolean;
-  /** "short" where the full name has no room, e.g. half a column. */
-  nameStyle?: NameStyle;
   className?: string;
 }
 
 /**
  * Person reference: portrait, name, sex dot and lifespan. A link to the person's
- * page with a preview on hover, or a button when `onSelect` picks instead.
+ * page with a preview on hover.
  */
 export const PersonChip = ({
   personId,
   detail,
-  onSelect,
   href,
   morphSlot,
   inline = false,
   lifespan = !inline,
-  nameStyle,
   className = "",
 }: PersonChipProps) => {
   const snapshot = useSnapshot();
@@ -50,40 +43,11 @@ export const PersonChip = ({
   }
   const room = inline ? "gap-1.5 px-1.5 py-0.5" : "gap-2 px-2 py-1";
   const shape = `hover:bg-control flex min-w-0 items-center rounded-md text-left transition-[background-color,scale] active:scale-[0.98] ${room} ${className}`;
-  const content = (
-    <>
-      <PersonAvatar
-        morph={morphSlot ? { slot: morphSlot } : undefined}
-        personId={personId}
-        size={inline ? "xs" : "sm"}
-      />
-      <PersonText
-        detail={detail}
-        lifespan={lifespan}
-        morphSlot={morphSlot}
-        nameStyle={nameStyle}
-        personId={personId}
-      />
-    </>
-  );
   const notePlace = () => {
     if (morphSlot) {
       notePreview(personId, morphSlot);
     }
   };
-  if (onSelect) {
-    return (
-      <button
-        className={shape}
-        onClick={() => {
-          onSelect(personId);
-        }}
-        type="button"
-      >
-        {content}
-      </button>
-    );
-  }
   return (
     <Morph
       at={
@@ -114,7 +78,17 @@ export const PersonChip = ({
         onPointerEnter={notePlace}
         payload={personId}
       >
-        {content}
+        <PersonAvatar
+          morph={morphSlot ? { slot: morphSlot } : undefined}
+          personId={personId}
+          size={inline ? "xs" : "sm"}
+        />
+        <PersonText
+          detail={detail}
+          lifespan={lifespan}
+          morphSlot={morphSlot}
+          personId={personId}
+        />
       </HoverCardTrigger>
     </Morph>
   );

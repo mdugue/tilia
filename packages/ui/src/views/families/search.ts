@@ -2,8 +2,9 @@ import { displayName, marriageOf, placeLabel } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { partnerSlots } from "../../components/editors/family-label";
+import { shortPlaceLabel } from "../../lib/place-path";
 import { fact, searchEntry } from "../../lib/search";
-import type { SearchEntry, SearchText } from "../../lib/search";
+import type { SearchEntry } from "../../lib/search";
 import { eventFact, personNames, remarkReader } from "../../lib/search-texts";
 
 /**
@@ -19,9 +20,14 @@ export const buildFamilySearchIndex = (
     const partnerIds = partnerSlots(snapshot, familyId).filter(
       (personId) => personId !== null
     );
-    // The marriage has its own columns, place included.
+    // The marriage has its own columns. Its place is named there without what
+    // it lies in, so that is a text the row does not show.
     const marriage = marriageOf(snapshot, familyId);
-    const facts: SearchText[] = [];
+    const facts = fact(
+      "event",
+      placeLabel(snapshot, marriage?.placeId, 2),
+      marriage?.id
+    );
     const remarks = [...remarksOf("family", familyId)];
     for (const event of snapshot.eventsByFamily.get(familyId) ?? []) {
       facts.push(...eventFact(snapshot, event, event.id !== marriage?.id));
@@ -34,7 +40,7 @@ export const buildFamilySearchIndex = (
     return searchEntry({
       id: familyId,
       names: partnerIds.flatMap((personId) => personNames(snapshot, personId)),
-      shown: placeLabel(snapshot, marriage?.placeId, 2),
+      shown: shortPlaceLabel(snapshot, marriage?.placeId),
       shownName: partnerIds
         .map((personId) => displayName(snapshot, personId))
         .join(" "),

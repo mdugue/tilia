@@ -1,3 +1,6 @@
+import { formatYear } from "@urahn/core";
+
+import { useLocale } from "../i18n";
 import { yearsText } from "../lib/event-year";
 import type { Years } from "../lib/event-year";
 
@@ -60,10 +63,11 @@ interface YearBandProps {
  * years stand in its title and, for screen readers, as text.
  */
 export const YearBand = ({ axis, years, quiet = false }: YearBandProps) => {
+  const locale = useLocale();
   if (!years) {
     return <span aria-hidden="true" className="urahn-year-band" />;
   }
-  const text = yearsText(years);
+  const text = yearsText(years, locale);
   const left = share(axis, years.from);
   const width = Math.max(share(axis, years.to) - left, 0);
   return (
@@ -79,16 +83,19 @@ export const YearBand = ({ axis, years, quiet = false }: YearBandProps) => {
 };
 
 /** The axis's years over the band column. */
-export const BandTicks = ({ axis }: { axis: BandAxis }) => (
-  <span aria-hidden="true" className="relative block h-4">
-    {axis.ticks.map((year) => (
-      <span
-        className="absolute top-0 -translate-x-1/2 tabular-nums rtl:translate-x-1/2"
-        key={year}
-        style={{ insetInlineStart: `${share(axis, year)}%` }}
-      >
-        {year}
-      </span>
-    ))}
-  </span>
-);
+export const BandTicks = ({ axis }: { axis: BandAxis }) => {
+  const locale = useLocale();
+  return (
+    <span aria-hidden="true" className="relative block h-4">
+      {axis.ticks.map((year) => (
+        <span
+          className="absolute top-0 -translate-x-1/2 whitespace-nowrap tabular-nums rtl:translate-x-1/2"
+          key={year}
+          style={{ insetInlineStart: `${share(axis, year)}%` }}
+        >
+          {formatYear(year, locale)}
+        </span>
+      ))}
+    </span>
+  );
+};

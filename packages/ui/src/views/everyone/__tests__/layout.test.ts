@@ -5,8 +5,12 @@ import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { nearestTo } from "../../../components/canvas/placement";
-import { groupsOfTree, layoutGroups, PHONE_SHAPE } from "../layout";
+import { syntheticSnapshot } from "../../graph/model/__tests__/fixtures";
+import { standsInCrowd } from "../../tree/picture/stands";
+import { personKey } from "../../tree/picture/types";
+import { dotKey, groupsOfTree, layoutGroups, PHONE_SHAPE } from "../layout";
 import type { Everyone } from "../layout";
+import { CHOSEN_ZOOM } from "../near";
 
 let snapshot: TreeSnapshot;
 let picture: Everyone;
@@ -48,5 +52,39 @@ describe("everybody as dots", () => {
       first
     );
     expect(nearestTo(picture.dots, { x: -500, y: -500 }, 6)).toBeNull();
+  });
+
+  test("who stands beside a partner of a later generation too is told apart", () => {
+    // Father and son marry daughter and mother.
+    const crowd = layoutGroups(
+      groupsOfTree(
+        syntheticSnapshot(
+          ["father", "first", "son", "mother", "late", "daughter"],
+          [
+            { children: ["son"], id: "f1", partners: ["father", "first"] },
+            { children: ["daughter"], id: "f2", partners: ["late", "mother"] },
+            { children: [], id: "f3", partners: ["father", "daughter"] },
+            { children: [], id: "f4", partners: ["son", "mother"] },
+          ]
+        )
+      )
+    );
+    const { beside, dots } = crowd;
+    const keys = [...dots, ...beside].map(dotKey);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(dots.map(({ personId }) => personId).toSorted()).toEqual([
+      "daughter",
+      "father",
+      "first",
+      "late",
+      "mother",
+      "son",
+    ]);
+    expect(beside.length).toBeGreaterThan(0);
+    // The view goes to their own place, and so does whoever flies there.
+    const stands = standsInCrowd(crowd, CHOSEN_ZOOM);
+    for (const { personId, x, y } of dots) {
+      expect(stands.get(personKey(personId))).toMatchObject({ x, y });
+    }
   });
 });

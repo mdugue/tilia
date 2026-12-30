@@ -411,7 +411,7 @@ export const companionsEs: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       },
       gedcom: "En GEDCOM: {gedcom}",
       invalid:
-        "Urahn no puede leer esa fecha tal como está. Prueba con «hacia 1702», «antes del 3 de mayo de 1768» o «entre 1740 y 1742».",
+        "Este campo no puede leer esa fecha. Prueba con «hacia 1702», «antes del 3 de mayo de 1768» o «entre 1740 y 1742».",
       kinds: {
         about: "Un año aproximado. Urahn lo ordena en ese año.",
         after:
@@ -435,6 +435,8 @@ export const companionsEs: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       more: "Son más personas de las que viven hoy. Así que los mismos antepasados ocupan muchos puestos, y eso es el implexo.",
       result:
         "{generations} generaciones atrás, hacia {year}, cada persona tiene sobre el papel {count} antepasados.",
+      resultOne:
+        "Una generación atrás, hacia {year}, cada persona tiene sobre el papel {count} antepasados.",
       total: "Todas las generaciones hasta ahí suman {total} puestos.",
     },
     kekule: {
@@ -464,7 +466,7 @@ export const companionsEs: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       twice: "La misma persona tiene también el {numbers}.",
     },
     kinship: {
-      alt: "Desde los antepasados comunes bajan dos líneas, {up} generaciones hasta ti y {down} hasta la otra persona. Para ti es: {term}.",
+      alt: "Desde los antepasados comunes bajan dos líneas. Generaciones hasta ti: {up}, hasta la otra persona: {down}. Para ti es: {term}.",
       collateral:
         "Parientes en línea colateral, de grado {degree} según el cómputo civil (como en el § 1589 del Código Civil alemán).",
       common: "antepasados comunes",

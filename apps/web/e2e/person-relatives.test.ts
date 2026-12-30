@@ -358,27 +358,66 @@ e2e("the circle names a witness, who then becomes a person", async (app) => {
   await expect(pageTitle(page, krause)).toBeVisible();
 });
 
+// Renate married Jürgen Peschel in 1975, when Sabine was nine. Whether she
+// grew up with them is said in the same words on all three pages.
+const RENATE = "Renate Brandt";
+const JURGEN = "Jürgen Peschel";
+
+const raisedSwitch = (page: Page, words: string) =>
+  byRole(
+    page,
+    "switch",
+    t("persons:family.raisedWithLabel", { name: SABINE, words })
+  );
+
 e2e(
-  "a step-father by marriage becomes the family she grew up in",
+  "where a step-child grew up is set and taken back on every page",
   async (app) => {
-    // Renate married Jürgen Peschel in 1975, when Sabine was nine.
-    const jurgen = "Jürgen Peschel";
+    const words = t("persons:family.raisedWith", {
+      names: `${JURGEN} und ${RENATE}`,
+    });
     const page = await openEdit(app, SABINE);
-    await button(
-      page,
-      t("persons:family.raiseLabel", { name: SABINE })
-    ).click();
+    await raisedSwitch(page, words).click();
+    await expect(raisedSwitch(page, words)).toBeChecked();
     await saveRecord(page, SABINE);
 
+    // The step-father: the same words, and the same switch.
+    await app.goto(`/person/${app.demo.personId(JURGEN)}`);
+    await expect(pageTitle(page, JURGEN)).toBeVisible();
+    await expect(page.getByText(words, { exact: true })).toBeVisible();
+
+    // The mother: Sabine stands among her children once.
+    await app.goto(`/person/${app.demo.personId(RENATE)}`);
+    await expect(pageTitle(page, RENATE)).toBeVisible();
+    await expect(page.getByText(words, { exact: true })).toBeVisible();
+    await openEdit(app, RENATE);
+    await expect(raisedSwitch(page, words)).toHaveCount(1);
+    await expect(raisedSwitch(page, words)).toBeChecked();
+    await raisedSwitch(page, words).click();
+    await expect(raisedSwitch(page, words)).not.toBeChecked();
+    await saveRecord(page, RENATE);
+
     await app.reopen();
-    await expect(pageTitle(page, SABINE)).toBeVisible();
-    await app.goto(`/person/${app.demo.personId(jurgen)}`);
-    await expect(pageTitle(page, jurgen)).toBeVisible();
-    await expect(
-      page.getByText(t("persons:family.stepRaised"), { exact: true })
-    ).toBeVisible();
+    await expect(pageTitle(page, RENATE)).toBeVisible();
+    await expect(page.getByText(words, { exact: true })).toHaveCount(0);
+    await openEdit(app, SABINE);
+    await expect(raisedSwitch(page, words)).not.toBeChecked();
   }
 );
+
+// Whoever leaves a union adds nobody to it in the same step.
+e2e("a union being left offers no step-child", async (app) => {
+  const words = t("persons:family.raisedWith", {
+    names: `${JURGEN} und ${RENATE}`,
+  });
+  const page = await openEdit(app, RENATE);
+  await expect(raisedSwitch(page, words)).toBeVisible();
+  await button(
+    page,
+    t("persons:edit.family.leaveUnion", { name: JURGEN })
+  ).click();
+  await expect(raisedSwitch(page, words)).toHaveCount(0);
+});
 
 // A brother or sister is most likely called like the family: a given name
 // alone is offered with the parents' surnames, the father's first.

@@ -290,6 +290,15 @@ export const LANGUAGE_TAGS: Readonly<Record<SiteLocale, string>> = {
   pt: "pt-BR",
 };
 
+/** How each language writes dates and numbers: English as in Britain. */
+export const FORMAT_LOCALES: Readonly<Record<SiteLocale, string>> = {
+  de: "de-DE",
+  en: "en-GB",
+  es: "es",
+  fr: "fr-FR",
+  pt: "pt-BR",
+};
+
 /** Each language in its own words, for the language menu. */
 export const LANGUAGE_NAMES: Readonly<Record<SiteLocale, string>> = {
   de: "Deutsch",

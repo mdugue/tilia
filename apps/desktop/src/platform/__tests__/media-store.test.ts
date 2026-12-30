@@ -48,6 +48,74 @@ describe("media store", () => {
     );
   });
 
+  test("the same file asked for twice at once is stored", async () => {
+    const { fs, store } = await setup();
+    const ref = { extension: "jpg", sha256: SHA_A };
+    const bytes = new Uint8Array([1, 2, 3]);
+    // Two persons of a demo family share a portrait.
+    await Promise.all([store.put(ref, bytes), store.put(ref, bytes)]);
+    expect([...fs.files.keys()]).toEqual([`${PROJECT}/media/a1/${SHA_A}.jpg`]);
+
+    await store.delete(ref);
+    await store.put(ref, bytes);
+    expect(await store.get(ref)).toEqual(bytes);
+  });
+
+  test("a write that fails leaves no file behind", async () => {
+    const { fs, store } = await setup();
+    const ref = { extension: "jpg", sha256: SHA_A };
+    const { writeFile } = fs;
+    fs.writeFile = async (path, data) => {
+      await writeFile(path, data.subarray(0, 1));
+      throw new Error("No space left on device");
+    };
+    let message = "";
+    try {
+      await store.put(ref, new Uint8Array([1, 2, 3]));
+    } catch (error) {
+      message = error instanceof Error ? error.message : "";
+    }
+    expect(message).toBe("No space left on device");
+    expect(await store.has(ref)).toBe(false);
+  });
+
+  test("a second write that fails leaves the stored file alone", async () => {
+    const { fs, store } = await setup();
+    const ref = { extension: "jpg", sha256: SHA_A };
+    const bytes = new Uint8Array([1, 2, 3]);
+    await store.put(ref, bytes);
+    const { writeFile } = fs;
+    fs.writeFile = async (path, data) => {
+      await writeFile(path, data.subarray(0, 1));
+      throw new Error("No space left on device");
+    };
+    await expect(store.put(ref, bytes)).rejects.toThrow("No space left");
+    expect(await store.get(ref)).toEqual(bytes);
+  });
+
+  test("half a file the app did not live to finish counts as missing", async () => {
+    const { fs, store } = await setup();
+    const ref = { extension: "jpg", sha256: SHA_A };
+    const { remove, writeFile } = fs;
+    fs.writeFile = async (path, data) => {
+      await writeFile(path, data.subarray(0, 1));
+      throw new Error("The app is gone.");
+    };
+    fs.remove = async () => {
+      await Promise.resolve();
+      throw new Error("The app is gone.");
+    };
+    await expect(store.put(ref, new Uint8Array([1, 2, 3]))).rejects.toThrow();
+    expect(await store.has(ref)).toBe(false);
+    expect(await store.list()).toEqual([]);
+
+    Object.assign(fs, { remove, writeFile });
+    await store.put(ref, new Uint8Array([1, 2, 3]));
+    expect(
+      [...fs.files.keys()].filter((path) => path.includes(SHA_A))
+    ).toHaveLength(1);
+  });
+
   test("delete removes the file and tolerates a missing one", async () => {
     const { store } = await setup();
     const ref = { extension: "png", sha256: SHA_A };

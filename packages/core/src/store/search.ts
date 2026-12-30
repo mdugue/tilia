@@ -116,8 +116,13 @@ const TITLE_WEIGHT = 10;
 const isSearchKind = (value: unknown): value is SearchKind =>
   SEARCH_KINDS.some((kind) => kind === value);
 
+/**
+ * The words of an input. Accents written as a character of their own would
+ * end a word in the middle: a name copied from a file name on a Mac has
+ * them, and "İ" gets one by being lower-cased.
+ */
 export const tokenize = (input: string): string[] =>
-  input.toLowerCase().match(TOKEN) ?? [];
+  (input.normalize("NFC").match(TOKEN) ?? []).map((word) => word.toLowerCase());
 
 /** FTS5 query: all tokens must match, each as a prefix. */
 export const toFtsQuery = (input: string): string =>

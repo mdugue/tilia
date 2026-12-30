@@ -23,6 +23,7 @@ export default {
   },
   export: {
     action: "Exporter",
+    anyway: "Exporter quand même",
     excludeLiving: "Exclure les personnes en vie et les personnes privées",
     legacy: "Enregistrer pour les logiciels plus anciens",
     legacyHint: "GEDCOM 5.5.1 au lieu de 7.0, sans fichiers de médias.",
@@ -32,6 +33,11 @@ export default {
       title: "Pour un autre logiciel ou un site",
     },
     question: "À quoi le fichier doit-il servir\u00A0?",
+    telling_one: "Un titre nomme encore une personne exclue\u00A0:",
+    telling_other:
+      "{{count, number}} titres d’images et de sources nomment encore des personnes exclues\u00A0:",
+    tellingMore_one: "Un autre",
+    tellingMore_other: "{{count, number}} autres",
     title: "Exporter",
     urahn: {
       description:
@@ -112,6 +118,13 @@ export default {
       open_other: "{{count, number}} questions restent ouvertes.",
       nothing:
         "Le fichier n’apporte ni nouvelle personne ni nouvelle information.",
+      nothingOnPersons:
+        "Le fichier n’apporte rien de nouveau sur les personnes.",
+      differs_one: "{{count, number}} information diffère.",
+      differs_other: "{{count, number}} informations diffèrent.",
+      records_one: "Un lieu, une source ou un dépôt est complété.",
+      records_other:
+        "{{count, number}} lieux, sources ou dépôts sont complétés.",
       base: "Le fichier est issu de cet arbre dans son état du {{date}}. Ce qui n’a été modifié que là-bas depuis est repris, suppressions comprises.",
       sources_one: "{{count, number}} source s’ajoute.",
       sources_other: "{{count, number}} sources s’ajoutent.",
@@ -127,6 +140,7 @@ export default {
     tabs: {
       label: "Ce que le fichier apporte",
       ask: "À clarifier",
+      differs: "Différentes",
       new: "Nouvelles",
       changed: "Complétées",
       deleted: "Supprimées",
@@ -149,6 +163,12 @@ export default {
       two: "Deux personnes",
       noneOfThem: "Aucune d’elles",
       all: "Choisir partout «\u00A0La même personne\u00A0»",
+    },
+    differs: {
+      lead: "Ici, une seule des deux informations peut être valable. Sans choix de votre part, tout reste comme ici. L’autre est conservée dans une note, un nom de lieu différent comme autre nom.",
+      all: "Choisir partout «\u00A0Dans le fichier\u00A0»",
+      allHere: "Choisir partout «\u00A0Ici\u00A0»",
+      note: "Non retenu lors de l’importation\u00A0: {{value}}",
     },
     search: "Rechercher des personnes",
     assign: {
@@ -195,6 +215,7 @@ export default {
       first: "{{value}} en premier\u00A0: {{name}}",
       name: "Nom",
       changedInFile: "Modifié uniquement dans le fichier",
+      changedOnBoth: "Modifié ici et dans le fichier",
       keepHere: "Laisser comme ici",
       takeChange: "Reprendre la modification",
       apart: "Deux personnes",
@@ -243,6 +264,9 @@ export default {
         "{{count, number}} personne connue a de nouvelles informations.",
       changed_other:
         "{{count, number}} personnes connues ont de nouvelles informations.",
+      records_one: "Un lieu, une source ou un dépôt est complété.",
+      records_other:
+        "{{count, number}} lieux, sources ou dépôts sont complétés.",
       removed_one: "{{count, number}} personne a été retirée.",
       removed_other: "{{count, number}} personnes ont été retirées.",
       nothing: "L’arbre est au même état que le fichier.",
@@ -260,6 +284,11 @@ export default {
     },
   },
   report: {
+    places_one:
+      "Urahn peut ajouter les coordonnées et le type de {{count, number}} lieu.",
+    places_other:
+      "Urahn peut ajouter les coordonnées et le type de {{count, number}} lieux.",
+    placesLink: "Voir les lieux",
     keptHere: "Le projet est maintenant dans ce navigateur.",
     counts: {
       citations: "Citations",

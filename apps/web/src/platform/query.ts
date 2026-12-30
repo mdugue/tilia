@@ -18,7 +18,8 @@ const toSqlValue = (value: unknown): SqlValue => {
   );
 };
 
-const bindOf = (statement: SqlStatement) =>
+/** The parameters of a statement as SQLite takes them. */
+export const bindOf = (statement: SqlStatement) =>
   statement.params ? [...statement.params] : undefined;
 
 /** Reads value by value: right for every statement, slow for many rows. */

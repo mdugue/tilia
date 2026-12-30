@@ -1,7 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { fileFactsOf } from "@urahn/core";
-import type { FileSourceInput } from "@urahn/core";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -21,9 +20,11 @@ import {
   setCiteFile,
   sharedBase,
 } from "../../state/merging";
-import type { Merging, SharedBase } from "../../state/merging";
+import type { Merging, MergeTexts, SharedBase } from "../../state/merging";
 import { navigate } from "../../state/router";
 import { Branches, useFolding } from "./branches";
+import { useDifferingWords } from "./conflict-words";
+import { Differing } from "./differing";
 import { Known } from "./known";
 import { mergeModelOf, readingOf } from "./model";
 import type { MergeModel } from "./model";
@@ -40,10 +41,11 @@ const leave = (): void => {
 /** Today on the user's calendar: the day of the import. */
 const todayIn = (locale: Locale): string => formatDay(Date.now(), locale);
 
-/** The words of the source that stands for the file. */
-const useFileSource = ({ file, incoming }: Merging): FileSourceInput => {
+/** The words of the source that stands for the file, and of the notes. */
+const useMergeTexts = ({ file, incoming }: Merging): MergeTexts => {
   const { t } = useTranslation("transfer");
   const locale = useLocale();
+  const { note } = useDifferingWords();
   return useMemo(() => {
     const { program, written } = fileFactsOf(incoming.reading);
     const lines = [
@@ -51,8 +53,11 @@ const useFileSource = ({ file, incoming }: Merging): FileSourceInput => {
       written ? t("merge.fileSource.written", { date: written }) : "",
       t("merge.fileSource.merged", { date: todayIn(locale) }),
     ].filter(Boolean);
-    return { text: lines.join(" "), title: file.name };
-  }, [file, incoming, t, locale]);
+    return {
+      conflictWords: note,
+      fileSource: { text: lines.join(" "), title: file.name },
+    };
+  }, [file, incoming, note, t, locale]);
 };
 
 interface TabContent {
@@ -76,7 +81,8 @@ const Summary = ({
   const locale = useLocale();
   const { changedIds, newCount } = model;
   const openCount = model.questions.filter(({ isOpen }) => isOpen).length;
-  const { families, persons } = model.plan.removals;
+  const { conflicts, recordsChanged, removals } = model.plan;
+  const { families, persons } = removals;
 
   const news = [
     newCount > 0 ? t("merge.summary.new", { count: newCount }) : "",
@@ -87,9 +93,18 @@ const Summary = ({
       ? t("merge.summary.deleted", { count: persons.length })
       : "",
   ].filter(Boolean);
+  const toDecide = [
+    openCount > 0 ? t("merge.summary.open", { count: openCount }) : "",
+    conflicts.length > 0
+      ? t("merge.summary.differs", { count: conflicts.length })
+      : "",
+  ].filter(Boolean);
+  const nothing = model.hasOtherNews
+    ? t("merge.summary.nothingOnPersons")
+    : t("merge.summary.nothing");
   const summary = [
-    ...(news.length + openCount > 0 ? news : [t("merge.summary.nothing")]),
-    ...(openCount > 0 ? [t("merge.summary.open", { count: openCount })] : []),
+    ...(news.length + toDecide.length > 0 ? news : [nothing]),
+    ...toDecide,
   ].join(" ");
   const further = [
     shared
@@ -97,6 +112,9 @@ const Summary = ({
       : "",
     model.sourcesAdded > 0
       ? t("merge.summary.sources", { count: model.sourcesAdded })
+      : "",
+    recordsChanged.size > 0
+      ? t("merge.summary.records", { count: recordsChanged.size })
       : "",
     families.length > 0
       ? t("merge.summary.familiesRemoved", { count: families.length })
@@ -130,7 +148,7 @@ export const MergePage = ({ merging }: { merging: Merging }) => {
   const locale = useLocale();
   const here = useStoredSnapshot();
   const project = useApp(projectName);
-  const fileSource = useFileSource(merging);
+  const texts = useMergeTexts(merging);
   const { answers, bases, citeFile, file, incoming } = merging;
   // The stands as read with the file: the snapshot here may not have the
   // one the last export kept, which leaves no change to refresh it.
@@ -160,9 +178,9 @@ export const MergePage = ({ merging }: { merging: Merging }) => {
         { answers: settled, citeFile, incoming },
         shared,
         { first, now },
-        fileSource
+        texts
       ),
-    [here, settled, citeFile, incoming, shared, first, now, fileSource]
+    [here, settled, citeFile, incoming, shared, first, now, texts]
   );
   const { changedIds, newCount } = model;
   const theirs = incoming.snapshot;
@@ -170,7 +188,7 @@ export const MergePage = ({ merging }: { merging: Merging }) => {
   const [query, setQuery] = useState("");
   const searched = useDeferredValue(query);
   const found = useMergeSearch(model, searched, here, theirs);
-  const { assigned, branches, deletedIds, known, questions, same } =
+  const { assigned, branches, deletedIds, differing, known, questions, same } =
     found ?? model;
   const open = model.questions.filter((question) => question.isOpen);
   /** The persons of a list: all it is about, or those a search leaves. */
@@ -190,6 +208,20 @@ export const MergePage = ({ merging }: { merging: Merging }) => {
       isThere: model.questions.length > 0,
       label: t("merge.tabs.ask"),
       value: "ask",
+    },
+    {
+      content: (
+        <Differing
+          answers={answers}
+          differing={differing}
+          here={here}
+          incoming={theirs}
+        />
+      ),
+      count: countOf(model.differing.length, differing),
+      isThere: model.differing.length > 0,
+      label: t("merge.tabs.differs"),
+      value: "differs",
     },
     {
       content: (
@@ -263,7 +295,7 @@ export const MergePage = ({ merging }: { merging: Merging }) => {
     await run(async () => {
       await finishMerge({
         changedIds,
-        fileSource,
+        texts,
         open: open.flatMap(({ hereIds: [hereId], xref }) =>
           hereId ? [{ hereId, xref }] : []
         ),

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { createDesktopPlatform } from "../index";
+import { createProjectManager } from "../projects";
 import { createFakeDeps } from "./fakes";
 
 const LIBRARY = "/home/Documents/Urahn";
@@ -53,6 +54,20 @@ describe("desktop platform", () => {
       { args: { create: false, path: databasePath }, command: "db_open" },
     ]);
     expect(project.ref.name).toBe("Import");
+  });
+
+  test("an import that cannot be written leaves no project behind", async () => {
+    const deps = createFakeDeps();
+    const { writeFile } = deps.fs;
+    deps.fs.writeFile = async (path, data) => {
+      await writeFile(path, data.subarray(0, 1));
+      throw new Error("No space left on device");
+    };
+    const platform = createDesktopPlatform(deps);
+    await expect(
+      platform.importProject("Import", new Uint8Array([83, 81, 76]))
+    ).rejects.toThrow("No space left on device");
+    expect(await platform.listProjects()).toEqual([]);
   });
 
   test("listProjects merges the library with remembered folders", async () => {
@@ -150,6 +165,55 @@ describe("desktop platform", () => {
     expect(deps.fs.files.has("/usb/Keep.urahn/tree.sqlite")).toBe(true);
     expect(await deps.fs.readTextFile(REGISTRY)).not.toContain("Keep.urahn");
     expect(await platform.listProjects()).toEqual([]);
+  });
+
+  test("opening the open project's folder again keeps its connection", async () => {
+    const deps = createFakeDeps();
+    const platform = createDesktopPlatform(deps);
+    const before = await platform.createProject("Meier");
+    deps.answers.open = before.ref.id;
+    const again = await platform.openFolder?.("open");
+    expect(again?.ref.id).toBe(before.ref.id);
+    const closings = () =>
+      deps.calls.filter(({ command }) => command === "db_close").length;
+
+    // The app closes the project before once the next one is open.
+    await before.db.close();
+    await before.db.close();
+    expect(closings()).toBe(0);
+
+    await again?.db.close();
+    expect(closings()).toBe(1);
+  });
+
+  test("a late goodbye to a deleted project leaves its successor open", async () => {
+    const deps = createFakeDeps();
+    const platform = createDesktopPlatform(deps);
+    const deleted = await platform.createProject("Meier");
+    await platform.deleteProject(deleted.ref);
+    const next = await platform.createProject("Meier");
+    expect(next.ref.id).toBe(deleted.ref.id);
+    const closings = () =>
+      deps.calls.filter(({ command }) => command === "db_close").length;
+    const before = closings();
+
+    await deleted.db.close();
+    expect(closings()).toBe(before);
+    await next.db.close();
+    expect(closings()).toBe(before + 1);
+  });
+
+  test("a folder handed over with a slash at its end is the one in the list", async () => {
+    const deps = createFakeDeps();
+    const projects = createProjectManager(deps);
+    await createExternalProject(deps, "/usb/Keep.urahn");
+
+    const first = await projects.adoptFolder("/usb/Keep.urahn");
+    const second = await projects.adoptFolder("/usb/Keep.urahn/");
+
+    expect(second?.id).toBe(first?.id);
+    const listed = await projects.listProjects();
+    expect(listed.map((ref) => ref.id)).toEqual(["/usb/Keep.urahn"]);
   });
 
   test("openFolder('open') rejects folders that are not projects", async () => {

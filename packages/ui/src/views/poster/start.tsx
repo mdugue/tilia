@@ -1,4 +1,3 @@
-import type { NameStyle } from "@urahn/core";
 import { ArrowRightIcon } from "lucide-react";
 import { useDeferredValue, useMemo } from "react";
 import type { CSSProperties, ReactNode } from "react";
@@ -21,9 +20,11 @@ import type { KeptPerson, LastPoster } from "./kept";
 import { useGone } from "./kin";
 import { POSTER_KINDS, POSTER_PARTS } from "./kinds";
 import type { PosterKind } from "./kinds";
-import { hueOrderOf, layoutPoster } from "./layout";
+import { hueOrderOf } from "./layout";
+import type { PosterOptions } from "./layout";
 import {
   colouringKeyOf,
+  nameStyleOf,
   reachOffered,
   usePosterLook,
   usePosterRoute,
@@ -31,6 +32,7 @@ import {
 import type { Format } from "./look";
 import { measureWith } from "./metrics";
 import { SeriesTeaser } from "./series-teaser";
+import { isHeavy, usePosterLayout } from "./use-layout";
 import { useFontMetrics } from "./use-metrics";
 import { NO_GROUPS, useArtWords, usePosterOptions } from "./use-options";
 
@@ -38,6 +40,14 @@ import { NO_GROUPS, useArtWords, usePosterOptions } from "./use-options";
 const SMALL_GENERATIONS = 4;
 /** Fewer persons than this make no picture of a kind. */
 const FEWEST_SHOWN = 3;
+
+/**
+ * Everyone of a large family, laid out in the worker. With fewer relatives
+ * the page is faster than sending the worker the tree.
+ */
+const isCrowd = (options: PosterOptions, persons: number): boolean =>
+  isHeavy(options) && options.reach === null && persons >= LARGE_FAMILY;
+
 const keepColours = () => {
   // A small poster shows the colours; it changes none.
 };
@@ -128,7 +138,6 @@ const SmallPoster = ({
   const { metrics } = measured;
   const measure = useMemo(() => measureWith(metrics), [metrics]);
   const words = useArtWords();
-  const nameStyle: NameStyle = look.shortNames ? "short" : "full";
   const part = POSTER_PARTS[kind][0] ?? "ancestors";
   const small = useMemo(
     () => ({
@@ -152,7 +161,7 @@ const SmallPoster = ({
   );
   const options = usePosterOptions(
     small,
-    nameStyle,
+    nameStyleOf(look),
     {
       card: false,
       gone,
@@ -166,10 +175,7 @@ const SmallPoster = ({
   );
   // The page and its words first, the drawings after.
   const asked = useDeferredValue(options, null);
-  const layout = useMemo(
-    () => (asked ? layoutPoster(snapshot, asked) : null),
-    [snapshot, asked]
-  );
+  const { layout } = usePosterLayout(asked, metrics, isCrowd);
   const { hues, tone } = useGroupHues(
     look,
     layout?.groups ?? NO_GROUPS,
@@ -189,7 +195,7 @@ const SmallPoster = ({
               marked: null,
               measure,
               tone,
-              words: artWordsData(words, layout),
+              words: artWordsData(words),
             },
           })
         : null,

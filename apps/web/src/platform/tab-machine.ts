@@ -332,6 +332,14 @@ export const createTabMachine = (effects: TabEffects) => {
               onError: { target: "settled" },
               src: "lockWanted",
             },
+            on: {
+              // The answer under way may be older than this news.
+              seen: ({ context, event }) => ({
+                context: withTab(context, event),
+                reenter: true,
+                target: "checking",
+              }),
+            },
           },
         },
         tags: ["here"],

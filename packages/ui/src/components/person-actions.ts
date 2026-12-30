@@ -36,12 +36,6 @@ const homePersonId = (): string | null => {
   return snapshot ? homePersonOf(snapshot) : null;
 };
 
-const isHomePerson = (personId: string): boolean => homePersonId() === personId;
-
-const editPerson = (personId: string): void => {
-  navigate({ edit: true, id: personId, view: "person" });
-};
-
 /**
  * The home person is only where the views start from: nothing in the
  * genealogy changes with it, so it is set at once, without a question,
@@ -99,7 +93,7 @@ export const askDeletePerson = async (personId: string): Promise<void> => {
 
 /** The actions of a person's context menu, in menu order. */
 export const personMenuActions = (personId: string): MenuAction[] => {
-  const isHome = isHomePerson(personId);
+  const isHome = homePersonId() === personId;
   return [
     {
       icon: UserRoundIcon,
@@ -114,7 +108,7 @@ export const personMenuActions = (personId: string): MenuAction[] => {
       id: "edit",
       label: i18n.t("persons:detail.edit"),
       run: () => {
-        editPerson(personId);
+        navigate({ edit: true, id: personId, view: "person" });
       },
     },
     {

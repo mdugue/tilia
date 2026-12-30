@@ -128,6 +128,7 @@ const ReferenceNumbers = ({ personId }: { personId: string }) => {
  */
 const RecordedUntil = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
+  const labels = useLabels();
   const snapshot = useSnapshot();
   const year = useMemo(
     () => outdatedRecordYearOf(snapshot, personId),
@@ -138,7 +139,7 @@ const RecordedUntil = ({ personId }: { personId: string }) => {
   }
   return (
     <p className="text-muted-foreground m-0 text-xs">
-      {t("header.recordedUntil", { year })}
+      {t("header.recordedUntil", { year: labels.year(year) })}
     </p>
   );
 };

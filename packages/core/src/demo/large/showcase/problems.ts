@@ -14,7 +14,7 @@ const extras = (context: ShowcaseContext): void => {
   );
 };
 
-export const PROBLEM_HOME = "niederlinda";
+const PROBLEM_HOME = "niederlinda";
 
 export const problems: ShowcaseModule = {
   cases: [

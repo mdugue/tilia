@@ -409,6 +409,50 @@ describe("place records: links and details that must not multiply", () => {
     expect(describeTree(second.snapshot)).toEqual(describeTree(first.snapshot));
   });
 
+  test("coordinates off the globe are kept as written, not taken", async () => {
+    const map = "1 MAP\n2 LATI N95.5\n2 LONG E13\n";
+    const { first, second } = await cycle(`${HEADER}0 @I1@ INDI
+1 BIRT
+2 PLAC Dorf
+3 MAP
+4 LATI N50
+4 LONG E181
+0 @L1@ _LOC
+1 NAME Ort
+${map}0 TRLR
+`);
+    expect(placeOf(first.snapshot, "Dorf")).toMatchObject({ lat: null });
+    expect(placeOf(first.snapshot, "Ort")).toMatchObject({ lat: null });
+    const { text } = exportGedcom(second.snapshot, {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    expect(text).toContain("3 MAP\n4 LATI N50\n4 LONG E181\n");
+    expect(text).toContain(map);
+    // Coordinates entered since stand before the kept ones.
+    const { store } = first;
+    const { id } = placeOf(first.snapshot, "Ort");
+    await store.write((tx) => {
+      tx.update(placeTable, id, { lat: 51, lng: 13 });
+    });
+    const later = exportGedcom(await store.snapshot(), {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    const third = await importBytes(later.bytes);
+    expect(placeOf(third.snapshot, "Ort")).toMatchObject({ lat: 51, lng: 13 });
+  });
+
+  test("of two coordinates or GOV ids of a record both stay", async () => {
+    const details =
+      "1 _GOV ORT1\n1 MAP\n2 LATI N50\n2 LONG E10\n1 _GOV ORT2\n1 MAP\n2 LATI N51\n2 LONG E11\n";
+    const { exported, first, second } = await cycle(
+      `${HEADER}0 @L1@ _LOC\n1 NAME Ort\n${details}0 TRLR\n`
+    );
+    expect(withoutUids(exported.text)).toContain(details);
+    expect(describeTree(second.snapshot)).toEqual(describeTree(first.snapshot));
+  });
+
   test("an event with two place records stays at the first", async () => {
     const { second } = await cycle(`${HEADER}0 @I1@ INDI
 1 NAME Anna /Meier/

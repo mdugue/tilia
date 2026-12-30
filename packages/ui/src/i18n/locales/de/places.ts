@@ -1,4 +1,31 @@
 export default {
+  complete: {
+    title: "Orte ergänzen",
+    ready_one: "{{count, number}} Ort lässt sich ergänzen",
+    ready_other: "{{count, number}} Orte lassen sich ergänzen",
+    text: "Urahn füllt nur leere Angaben aus: Koordinaten, Art und worin ein Ort liegt. Gesucht wird auf diesem Gerät.",
+    action_one: "{{count, number}} Ort ergänzen",
+    action_other: "{{count, number}} Orte ergänzen",
+    done_one: "{{count, number}} Ort ergänzt",
+    done_other: "{{count, number}} Orte ergänzt",
+    groups: {
+      certain: "Eindeutig gefunden",
+      choice: "Bitte prüfen",
+      unknown: "Nicht im Ortsverzeichnis",
+    },
+    unknownHint:
+      "Auf der Seite des Ortes kannst du ihn nachschlagen oder die Angaben selbst eintragen.",
+    busy: "Orte werden gesucht\u00A0…",
+    failed: {
+      title: "Das Ortsverzeichnis fehlt noch",
+      text: "Beim ersten Mal lädt Urahn es aus dem Internet. Bist du online?",
+      retry: "Erneut versuchen",
+    },
+    empty: "Hier fehlt nichts mehr",
+    choose: "Welcher Ort ist „{{name}}“?",
+    take: "„{{name}}“ ergänzen",
+    credit: "Ortsdaten von GeoNames",
+  },
   list: {
     all: "Alle",
     count: "{{shown, number}} von {{total, number}}",

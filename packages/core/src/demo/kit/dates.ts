@@ -6,7 +6,7 @@ import type { Calendar, DatePoint, HistoricalDate } from "../../dates";
  * them into `HistoricalDate` values only when a row is written.
  */
 
-export const DAYS_PER_YEAR = 365.2425;
+const DAYS_PER_YEAR = 365.2425;
 
 export const jdnOf = (year: number, month = 1, day = 1): number =>
   toJdn({ calendar: "GREGORIAN", day, month, year }).min;

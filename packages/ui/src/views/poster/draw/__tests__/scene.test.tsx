@@ -132,6 +132,22 @@ describe("sceneOf", () => {
     expect(letters[0]?.y).toBeLessThan(-9.9);
   });
 
+  it("keeps a letter and its accent together along a path", () => {
+    const { ops } = scene(
+      <text along="M0,0L20,0" fontSize={2} textAnchor="middle">
+        {"Rene\u0301"}
+      </text>
+    );
+    const [glyphs] = ops;
+    const letters = glyphs?.kind === "glyphs" ? glyphs.glyphs : [];
+    expect(letters.map((letter) => letter.text)).toEqual([
+      "R",
+      "e",
+      "n",
+      "e\u0301",
+    ]);
+  });
+
   it("names the pictures it shows and how they are cut", () => {
     const { ops, hrefs } = scene(
       <image

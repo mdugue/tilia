@@ -1,6 +1,12 @@
 import type { NameType } from "../../schema";
+import { DEATH_TYPES } from "../shared/events.ts";
 import { foldLabel } from "../shared/extensions.ts";
-import { decodeSex, isLineageType } from "../shared/vocabulary.ts";
+import {
+  decodeSex,
+  isLineageType,
+  PRIVATE_RESTRICTIONS,
+  restrictionsOf,
+} from "../shared/vocabulary.ts";
 import { findChild } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
@@ -8,6 +14,7 @@ import {
   newId,
   orNull,
   preserve,
+  preserveShell,
   readAndKept,
   readExtension,
   stampField,
@@ -33,36 +40,32 @@ import { addNameVariant, mapName } from "./names.ts";
 import { attachNote } from "./notes.ts";
 import { attachCitation } from "./sources.ts";
 
-const RESTRICTION_SEPARATOR = /[\s,]+/u;
-const PRIVATE_RESTRICTIONS: ReadonlySet<string> = new Set([
-  "PRIVACY",
-  "CONFIDENTIAL",
-]);
-const DEATH_TYPES: ReadonlySet<string> = new Set([
-  "death",
-  "burial",
-  "cremation",
-]);
 const BAPTISM_WITNESS_PREFIX = "taufzeug";
 
-const readSex: Handler<PersonState> = (_ctx, state, sex) => {
-  if (sex.children.length > 0) {
-    return false;
+const readSex: Handler<PersonState> = (ctx, state, sex) => {
+  const known = decodeSex(sex.value);
+  if (state.row.sex !== "U") {
+    // A second one: kept where it says something else.
+    return known === state.row.sex && sex.children.length === 0;
   }
-  state.row.sex = decodeSex(sex.value);
+  state.row.sex = known ?? "U";
+  if (!known && sex.value) {
+    state.extensions.push(readExtension("SEX", sex.value));
+  }
+  // What stands below it, a citation say, goes back under it.
+  state.extensions.push(...preserveShell(ctx, sex, sex.children));
   return true;
 };
 
 /** `RESN` as an upper-case list; only non-trivial values are kept. */
 const readRestriction: Handler<PersonState> = (_ctx, state, resn) => {
-  const flags = (resn.value ?? "")
-    .toUpperCase()
-    .split(RESTRICTION_SEPARATOR)
-    .filter(Boolean);
+  const flags = restrictionsOf(resn.value);
   if (flags.length === 0 || resn.children.length > 0) {
     return false;
   }
-  state.row.isPrivate = flags.some((flag) => PRIVATE_RESTRICTIONS.has(flag));
+  if (flags.some((flag) => PRIVATE_RESTRICTIONS.has(flag))) {
+    state.row.isPrivate = true;
+  }
   if (flags.join(",") !== "PRIVACY") {
     state.extensions.push(readExtension("RESN", flags.join(", ")));
   }
@@ -115,6 +118,17 @@ const nameVariant =
   (ctx, state, node) =>
     addNameVariant(ctx, state, node, type);
 
+/** `FAMC` / `FAMS`, resolved once every family is read. */
+const familyRef =
+  (refs: "childRefs" | "partnerRefs"): Handler<PersonState> =>
+  (ctx, state, node) => {
+    if (node.pointer === undefined) {
+      return false;
+    }
+    ctx[refs].push({ node, person: state });
+    return true;
+  };
+
 const PERSON_HANDLERS: Handlers<PersonState> = new Map([
   ["NAME", mapName],
   ["SEX", readSex],
@@ -129,26 +143,8 @@ const PERSON_HANDLERS: Handlers<PersonState> = new Map([
   ],
   ["CHAN", stampField],
   ["CREA", stampField],
-  [
-    "FAMC",
-    (ctx, state, node) => {
-      if (node.pointer === undefined) {
-        return false;
-      }
-      ctx.childRefs.push({ node, person: state });
-      return true;
-    },
-  ],
-  [
-    "FAMS",
-    (ctx, state, node) => {
-      if (node.pointer === undefined) {
-        return false;
-      }
-      ctx.partnerRefs.push({ node, person: state });
-      return true;
-    },
-  ],
+  ["FAMC", familyRef("childRefs")],
+  ["FAMS", familyRef("partnerRefs")],
   [
     "ASSO",
     (_ctx, state, node) => {

@@ -10,6 +10,7 @@ import { TriangleAlertIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
+import { sameValue } from "../../../components/edit-page";
 import { UNION_TYPES } from "../../../components/editors/event-draft";
 import { useGone } from "../../../components/record-field";
 import type { RowState } from "../../../components/record-field";
@@ -37,10 +38,12 @@ import { DerivedRowView, EventRowView } from "../detail/timeline-row";
 import type { RowStop } from "../detail/timeline-row";
 import {
   addVitalEvent,
+  clearedVital,
   diesBeforeBirth,
   eventFieldsOf,
   isVitalEmpty,
   otherEventsOf,
+  removesVital,
   suggestedEventTypes,
   VITAL_TYPES,
 } from "../edit/draft";
@@ -60,9 +63,6 @@ import type { DraftProps } from "./kin";
 /** Unions whose wedding may still be missing. */
 const MARRYING: ReadonlySet<FamilyType> = new Set(["marriage", "unknown"]);
 
-const sameFields = (a: object, b: object): boolean =>
-  JSON.stringify(a) === JSON.stringify(b);
-
 const vitalFields = (type: VitalType, vital: VitalDraft): EventFields => ({
   cause: vital.cause,
   customLabel: "",
@@ -71,14 +71,6 @@ const vitalFields = (type: VitalType, vital: VitalDraft): EventFields => ({
   placeId: vital.placeId,
   type,
   value: "",
-});
-
-const clearedVital = (vital: VitalDraft): VitalDraft => ({
-  ...vital,
-  cause: "",
-  date: null,
-  description: "",
-  placeId: null,
 });
 
 type Entry =
@@ -126,6 +118,7 @@ const EditList = ({
 }: EditListProps) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
+  const snapshot = useSnapshot();
   const saved = useStoredSnapshot();
   const fieldsOf = (event: LifeEvent): EventFields =>
     draft.eventEdits[event.id] ?? eventFieldsOf(event);
@@ -153,12 +146,17 @@ const EditList = ({
     const setVital = (next: VitalDraft) => {
       patch({ vitals: { ...draft.vitals, [entry.type]: next } });
     };
-    if (isVitalEmpty(vital) && !isVitalEmpty(before)) {
+    if (removesVital(snapshot, personId, draft, entry.type)) {
       return (
         <TimelineGone
           key={entry.key}
           restore={() => {
-            setVital(before);
+            patch({
+              removedEvents: draft.removedEvents.filter(
+                (id) => id !== vital.eventId
+              ),
+              vitals: { ...draft.vitals, [entry.type]: before },
+            });
           }}
         >
           {t(`domain:eventType.${entry.type}`)}
@@ -166,7 +164,7 @@ const EditList = ({
       );
     }
     let state: RowState;
-    if (!sameFields(vital, before)) {
+    if (!sameValue(vital, before)) {
       state = before.eventId ? "changed" : "new";
     }
     // Typed only so far: to be cited or take people before Save, the row
@@ -196,7 +194,12 @@ const EditList = ({
           });
         }}
         onRemove={() => {
-          setVital(clearedVital(vital));
+          patch({
+            removedEvents: vital.eventId
+              ? [...draft.removedEvents, vital.eventId]
+              : draft.removedEvents,
+            vitals: { ...draft.vitals, [entry.type]: clearedVital(vital) },
+          });
           onDismiss(entry.type);
         }}
         state={state}
@@ -234,7 +237,7 @@ const EditList = ({
     let state: RowState;
     if (isNew) {
       state = "new";
-    } else if (!sameFields(fields, before)) {
+    } else if (!sameValue(fields, before)) {
       state = "changed";
     }
     return (
@@ -252,7 +255,7 @@ const EditList = ({
           );
           patch({
             eventEdits: Object.fromEntries(
-              sameFields(next, before) ? others : [...others, [event.id, next]]
+              sameValue(next, before) ? others : [...others, [event.id, next]]
             ),
           });
         }}
@@ -584,15 +587,18 @@ export const PersonTimeline = ({
       addEvent(tx, { principalId: personId, type });
     });
   };
-  const choices: UnionChoice[] = links.map((link) => ({
-    familyId: link.familyId,
-    familyType: snapshot.families.get(link.familyId)?.type ?? "unknown",
-    // A couple that is not married, or whose start is known, offers no wedding.
-    married:
-      unionStartOf(snapshot, link.familyId) !== undefined ||
-      !MARRYING.has(snapshot.families.get(link.familyId)?.type ?? "unknown"),
-    partnerId: link.partnerId,
-  }));
+  const choices = links.map(({ familyId, partnerId }): UnionChoice => {
+    const familyType = snapshot.families.get(familyId)?.type ?? "unknown";
+    return {
+      familyId,
+      familyType,
+      // A couple that is not married, or whose start is known, offers no wedding.
+      married:
+        unionStartOf(snapshot, familyId) !== undefined ||
+        !MARRYING.has(familyType),
+      partnerId,
+    };
+  });
   return (
     <RecordSection title={title}>
       <Timeline>

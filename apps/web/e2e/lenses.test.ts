@@ -94,6 +94,33 @@ e2e("the family opens with everybody, and nobody is chosen", async (app) => {
   await expect(everybody).toHaveCount(0);
 });
 
+e2e(
+  "Back from the tree marks the list, and the tree opens anew",
+  async (app) => {
+    const page = await openRoute(app, "/family/list", t("shell:nav.family"));
+    const list = byRole(page, "radio", t("shell:tree.modes.list"));
+    const tree = byRole(page, "radio", t("shell:tree.modes.graph"));
+    const everyone = byRole(
+      page,
+      "group",
+      t("graph:all.label", { count: DEMO_PERSONS })
+    );
+    await expect(list).toBeChecked();
+    await tree.click();
+    await expect(everyone).toBeVisible();
+    await expect(tree).toBeChecked();
+
+    await page.goBack();
+    await expect(
+      page.getByRole("row").filter({ hasText: "Lindner, Emilie" })
+    ).toBeVisible();
+    await expect(list).toBeChecked();
+    await tree.click();
+    await expect(everyone).toBeVisible();
+    await expect(tree).toBeChecked();
+  }
+);
+
 e2e("a pedigree asks for its person, who can be let go again", async (app) => {
   const page = await openRoute(app, "/family/graph", t("shell:nav.family"));
   await page.keyboard.press("8");

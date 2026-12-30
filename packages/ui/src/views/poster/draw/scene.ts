@@ -2,7 +2,14 @@ import { withOldFigures } from "../fonts";
 import type { Pick } from "../pick";
 import { pathBox } from "./bounds";
 import type { Look, Mark, MarkOf } from "./marks";
-import { boxUnder, IDENTITY, matrixOf, multiply } from "./matrix";
+import {
+  boxUnder,
+  emptyBox,
+  grow,
+  IDENTITY,
+  matrixOf,
+  multiply,
+} from "./matrix";
 import type { Box, Matrix } from "./matrix";
 import { trackOf } from "./track";
 
@@ -13,7 +20,7 @@ import { trackOf } from "./track";
  * canvas then paints the list for any part of the sheet at any size.
  */
 
-export interface ShapePaint {
+interface ShapePaint {
   fill: string | null;
   fillAlpha: number;
   stroke: string | null;
@@ -49,7 +56,7 @@ export interface TextFace {
   spacing: number;
 }
 
-export interface TextRun extends TextFace {
+interface TextRun extends TextFace {
   text: string;
   x: number;
   y: number;
@@ -70,7 +77,7 @@ export interface TextOp {
   halo: { colour: string; width: number; join: string } | null;
 }
 
-export interface Glyph {
+interface Glyph {
   text: string;
   x: number;
   y: number;
@@ -321,6 +328,9 @@ const anchorShift = (anchor: State["anchor"], width: number): number => {
   return anchor === "end" ? -width : 0;
 };
 
+/** Letters as one reads them: an accent of its own stays on its letter. */
+export const LETTERS = new Intl.Segmenter();
+
 /** A text as letters along the path it is set on, around the path's middle. */
 const glyphsAlong = (
   text: string,
@@ -336,15 +346,10 @@ const glyphsAlong = (
   const from =
     track.length / 2 + anchorShift(state.anchor, building.measure(face, text));
   const glyphs: Glyph[] = [];
-  const box: Box = {
-    bottom: Number.NEGATIVE_INFINITY,
-    left: Number.POSITIVE_INFINITY,
-    right: Number.NEGATIVE_INFINITY,
-    top: Number.POSITIVE_INFINITY,
-  };
+  const box = emptyBox();
   let before = "";
   let done = 0;
-  for (const letter of text) {
+  for (const { segment: letter } of LETTERS.segment(text)) {
     before += letter;
     // Measured with what stands before it, so pairs keep their kerning.
     const end = building.measure(face, before);
@@ -353,10 +358,7 @@ const glyphsAlong = (
     done = end;
     if (letter !== " ") {
       glyphs.push({ angle, half, text: letter, x, y });
-      box.left = Math.min(box.left, x);
-      box.right = Math.max(box.right, x);
-      box.top = Math.min(box.top, y);
-      box.bottom = Math.max(box.bottom, y);
+      grow(box, x, y);
     }
   }
   if (glyphs.length === 0) {
@@ -471,21 +473,11 @@ const textInto = (
     return;
   }
   let size = 0;
-  const around: Box = {
-    bottom: Number.NEGATIVE_INFINITY,
-    left: Number.POSITIVE_INFINITY,
-    right: Number.NEGATIVE_INFINITY,
-    top: Number.POSITIVE_INFINITY,
-  };
+  const around = emptyBox();
   for (const run of runs) {
     size = Math.max(size, run.size);
-    around.left = Math.min(around.left, run.x);
-    around.right = Math.max(
-      around.right,
-      run.x + building.measure(run, run.text)
-    );
-    around.top = Math.min(around.top, run.y - run.size);
-    around.bottom = Math.max(around.bottom, run.y + run.size);
+    grow(around, run.x, run.y - run.size);
+    grow(around, run.x + building.measure(run, run.text), run.y + run.size);
   }
   const box = boxUnder(state.matrix, around);
   building.ops.push({

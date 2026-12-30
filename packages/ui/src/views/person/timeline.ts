@@ -10,6 +10,7 @@ import {
   parentsOf,
   partnersOf,
   targetKey,
+  isBiological,
 } from "@urahn/core";
 import type {
   EventParticipant,
@@ -17,6 +18,8 @@ import type {
   ParticipantRole,
   TreeSnapshot,
 } from "@urahn/core";
+
+import { isBefore, latest } from "./days";
 
 export interface TimelineAge {
   years: number;
@@ -40,7 +43,7 @@ export const ageStyleOf = (age: TimelineAge): AgeStyle => {
     : "approximate";
 };
 
-export type DerivedRelation = "child_birth" | "partner_death" | "parent_death";
+type DerivedRelation = "child_birth" | "partner_death" | "parent_death";
 
 interface RowBase {
   key: string;
@@ -69,6 +72,8 @@ export interface DerivedRow extends RowBase {
   kind: "derived";
   relation: DerivedRelation;
   relativeId: string;
+  /** The child's other parent, at a birth. */
+  otherParentId: string | null;
 }
 
 export type TimelineRow = EventRow | DerivedRow;
@@ -114,19 +119,14 @@ export const ageAt = (
     return null;
   }
   const afterDeath =
-    death !== undefined &&
-    death.id !== event.id &&
-    death.dateSortMax !== null &&
-    event.dateSortMin !== null &&
-    event.dateSortMin > death.dateSortMax;
+    death?.id !== event.id && isBefore(latest(death), event.dateSortMin);
   if (afterDeath) {
     return null;
   }
-  const age = ageBetween(
+  return ageBetween(
     fromCanonical(birth.dateValue),
     fromCanonical(event.dateValue)
   );
-  return age;
 };
 
 const principalsOf = (snapshot: TreeSnapshot, event: LifeEvent): string[] => {
@@ -183,6 +183,31 @@ const ownRows = (
     });
   }
   return [...rows.values()];
+};
+
+/**
+ * With whom a person had a child. Only parents by birth count (an unsaid
+ * tie is one): whoever adopted or raised the child was not at its birth.
+ */
+const otherParentOf = (
+  snapshot: TreeSnapshot,
+  childId: string,
+  personId: string
+): string | null => {
+  const byBirth = parentsOf(snapshot, childId).filter(({ relation }) =>
+    isBiological(relation)
+  );
+  const families = new Set(
+    byBirth
+      .filter(({ parentId }) => parentId === personId)
+      .map(({ familyId }) => familyId)
+  );
+  return (
+    byBirth.find(
+      ({ familyId, parentId }) =>
+        parentId !== personId && families.has(familyId)
+    )?.parentId ?? null
+  );
 };
 
 interface Relative {
@@ -242,14 +267,15 @@ const derivedRows = (
   age: (event: LifeEvent) => TimelineAge | null
 ): DerivedRow[] => {
   const rows = new Map<string, DerivedRow>();
-  const lifeEnd = death?.dateSortMax ?? Number.POSITIVE_INFINITY;
+  const lifeEnd = latest(death);
   for (const { event, relation, relativeId } of relativeEvents(
     snapshot,
     personId
   )) {
     const key = `${relation}:${relativeId}`;
-    const start = event?.dateSortMin ?? null;
-    const outsideLife = relation !== "child_birth" && (start ?? 0) > lifeEnd;
+    const outsideLife =
+      relation !== "child_birth" &&
+      isBefore(lifeEnd, event?.dateSortMin ?? null);
     if (!(event && isDated(event)) || outsideLife || rows.has(key)) {
       continue;
     }
@@ -258,6 +284,10 @@ const derivedRows = (
       event,
       key,
       kind: "derived",
+      otherParentId:
+        relation === "child_birth"
+          ? otherParentOf(snapshot, relativeId, personId)
+          : null,
       relation,
       relativeId,
     });

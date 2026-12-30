@@ -40,7 +40,7 @@ export interface CommandSpec {
   readonly leavesPage?: boolean;
 }
 
-export const COMMANDS = {
+const COMMANDS = {
   "app.palette": { group: "app", keys: "mod+k" },
   "app.search": { group: "app", keys: "/" },
   "app.shortcuts": { group: "app", keys: "?" },
@@ -132,7 +132,8 @@ export const COMMANDS = {
 
 export type CommandId = keyof typeof COMMANDS;
 
-const isCommandId = (key: string): key is CommandId => key in COMMANDS;
+export const isCommandId = (key: string): key is CommandId =>
+  Object.hasOwn(COMMANDS, key);
 
 export const COMMAND_IDS: readonly CommandId[] =
   Object.keys(COMMANDS).filter(isCommandId);

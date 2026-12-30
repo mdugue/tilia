@@ -28,10 +28,8 @@ export interface ErrorReportOptions {
   release: string | undefined;
 }
 
-interface Target {
-  app: "web" | "desktop";
+interface Target extends ErrorReportOptions {
   dsn: string;
-  release: string | undefined;
 }
 
 const switchedOn = (): boolean => errorReportsPreference.get().value === "on";

@@ -61,7 +61,6 @@ interface Claim {
   founderId: string;
   named: boolean;
   distance: number;
-  order: number;
 }
 
 const better = (next: Claim, held: Claim | undefined): boolean => {
@@ -71,10 +70,8 @@ const better = (next: Claim, held: Claim | undefined): boolean => {
   if (next.named !== held.named) {
     return next.named;
   }
-  if (next.distance !== held.distance) {
-    return next.distance < held.distance;
-  }
-  return next.order < held.order;
+  // Between equals the older founder keeps them: theirs is the earlier claim.
+  return next.distance < held.distance;
 };
 
 /**
@@ -88,7 +85,7 @@ const linesOf = (
   founders: readonly { id: string; name: string }[]
 ): Map<string, string> => {
   const claims = new Map<string, Claim>();
-  for (const [order, founder] of founders.entries()) {
+  for (const founder of founders) {
     const reach = new Map([
       [founder.id, [0]],
       ...descendantsOf(snapshot, founder.id),
@@ -98,7 +95,6 @@ const linesOf = (
         distance: Math.min(...distances),
         founderId: founder.id,
         named: sameName(surnameOf(snapshot, personId), founder.name),
-        order,
       };
       if (better(claim, claims.get(personId))) {
         claims.set(personId, claim);
@@ -134,9 +130,7 @@ interface Life {
 }
 
 const spanOfEvent = (event: LifeEvent | undefined): Span | null =>
-  event?.dateValue && !event.isNegated
-    ? yearSpanOf(fromCanonical(event.dateValue))
-    : null;
+  event?.dateValue ? yearSpanOf(fromCanonical(event.dateValue)) : null;
 
 const shifted = (span: Span, years: number): Span => ({
   from: span.from + years,
@@ -241,15 +235,6 @@ export const familyBand = (
     .slice(0, MAX_GROUPS - lineKeys.length)
     .map(([key]) => key);
   const shown = new Set([...lineKeys, ...surnameKeys]);
-  const lineOrder = new Map(
-    founders.map((founder, index) => [`line:${founder.id}`, index])
-  );
-  const keys = [
-    ...lineKeys.toSorted(
-      (left, right) => (lineOrder.get(left) ?? 0) - (lineOrder.get(right) ?? 0)
-    ),
-    ...surnameKeys,
-  ];
   // A loop, not a spread: a tree may hold more persons than a call takes arguments.
   let first = Number.POSITIVE_INFINITY;
   for (const life of lives) {
@@ -275,30 +260,33 @@ export const familyBand = (
     counts.set(key, row);
     persons.set(key, (persons.get(key) ?? 0) + 1);
   }
-  const founderName = new Map(
-    founders.map((founder) => [founder.id, founder.name])
-  );
-  const groups: BandGroup[] = keys.map((key) => {
-    const isLine = key.startsWith("line:");
-    const id = key.slice(key.indexOf(":") + 1);
-    return {
-      counts: counts.get(key) ?? [],
-      founderId: isLine ? id : null,
-      key,
-      kind: isLine ? "line" : "surname",
-      label: isLine ? (founderName.get(id) ?? "") : id,
-      persons: persons.get(key) ?? 0,
-    };
+  const counted = (key: string) => ({
+    counts: counts.get(key) ?? [],
+    key,
+    persons: persons.get(key) ?? 0,
   });
-  const rest = counts.get("other");
-  if (rest) {
-    groups.push({
-      counts: rest,
+  const groups: BandGroup[] = [
+    ...founders
+      .filter((founder) => shown.has(`line:${founder.id}`))
+      .map((founder): BandGroup => ({
+        ...counted(`line:${founder.id}`),
+        founderId: founder.id,
+        kind: "line",
+        label: founder.name,
+      })),
+    ...surnameKeys.map((key): BandGroup => ({
+      ...counted(key),
       founderId: null,
-      key: "other",
+      kind: "surname",
+      label: key.slice("surname:".length),
+    })),
+  ];
+  if (counts.has("other")) {
+    groups.push({
+      ...counted("other"),
+      founderId: null,
       kind: "other",
       label: "",
-      persons: persons.get("other") ?? 0,
     });
   }
   return { from, groups, to, undated };

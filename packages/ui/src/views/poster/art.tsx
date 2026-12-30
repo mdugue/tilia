@@ -367,7 +367,6 @@ export const Drawing = ({
               colours={colours}
               line={colours.line}
               ring={layout.umfeld}
-              roles={words.roles}
             />
           ) : null}
         </g>
@@ -379,6 +378,7 @@ export const Drawing = ({
           marked={style.marked}
           sun={layout.sun}
           ties={style.ties}
+          locale={words.locale}
           undated={words.undated}
         />
       ) : null}
@@ -386,6 +386,7 @@ export const Drawing = ({
         <TimelineArt
           colours={colours}
           eras={words.eras}
+          locale={words.locale}
           measure={measure}
           timeline={layout.timeline}
         />

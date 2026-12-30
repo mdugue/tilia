@@ -13,7 +13,7 @@ import type { DrawMap } from "../../components/map/view";
 import { PersonChip } from "../../components/person-chip";
 import { PlaceLink } from "../../components/place-link";
 import { RecordSection } from "../../components/record-page";
-import { useTranslation } from "../../i18n";
+import { useLocale, useTranslation } from "../../i18n";
 import { yearsText } from "../../lib/event-year";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
@@ -29,6 +29,7 @@ const DRAWN = 60;
 
 const MoveRow = ({ move, side }: { move: PlaceMove; side: string }) => {
   const { t } = useTranslation("graph");
+  const locale = useLocale();
   const { personIds, placeId } = move;
   const more = personIds.length - NAMED;
   return (
@@ -38,7 +39,7 @@ const MoveRow = ({ move, side }: { move: PlaceMove; side: string }) => {
           <PlaceLink levels={1} placeId={placeId} slot={`${side}:${placeId}`} />
         </span>
         <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-          {yearsText(move)}
+          {yearsText(move, locale)}
         </span>
       </span>
       <span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 text-xs">

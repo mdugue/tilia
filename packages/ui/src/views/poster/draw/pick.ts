@@ -1,5 +1,6 @@
 import type { Pick } from "../pick";
 import { applyInverse } from "./matrix";
+import { pathOf } from "./paint";
 import type { PickArea } from "./scene";
 
 /*
@@ -9,19 +10,9 @@ import type { PickArea } from "./scene";
  */
 
 let probe: CanvasRenderingContext2D | null = null;
-const outlines = new WeakMap<PickArea, Path2D>();
-
-const outlineOf = (area: PickArea): Path2D => {
-  let outline = outlines.get(area);
-  if (!outline) {
-    outline = new Path2D(area.d);
-    outlines.set(area, outline);
-  }
-  return outline;
-};
 
 /** What stands at the sheet's point `x`, `y`, in its millimetres. */
-export const pickIn = (
+const pickIn = (
   areas: readonly PickArea[],
   x: number,
   y: number
@@ -42,7 +33,10 @@ export const pickIn = (
       continue;
     }
     const inside = applyInverse(area.matrix, x, y);
-    if (inside && probe.isPointInPath(outlineOf(area), inside.x, inside.y)) {
+    if (
+      inside &&
+      probe.isPointInPath(pathOf(area, area.d), inside.x, inside.y)
+    ) {
       return area.pick;
     }
   }

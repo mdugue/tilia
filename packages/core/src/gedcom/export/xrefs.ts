@@ -1,17 +1,16 @@
 import { originalMedia } from "../../media/playback";
 import { isTreatedAsLiving } from "../../snapshot/living";
 import type { Person, TreeSnapshot } from "../../snapshot/types";
+import { VOID_POINTER } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { inIdOrder, todayOf } from "./context.ts";
+import { inIdOrder, isHeldBack, todayOf } from "./context.ts";
 import type { GedcomExportOptions, XrefKind } from "./context.ts";
 
 const XREF = /^@[^@#\s][^@\s]*@$/u;
-const VOID_POINTER = "@VOID@";
 
 const PREFIXES: Readonly<Record<XrefKind, string>> = {
   family: "F",
   media: "O",
-  note: "N",
   person: "I",
   place: "L",
   repository: "R",
@@ -31,7 +30,7 @@ export const isUsableXref = (xref: string | null | undefined): xref is string =>
  * Left out of an export without the living: whoever is private, marked as
  * living, or not known to have died and young enough to be alive.
  */
-export const isExcludedPerson = (
+const isExcludedPerson = (
   snapshot: TreeSnapshot,
   person: Person,
   options: GedcomExportOptions
@@ -40,19 +39,56 @@ export const isExcludedPerson = (
   (person.isPrivate ||
     isTreatedAsLiving(snapshot, person.id, todayOf(options)));
 
+/** Left out with its people: a family none of whose members is written. */
+const isExcludedFamily = (
+  snapshot: TreeSnapshot,
+  familyId: string,
+  written: ReadonlySet<string>
+): boolean => {
+  const members = [
+    ...(snapshot.partnersByFamily.get(familyId) ?? []).map(
+      (partner) => partner.personId
+    ),
+    ...(snapshot.childrenByFamily.get(familyId) ?? []).map(
+      (link) => link.childId
+    ),
+  ];
+  return members.length > 0 && !members.some((id) => written.has(id));
+};
+
 export interface XrefTable {
   xrefs: Record<XrefKind, Map<string, string>>;
   used: Set<string>;
+  /** The number the search for a free xref goes on from, per kind. */
+  next: Map<XrefKind, number>;
   excluded: Set<string>;
 }
+
+/** The rows that get a record; the xrefs of the others count as excluded. */
+const withoutExcluded = <T extends XrefRow>(
+  table: XrefTable,
+  rows: readonly T[],
+  isExcluded: (row: T) => boolean
+): T[] => {
+  const kept: T[] = [];
+  for (const row of rows) {
+    if (!isExcluded(row)) {
+      kept.push(row);
+    } else if (isUsableXref(row.gedcomXref)) {
+      table.excluded.add(row.gedcomXref);
+    }
+  }
+  return kept;
+};
 
 /** Next free generated xref of a kind: I1, I2, ... */
 export const nextXref = (table: XrefTable, kind: XrefKind): string => {
   const prefix = PREFIXES[kind];
-  for (let index = 1; ; index += 1) {
+  for (let index = table.next.get(kind) ?? 1; ; index += 1) {
     const candidate = `@${prefix}${index}@`;
     if (!table.used.has(candidate)) {
       table.used.add(candidate);
+      table.next.set(kind, index + 1);
       return candidate;
     }
   }
@@ -86,11 +122,11 @@ export const allocateXrefs = (
 ): XrefTable => {
   const table: XrefTable = {
     excluded: new Set(),
+    next: new Map(),
     used: new Set(),
     xrefs: {
       family: new Map(),
       media: new Map(),
-      note: new Map(),
       person: new Map(),
       place: new Map(),
       repository: new Map(),
@@ -108,23 +144,32 @@ export const allocateXrefs = (
       table.used.add(note.gedcomXref);
     }
   }
-  const persons: Person[] = [];
-  for (const person of inIdOrder(snapshot.persons.values())) {
-    if (isExcludedPerson(snapshot, person, options)) {
-      if (isUsableXref(person.gedcomXref)) {
-        table.excluded.add(person.gedcomXref);
-      }
-    } else {
-      persons.push(person);
-    }
-  }
+  const persons = withoutExcluded(
+    table,
+    inIdOrder(snapshot.persons.values()),
+    (person) => isExcludedPerson(snapshot, person, options)
+  );
+  const written = new Set(persons.map((person) => person.id));
+  const families = withoutExcluded(
+    table,
+    inIdOrder(snapshot.families.values()),
+    (family) =>
+      isHeldBack(options, family) ||
+      (Boolean(options.excludeLiving) &&
+        isExcludedFamily(snapshot, family.id, written))
+  );
+  const media = withoutExcluded(
+    table,
+    // Derivatives (playback copies) are not exported.
+    inIdOrder(originalMedia(snapshot.media.values())),
+    (item) => isHeldBack(options, item)
+  );
   const groups: [XrefKind, readonly XrefRow[]][] = [
     ["person", persons],
-    ["family", inIdOrder(snapshot.families.values())],
+    ["family", families],
     ["source", inIdOrder(snapshot.sources.values())],
     ["repository", inIdOrder(snapshot.repositories.values())],
-    // Derivatives (playback copies) are not exported.
-    ["media", inIdOrder(originalMedia(snapshot.media.values()))],
+    ["media", media],
     ["place", inIdOrder(snapshot.places.values())],
   ];
   const pending = groups.map(([kind, rows]): [XrefKind, XrefRow[]] => [

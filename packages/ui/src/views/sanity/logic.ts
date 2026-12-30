@@ -6,6 +6,7 @@ import type {
   SanitySeverity,
 } from "@urahn/core";
 
+import { groupBy } from "../../lib/group-by";
 import { isRecord } from "../../lib/stored";
 
 export const SEVERITIES: readonly SanitySeverity[] = [
@@ -166,35 +167,24 @@ const groupBySeverity = (
     severity,
   })).filter((group) => group.issues.length > 0);
 
-const worstRank = (group: IssueGroup): number =>
-  Math.min(
-    ...group.issues.map((issue) => rank(SEVERITY_ORDER, issue.severity))
-  );
+/** How bad the worst finding is; it stands first in its group. */
+const worstRank = ({ issues: [worst] }: IssueGroup): number =>
+  worst ? rank(SEVERITY_ORDER, worst.severity) : SEVERITY_ORDER.size;
 
 const groupByPerson = (
   issues: readonly SanityIssue[],
   nameOf: NameOf,
   locale: string
 ): IssueGroup[] => {
-  const groups = new Map<string, IssueGroup>();
-  for (const issue of issues) {
-    const personId = issue.personIds[0] ?? null;
-    const key = `person:${personId ?? ""}`;
-    const group = groups.get(key) ?? {
-      issues: [],
-      key,
-      personId,
-      severity: null,
-    };
-    group.issues.push(issue);
-    groups.set(key, group);
-  }
+  const byPerson = groupBy(issues, ({ personIds }) => personIds[0] ?? null);
   const nameOfGroup = (group: IssueGroup): string =>
     group.personId === null ? "" : nameOf(group.personId);
-  return [...groups.values()]
-    .map((group) => ({
-      ...group,
-      issues: group.issues.toSorted(bySeverityThenCode),
+  return [...byPerson]
+    .map(([personId, found]): IssueGroup => ({
+      issues: found.toSorted(bySeverityThenCode),
+      key: `person:${personId ?? ""}`,
+      personId,
+      severity: null,
     }))
     .toSorted(
       (a, b) =>
@@ -213,10 +203,18 @@ export const groupIssues = (
   mode: GroupMode,
   nameOf: NameOf,
   locale = "de"
-): IssueGroup[] =>
-  mode === "severity"
-    ? groupBySeverity(issues, nameOf, locale)
-    : groupByPerson(issues, nameOf, locale);
+): IssueGroup[] => {
+  // Sorting thousands of findings asks for each name many times.
+  const names = new Map<string, string>();
+  const nameOnce: NameOf = (personId) => {
+    const name = names.get(personId) ?? nameOf(personId);
+    names.set(personId, name);
+    return name;
+  };
+  return mode === "severity"
+    ? groupBySeverity(issues, nameOnce, locale)
+    : groupByPerson(issues, nameOnce, locale);
+};
 
 export type ListRow =
   | { kind: "lead"; key: string }

@@ -9,7 +9,7 @@ import { tileName } from "./paper";
 import type { PaperFit, SheetBox, TilePlan } from "./paper";
 import { MM_TO_POINTS, pdfOfPages } from "./pdf";
 import type { PdfPage, PdfPicture } from "./pdf";
-import { marksOf, tilesOf } from "./tiles";
+import { marksOf, overviewScale, tilesOf } from "./tiles";
 
 /**
  * The poster as a file: SVG as it is drawn (for a print shop's or a
@@ -50,8 +50,6 @@ export interface PosterFile {
   name: string;
   bytes: Uint8Array;
   mimeType: string;
-  /** Resolution of a picture, in dots per inch. */
-  dpi: number | null;
 }
 
 /** The highest resolution, up to `BEST_DPI`, a browser can draw for a sheet. */
@@ -303,7 +301,7 @@ const picturesOf = async (
 };
 
 /** A drawing on a page of a PDF: the whole sheet, or only a part of it over what lies below. */
-export interface PageLayer {
+interface PageLayer {
   drawing: PosterDrawing;
   part?: SheetBox;
 }
@@ -414,7 +412,6 @@ export const exportPoster = async ({
       bytes: new TextEncoder().encode(
         `<?xml version="1.0" encoding="UTF-8"?>\n${svgFile(await drawing.svg(), box, size)}`
       ),
-      dpi: null,
       mimeType,
       name,
     };
@@ -425,7 +422,6 @@ export const exportPoster = async ({
       bytes: pdfOfPages(
         await pagesOf(pages, box, dpi, background, progress, signal)
       ),
-      dpi,
       mimeType,
       name,
     };
@@ -441,7 +437,7 @@ export const exportPoster = async ({
   );
   const bytes = await bytesOf(await canvasBlob(canvas, mimeType));
   progress(1);
-  return { bytes, dpi, mimeType, name };
+  return { bytes, mimeType, name };
 };
 
 /** The words of a PDF of sheets to glue: on its first page, and under each sheet. */
@@ -459,15 +455,6 @@ const STEP_CHAR = STEP_SIZE * 0.5;
 /** Text on the sheets around the poster, in a face every system has. */
 const SHEET_FONT = "Helvetica, Arial, sans-serif";
 const MARK_STROKE = `stroke="#000000" stroke-width="0.2"`;
-
-/** One sheet of paper drawn as SVG text, `width` × `height` mm, at `pixels`. */
-const sheetSvg = (
-  width: number,
-  height: number,
-  pixels: readonly [number, number],
-  inner: string
-): string =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${pixels[0]}" height="${pixels[1]}">${inner}</svg>`;
 
 /** Where the part `box` of the poster lies on a sheet of paper, in millimetres. */
 interface Placed {
@@ -504,7 +491,11 @@ const sheetPage = async (
   lay(context, await drawing.paint(placed.box, width, height), x, y);
   await drawSvg(
     context,
-    sheetSvg(plan.sheetWidth, plan.sheetHeight, pixels, over),
+    svgFile(
+      over,
+      { height: plan.sheetHeight, left: 0, top: 0, width: plan.sheetWidth },
+      { height: String(pixels[1]), width: String(pixels[0]) }
+    ),
     pixels[0],
     pixels[1]
   );
@@ -557,10 +548,7 @@ export const exportTiles = async ({
   const stoppable = untilStopped(drawing, signal);
   const tiles = tilesOf(plan);
   const { margin } = plan;
-  const scale = Math.min(
-    (plan.sheetWidth - 2 * margin) / fit.width,
-    (plan.sheetHeight * 0.6) / fit.height
-  );
+  const scale = overviewScale(plan, fit);
   const top = margin + 12;
   const grid = tiles
     .map(
@@ -631,7 +619,6 @@ export const exportTiles = async ({
   }
   return {
     bytes: pdfOfPages(await pages.all()),
-    dpi: dpiFor("pdf", plan.sheetWidth, plan.sheetHeight),
     mimeType: MIME.pdf,
     name: fileName(title, "pdf"),
   };

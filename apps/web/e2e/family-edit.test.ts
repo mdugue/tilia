@@ -194,7 +194,7 @@ e2e("a family event is removed, or kept after all", async (app) => {
   await remove();
   // The start's place is empty again and offers a new one.
   await expect(
-    button(frame(page), t("families:detail.frame.addStart"))
+    button(frame(page), t("domain:eventType.marriage"))
   ).toBeVisible();
   await button(time, t("registers:record.restore")).click();
   await expect(page.getByText(t("registers:record.noChanges"))).toBeVisible();
@@ -236,6 +236,50 @@ e2e("the end of a marriage is added in its place", async (app) => {
   await expect(
     page.getByText(t("families:page.figures.until.married.divorce"))
   ).toBeVisible();
+});
+
+// Nobody knows any more in which year: it still did not last until a death.
+e2e("a divorce without a year stands among what has no date", async (app) => {
+  const page = await openEdit(app);
+  await button(frame(page), t("families:detail.frame.addEnd")).click();
+  await expect(
+    byRole(frame(page), "listitem", t("domain:eventType.divorce"))
+  ).toBeVisible();
+  await saveRecord(page, FAMILY);
+
+  await app.reopen();
+  await expect(
+    byRole(page, "list", t("persons:timeline.undated"))
+  ).toContainText(t("domain:eventType.divorce"));
+  await expect(page.getByText(/^verheiratet, bis/u)).toHaveCount(0);
+});
+
+// Many couples live together for years before they marry: both have a place.
+e2e("a married couple was together before the wedding", async (app) => {
+  const page = await openEdit(app);
+  const start = t("domain:eventType.partnership");
+  await button(frame(page), start).click();
+  await textbox(
+    byRole(frame(page), "listitem", start),
+    t("domain:date.label")
+  ).fill("1779");
+  await saveRecord(page, FAMILY);
+
+  await app.reopen();
+  const began = page.getByRole("definition").filter({ hasText: start });
+  await expect(began).toContainText("1779");
+  await expect(began).toContainText(t("domain:eventType.marriage"));
+
+  // The profile of either says it beside the wedding.
+  await linkStarting(page, GOTTLIEB).first().click();
+  await expect(pageTitle(page, GOTTLIEB)).toBeVisible();
+  const partner = region(
+    page,
+    t("graph:circle.kin.partner", { context: "female" })
+  );
+  await expect(partner).toContainText(
+    `${t("persons:family.togetherFrom", { year: 1779 })} · ∞`
+  );
 });
 
 e2e("a civil union begins and ends in its own words", async (app) => {
@@ -455,6 +499,45 @@ e2e("a citation with a new source is attached to a family", async (app) => {
   await expect(familySources(page).getByText("S. 12, Nr. 3")).toBeVisible();
   await openRoute(app, "/sources", t("shell:nav.sources"));
   await expect(page.getByText("Traubuch Lindenthal 1785")).toBeVisible();
+});
+
+// Nobody is in the field by then, so nobody leaves it either.
+e2e("a page number done again in its field is saved", async (app) => {
+  const page = await openEdit(app);
+  const entry = "S. 12, Nr. 3";
+  await button(
+    familySources(page),
+    t("persons:evidence.addFor", { claim: CLAIM })
+  ).click();
+  await combobox(
+    familySources(page),
+    t("persons:evidence.searchFor", { claim: CLAIM })
+  ).fill("Traubuch Lindenthal 1785");
+  await byRole(
+    page,
+    "option",
+    t("persons:evidence.create", { title: "Traubuch Lindenthal 1785" })
+  ).click();
+  const field = textbox(
+    familySources(page),
+    t("persons:evidence.pageOf", { source: "Traubuch Lindenthal 1785" })
+  );
+  await expect(field).toBeFocused();
+  await field.fill(entry);
+  await field.press("Tab");
+  await expect(field).not.toBeFocused();
+
+  // The first step back takes the entry off the citation, the second one
+  // its words; done again, only the words are there.
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(field).toHaveValue("");
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(field).toHaveValue(entry);
+  await saveRecord(page, FAMILY);
+
+  await app.reopen();
+  await expect(familySources(page).getByText(entry)).toBeVisible();
 });
 
 e2e("a citation is detached from a family again", async (app) => {

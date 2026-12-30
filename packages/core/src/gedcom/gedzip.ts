@@ -1,13 +1,13 @@
 import { unzipSync, zipSync } from "fflate";
 import type { Unzipped, Zippable } from "fflate";
 
-import { originalMedia } from "../media/playback";
 import { hasMediaFile } from "../media/service";
 import type { MediaStoreAdapter } from "../ports";
 import { KnownProblemError } from "../problem";
 import type { TreeSnapshot } from "../snapshot/types";
 import type { GedcomExportOptions } from "./export/context.ts";
 import { exportGedcom } from "./export/index.ts";
+import type { GedcomExport } from "./export/index.ts";
 import { mediaFilePath } from "./export/records.ts";
 import { importGedcom } from "./import/index.ts";
 import type {
@@ -133,15 +133,25 @@ export interface GedzipExportInput {
 export const exportGedzip = async (
   input: GedzipExportInput
 ): Promise<Uint8Array> => {
-  const { files, snapshot } = input;
   const options: GedcomExportOptions = { version: "7.0", ...input.options };
-  const exported = exportGedcom(snapshot, options);
+  return await packGedzip(
+    exportGedcom(input.snapshot, options),
+    input.files,
+    options
+  );
+};
+
+/** The file `exportGedcom` wrote, with the media it names. */
+export const packGedzip = async (
+  exported: GedcomExport,
+  files: Pick<MediaStoreAdapter, "get">,
+  options: Pick<GedcomExportOptions, "mediaFileName" | "now"> = {}
+): Promise<Uint8Array> => {
   const mtime = options.now?.() ?? new Date();
   const archive: Zippable = {
     [GEDZIP_DATASET]: [exported.bytes, { level: DEFLATE_LEVEL, mtime }],
   };
-  // Derivatives (playback copies) are not part of the exchange.
-  for (const item of originalMedia(snapshot.media.values())) {
+  for (const item of exported.media) {
     const path = mediaFilePath(options, item);
     const bytes = hasMediaFile(item)
       ? await files.get({ extension: item.fileExtension, sha256: item.sha256 })

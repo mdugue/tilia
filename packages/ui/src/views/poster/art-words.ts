@@ -1,42 +1,31 @@
-import type { PosterLayout } from "./layout";
+import type { Locale } from "@urahn/core";
+
 import { ERAS } from "./timeline";
 import type { EraId } from "./timeline";
-import type { UmfeldEntry } from "./umfeld";
 
 /** Where the words of a drawing come from: the page's language and tree. */
 export interface ArtWords {
   /** Over the stems without a year. */
   undated: string;
   era: (id: EraId) => string;
-  /** What someone on the Umfeld ring is to the person in the middle. */
-  role: (entry: UmfeldEntry, middle: string) => string;
+  /** The language the years on an axis are written in. */
+  locale: Locale;
 }
 
 /**
  * The words a drawing looks up itself, as data, so that it can be made
  * where the page's language and tree are not at hand (the worker that draws
- * a poster). Names and years are not among them: a layout carries those of
- * everyone on it, as printed.
+ * a poster). Names, years and roles are not among them: a layout carries
+ * those of everyone on it, as printed.
  */
 export interface ArtWordsData {
   undated: string;
   eras: Readonly<Record<EraId, string>>;
-  /** By the key of the ring's entry. */
-  roles: ReadonlyMap<string, string>;
+  locale: Locale;
 }
 
-/** The words the drawing of `layout` will ask for. */
-export const artWordsData = (
-  words: ArtWords,
-  layout: PosterLayout
-): ArtWordsData => {
-  const roles = new Map<string, string>();
-  const middle = layout.fan?.centre.personId;
-  if (middle) {
-    for (const entry of layout.umfeld?.entries ?? []) {
-      roles.set(entry.key, words.role(entry, middle));
-    }
-  }
+/** The words any drawing asks for. */
+export const artWordsData = (words: ArtWords): ArtWordsData => {
   const eras: Record<string, string> = {};
   for (const { id } of ERAS) {
     eras[id] = words.era(id);
@@ -44,7 +33,7 @@ export const artWordsData = (
   return {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- filled for every era just above
     eras: eras as Record<EraId, string>,
-    roles,
+    locale: words.locale,
     undated: words.undated,
   };
 };

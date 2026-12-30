@@ -19,6 +19,7 @@ import {
 } from "./harness/query";
 import {
   choose,
+  clearPicker,
   expectChanges,
   expectNoChanges,
   fromEventMenu,
@@ -31,6 +32,7 @@ import { t } from "./harness/text";
 const WALTER = "Walter Hermann Lindner";
 const JOHANN = "Johann Christoph Lindner";
 const HERMANN = "Hermann Otto Lindner";
+const ELSA = "Elsa Marie Lindner";
 
 const openEdit = async (app: App, fullName = WALTER): Promise<Page> =>
   await openEditPage(app, `/person/${app.demo.personId(fullName)}`, fullName);
@@ -299,6 +301,34 @@ e2e("the birth is changed under the name", async (app) => {
   await expect(told(page, BIRTH)).toContainText("um 1880");
 });
 
+e2e("a day without a year is understood and kept as text", async (app) => {
+  const page = await openEdit(app);
+  const birth = eventRow(page, BIRTH);
+  await textbox(birth, t("domain:date.label")).fill("12.5.");
+  await expect(
+    status(birth, t("domain:date.withoutYear", { value: "12. Mai" }))
+  ).toBeVisible();
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await expect(told(page, BIRTH)).toContainText("12.5.");
+});
+
+e2e("a life before Christ is written as one", async (app) => {
+  const page = await openEdit(app);
+  const dateIn = (type: string) =>
+    textbox(eventRow(page, type), t("domain:date.label"));
+  await dateIn(BIRTH).fill("44 v. Chr.");
+  await dateIn(DEATH).fill("10 v. Chr.");
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await expect(told(page, BIRTH)).toContainText("44 v. Chr.");
+  // A sister's page names Walter with the years of the life.
+  await openRoute(app, `/person/${app.demo.personId(ELSA)}`, ELSA);
+  await expect(linkStarting(page, WALTER)).toContainText("44–10 v. Chr.");
+});
+
 e2e("birth date and place are changed, the death is removed", async (app) => {
   const page = await openEdit(app);
   const birth = eventRow(page, BIRTH);
@@ -343,6 +373,27 @@ e2e(
     await expect(told(page, BIRTH)).toContainText("Neustadt");
   }
 );
+
+e2e("a birth without its date and place keeps its citation", async (app) => {
+  const page = await openEdit(app);
+  const birth = eventRow(page, BIRTH);
+  await textbox(birth, t("domain:date.label")).fill("");
+  await clearPicker(combobox(birth, t("persons:eventEditor.place")));
+  await saveRecord(page, WALTER);
+  await app.reopen();
+  await expect(told(page, BIRTH)).toContainText(
+    t("persons:timeline.sourceCount", { count: 1 })
+  );
+  await expect(told(page, BIRTH)).not.toContainText("1878");
+
+  // Only removing it takes it away.
+  await openEdit(app);
+  await removeEvent(page, BIRTH);
+  await saveRecord(page, WALTER);
+  await app.reopen();
+  await expect(told(page, DEATH)).toBeVisible();
+  await expect(told(page, BIRTH)).toHaveCount(0);
+});
 
 e2e("a removed death can be brought back before saving", async (app) => {
   const page = await openEdit(app);
@@ -612,6 +663,49 @@ e2e("the keys take back typing in a note, not the note", async (app) => {
   await page.keyboard.press("ControlOrMeta+z");
   await expect(body).toHaveValue(stored);
   await expectNoChanges(page);
+});
+
+e2e("a note taken back and done again is stored", async (app) => {
+  const page = await openEdit(app);
+  const text = "Taufpaten noch prüfen.";
+  const notes = region(page, t("registers:panels.notes"));
+  const added = textbox(notes, t("persons:panels.notes.new"));
+  const stored = notes.getByRole("textbox").filter({ hasText: text });
+  await added.fill(text);
+  await added.press("Tab");
+  await expect(added).toHaveValue("");
+  await expect(stored).toHaveCount(1);
+
+  // The first step back takes the note, the second one its words.
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(added).toHaveValue(text);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(added).toHaveValue("");
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(added).toHaveValue(text);
+  await added.press("Tab");
+  await expect(added).toHaveValue("");
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await expect(notes.getByText(text)).toBeVisible();
+});
+
+// Nobody is in the field by then, so nobody leaves it either.
+e2e("a note taken back into its field is saved with the page", async (app) => {
+  const page = await openEdit(app);
+  const text = "Taufpaten noch prüfen.";
+  const notes = region(page, t("registers:panels.notes"));
+  const added = textbox(notes, t("persons:panels.notes.new"));
+  await added.fill(text);
+  await added.press("Tab");
+  await expect(added).toHaveValue("");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(added).toHaveValue(text);
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await expect(notes.getByText(text)).toBeVisible();
 });
 
 e2e("the relation to a parent is changed", async (app) => {

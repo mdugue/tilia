@@ -1,3 +1,4 @@
+import { pushTo } from "../../collections";
 import { jdnOf, yearOfJdn, yearsToDays } from "../kit/dates";
 import type { Rng } from "../kit/prng";
 import { anglicise, pickGiven } from "./names";
@@ -115,13 +116,7 @@ const cohortOf = (jdn: number): number =>
   Math.floor(yearOfJdn(jdn) / COHORT_YEARS) * COHORT_YEARS;
 
 const register = (state: State, person: SimPerson): void => {
-  const key = cohortOf(person.birth);
-  const cohort = state.cohorts.get(key);
-  if (cohort) {
-    cohort.push(person);
-  } else {
-    state.cohorts.set(key, [person]);
-  }
+  pushTo(state.cohorts, cohortOf(person.birth), person);
 };
 
 const addPerson = (state: State, person: SimPerson): SimPerson => {
@@ -146,14 +141,9 @@ const INFANT_SHARE = 0.5;
 const CHILDHOOD_YEARS = 12;
 const DAYS_IN_YEAR = 365;
 
-const childMortality = (year: number): number => {
-  for (const [until, rate] of CHILD_MORTALITY) {
-    if (year < until) {
-      return rate;
-    }
-  }
-  return MODERN_CHILD_MORTALITY;
-};
+const childMortality = (year: number): number =>
+  CHILD_MORTALITY.find(([until]) => year < until)?.[1] ??
+  MODERN_CHILD_MORTALITY;
 
 const childDeath = (rng: Rng, birth: number): number => {
   if (rng.chance(INFANT_SHARE)) {
@@ -171,19 +161,13 @@ const ADULT_SPANS: readonly (readonly [number, number, number])[] = [
   [1900, 30, 62],
   [1940, 42, 56],
 ];
-const MODERN_SPAN = [50, 49] as const;
+const MODERN_SPAN = [Number.POSITIVE_INFINITY, 50, 49] as const;
 
 const adultDeath = (rng: Rng, birth: number): number => {
   const year = yearOfJdn(birth);
-  let [base, width]: readonly number[] = MODERN_SPAN;
-  for (const [until, from, range] of ADULT_SPANS) {
-    if (year < until) {
-      base = from;
-      width = range;
-      break;
-    }
-  }
-  const age = (base ?? 0) + ((rng.next() + rng.next()) / 2) * (width ?? 0);
+  const [, base, width] =
+    ADULT_SPANS.find(([until]) => year < until) ?? MODERN_SPAN;
+  const age = base + ((rng.next() + rng.next()) / 2) * width;
   return birth + Math.floor(Math.min(age, MAX_CENTURY_AGE - 1) * DAYS_IN_YEAR);
 };
 
@@ -260,7 +244,7 @@ const planFateBeyond = (rng: Rng, person: SimPerson, until: number): void => {
   }
 };
 
-const livesUntil = (person: SimPerson, day: number): boolean =>
+export const livesUntil = (person: SimPerson, day: number): boolean =>
   person.death === null || person.death > day;
 
 // --- Creating people ---------------------------------------------------------
@@ -273,14 +257,8 @@ const URBAN_SHARES: readonly (readonly [number, number])[] = [
 ];
 const MODERN_URBAN_SHARE = 0.75;
 
-const urbanShare = (year: number): number => {
-  for (const [until, share] of URBAN_SHARES) {
-    if (year < until) {
-      return share;
-    }
-  }
-  return MODERN_URBAN_SHARE;
-};
+const urbanShare = (year: number): number =>
+  URBAN_SHARES.find(([until]) => year < until)?.[1] ?? MODERN_URBAN_SHARE;
 
 const newPerson = (
   state: State,
@@ -358,7 +336,7 @@ const marriageDay = (rng: Rng, person: SimPerson): number => {
 
 const sharesKin = (a: SimPerson, b: SimPerson): boolean => {
   const own = new Set([a.id, ...a.kin]);
-  return b.id === a.id || own.has(b.id) || b.kin.some((id) => own.has(id));
+  return own.has(b.id) || b.kin.some((id) => own.has(id));
 };
 
 const OLDER_YEARS = 8;
@@ -410,16 +388,13 @@ const CHILDREN_BY_ERA: readonly (readonly [number, number, number])[] = [
   [1945, 1, 4],
   [1975, 1, 3],
 ];
-const MODERN_CHILDREN = [0, 3] as const;
+const MODERN_CHILDREN = [Number.POSITIVE_INFINITY, 0, 3] as const;
 
 const plannedChildren = (rng: Rng, marriage: number): number => {
   const year = yearOfJdn(marriage);
-  for (const [until, from, to] of CHILDREN_BY_ERA) {
-    if (year < until) {
-      return rng.int(from, to);
-    }
-  }
-  return rng.int(MODERN_CHILDREN[0], MODERN_CHILDREN[1]);
+  const [, from, to] =
+    CHILDREN_BY_ERA.find(([until]) => year < until) ?? MODERN_CHILDREN;
+  return rng.int(from, to);
 };
 
 const MAX_MOTHER_AGE = 43;
@@ -791,14 +766,9 @@ const PERSONS_PER_COUPLE: readonly (readonly [number, number])[] = [
 ];
 const MODERN_PERSONS_PER_COUPLE = 2.2;
 
-const personsPerCouple = (cohort: number): number => {
-  for (const [until, persons] of PERSONS_PER_COUPLE) {
-    if (cohort < until) {
-      return persons;
-    }
-  }
-  return MODERN_PERSONS_PER_COUPLE;
-};
+const personsPerCouple = (cohort: number): number =>
+  PERSONS_PER_COUPLE.find(([until]) => cohort < until)?.[1] ??
+  MODERN_PERSONS_PER_COUPLE;
 
 /** Couples this cohort may found so that the total lands near the target. */
 const coupleBudget = (state: State, cohort: number): number => {

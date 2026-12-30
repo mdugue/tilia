@@ -20,8 +20,8 @@ export interface OpeningZoom {
   whole: number;
 }
 
-/** Zooms between which a person on a canvas can be read. */
-export interface ReadingZoom {
+/** The zooms a view stays between. */
+export interface ZoomRange {
   max: number;
   min: number;
 }
@@ -238,6 +238,21 @@ export const homeView = (
 };
 
 /**
+ * The view that shows all of `rect`. A tree so wide that no zoom allowed
+ * shows it whole is seen from as far as there is, with its middle in the
+ * middle.
+ */
+export const fitView = (
+  rect: CanvasRect,
+  frame: Frame,
+  { max, min }: ZoomRange,
+  padding: number
+): Viewport => {
+  const whole = Math.min(max, zoomToFit(rect, frame, padding));
+  return homeView(rect, rect, frame, Math.max(min, whole), padding);
+};
+
+/**
  * The zoom for going home from `current`: readable, but never so close
  * that the home box does not fit.
  */
@@ -245,7 +260,7 @@ export const homeZoom = (
   home: CanvasRect,
   frame: Frame,
   current: number,
-  reading: ReadingZoom,
+  reading: ZoomRange,
   padding: number,
   { minZoom }: ZoomLimit
 ): number =>

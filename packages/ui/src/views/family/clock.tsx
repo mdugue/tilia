@@ -61,11 +61,12 @@ const useClock = (span: Span | null) => {
   );
   const last = useRef<{ asked?: number; playhead: Playhead } | null>(null);
   useLayoutEffect(() => {
-    const before = last.current;
-    if (before?.asked === asked && !hasYears) {
-      // Nobody with a date matches: the moment waits for those who come back.
+    if (!hasYears) {
+      // Nobody with a date matches, and there is no time to go to: the moment
+      // waits for those who come back.
       return;
     }
+    const before = last.current;
     last.current = { asked, playhead };
     if (before === null || before.asked !== asked) {
       // The address says when; it also follows the clock (`setFamilyYear`).

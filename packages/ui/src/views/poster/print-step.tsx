@@ -505,7 +505,7 @@ const hintOf = (tiled: boolean, bleed: number) => {
 };
 
 /**
- * The way out, at the head of the panel where it is seen first: the PDF
+ * The way out, at the foot of the panel where it stays in reach: the PDF
  * made here, and the printer. The PDF is the poster as previewed: on one
  * sheet, on sheets to glue (a page each, after a page that shows how they
  * fit), a folded card's whole sheet or a card's front

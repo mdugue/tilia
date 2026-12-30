@@ -1,4 +1,5 @@
-import type { NameStyle } from "@urahn/core";
+import { formatYear, formatYearRange } from "@urahn/core";
+import type { Locale, NameStyle } from "@urahn/core";
 
 import type { PosterWords } from "./layout";
 import { measureWith } from "./metrics";
@@ -10,6 +11,7 @@ import type { FontMetrics } from "./metrics";
  * `SLOT` stands for the name or number, counted forms ahead of time.
  */
 export interface PosterWordsData {
+  locale: Locale;
   names: ReadonlyMap<string, string>;
   /** The same in short, for the partners in someone's box. */
   shortNames: ReadonlyMap<string, string>;
@@ -34,7 +36,8 @@ export interface PosterWordsData {
 export const SLOT = "\u{E000}";
 
 const fill = (template: string, value: string | number): string =>
-  template.replace(SLOT, String(value));
+  // As a function: "$&" in a name would else stand for the slot.
+  template.replace(SLOT, () => String(value));
 
 /** What a template says before its name, where the name comes last. */
 const leadOf = (template: string): string[] =>
@@ -46,7 +49,7 @@ export const wordsFromData = (data: PosterWordsData): PosterWords => ({
   leads: [data.side, data.branch, data.stem].flatMap(leadOf),
   branch: (name) => fill(data.branch, name),
   century: (century) => fill(data.century, century),
-  around: (year) => fill(data.around, year),
+  around: (year) => fill(data.around, formatYear(year, data.locale)),
   apart: data.apart,
   generation: (generation) =>
     (generation > 0
@@ -54,11 +57,14 @@ export const wordsFromData = (data: PosterWordsData): PosterWords => ({
       : data.generations.down[-generation]) ?? "",
   name: (personId) => data.names.get(personId) ?? data.unnamed,
   nameStyle: data.nameStyle,
+  // Only a fan has a ring, and the page lays a fan out itself.
+  role: () => "",
   shortName: (personId) => data.shortNames.get(personId) ?? data.unnamed,
   side: (name) => fill(data.side, name),
   stem: (name) => fill(data.stem, name),
   unknown: data.unknown,
   unnamed: data.unnamed,
   width: measureWith(data.metrics),
+  yearRange: (from, to) => formatYearRange(from, to, data.locale),
   years: (personId) => data.years.get(personId) ?? "",
 });

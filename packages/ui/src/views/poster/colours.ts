@@ -407,8 +407,8 @@ export const entryWidth = (entry: LegendEntry): number =>
   entry.width ?? entry.label.length * GUESSED_LETTER;
 
 /** The named keys of `counts`, the most frequent first. */
-const bySize = <Key>(counts: ReadonlyMap<Key | null, number>): Key[] =>
-  [...counts.entries()]
+export const bySize = <Key>(counts: ReadonlyMap<Key | null, number>): Key[] =>
+  [...counts]
     .filter((entry): entry is [Key, number] => entry[0] !== null)
     .toSorted((a, b) => b[1] - a[1])
     .map(([key]) => key);

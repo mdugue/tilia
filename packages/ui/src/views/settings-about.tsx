@@ -97,32 +97,30 @@ const VersionRow = () => {
   };
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p>
-          <span className="text-foreground font-medium">
-            {t("about.version")}
-          </span>{" "}
-          <span className="text-foreground tabular-nums select-all">
-            {[info.version, info.commit].filter(Boolean).join(" · ")}
-          </span>{" "}
-          {t("about.builtOn", { day: formatDay(info.day, locale) })}
-        </p>
-        <Button
-          aria-live="polite"
-          data-variant="ghost"
-          onClick={() => {
-            void copy();
-          }}
-        >
-          {copied ? (
-            <CheckIcon aria-hidden="true" />
-          ) : (
-            <CopyIcon aria-hidden="true" />
-          )}
-          {copied ? t("about.versionCopied") : t("about.copyVersion")}
-        </Button>
-      </div>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <p>
+        <span className="text-foreground font-medium">
+          {t("about.version")}
+        </span>{" "}
+        <span className="text-foreground tabular-nums select-all">
+          {[info.version, info.commit].filter(Boolean).join(" · ")}
+        </span>{" "}
+        {t("about.builtOn", { day: formatDay(info.day, locale) })}
+      </p>
+      <Button
+        aria-live="polite"
+        data-variant="ghost"
+        onClick={() => {
+          void copy();
+        }}
+      >
+        {copied ? (
+          <CheckIcon aria-hidden="true" />
+        ) : (
+          <CopyIcon aria-hidden="true" />
+        )}
+        {copied ? t("about.versionCopied") : t("about.copyVersion")}
+      </Button>
     </div>
   );
 };

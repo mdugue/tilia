@@ -18,13 +18,11 @@ import { OwnDots, dotPath, useOwnDots } from "../tree/carried-dot";
 import { LEAVING } from "../tree/glide";
 import { personKey } from "../tree/picture/types";
 import { showInTree, useTreeHref } from "../tree/root";
-import { CELL } from "./layout";
+import { CELL, dotKey, HEADROOM } from "./layout";
 import type { Dot, Everyone } from "./layout";
 import { BOX_SCALE } from "./near";
 import type { Seen } from "./near";
 
-/** Room around the picture for a press, as a share of its height. */
-const HEADROOM = 0.03;
 /** A press or the pointer finds the dot this near, in pixels. */
 const NEAR = 16;
 /** Persons who can be reached with the arrow keys, beside the straight line. */
@@ -71,7 +69,7 @@ interface PersonDotProps {
 
 /** Somebody near enough to be read: the box they have in every tree. */
 const PersonNearView = ({
-  dot: { personId, x, y },
+  dot,
   href,
   isRoot,
   leaving,
@@ -83,6 +81,7 @@ const PersonNearView = ({
   detail: BoxDetail;
   tint: Tint;
 }) => {
+  const { personId, x, y } = dot;
   const pale = usePale(personId);
   const snapshot = useSnapshot();
   const { dates, link, name, trigger } = usePersonLink(personId, href, isRoot);
@@ -92,7 +91,8 @@ const PersonNearView = ({
       {...pale}
       className={`urahn-near urahn-card ${leaving ? LEAVING : ""}`}
       data-detail={detail}
-      data-near={personKey(personId)}
+      // Whoever flies here flies to their own place.
+      data-near={dot.beside === undefined ? personKey(personId) : undefined}
       lead={isRoot}
       render={trigger}
       // Moved there, not laid out there: a place is rounded to whole units of
@@ -101,7 +101,7 @@ const PersonNearView = ({
         ...tintStyle(tint),
         transform: `translate(${x}px, ${y}px) scale(var(--box))`,
       }}
-      value={personId}
+      value={dotKey(dot)}
     >
       <PersonBox
         detail={detail}
@@ -117,7 +117,7 @@ const PersonNear = memo(PersonNearView);
 
 /** One person who can be pressed, focused and rested on. */
 const DotLinkView = ({
-  dot: { personId, x, y },
+  dot,
   href,
   isRoot,
   named,
@@ -125,6 +125,7 @@ const DotLinkView = ({
   /** Under the pointer: the name stands there before the card comes. */
   named: boolean;
 }) => {
+  const { personId, x, y } = dot;
   const { link, name, trigger } = usePersonLink(personId, href, isRoot);
   return (
     <CanvasItem
@@ -135,7 +136,7 @@ const DotLinkView = ({
       lead={isRoot}
       render={trigger}
       style={{ left: x, top: y }}
-      value={personId}
+      value={dotKey(dot)}
     >
       {isRoot || named ? <span className="urahn-dot-name">{name}</span> : null}
     </CanvasItem>
@@ -170,7 +171,7 @@ export const useCrowdPointer = (
     }
     const scale = unit.width;
     return nearestTo(
-      crowd.dots,
+      [...crowd.dots, ...crowd.beside],
       { x: (at.x - unit.left) / scale, y: (at.y - unit.top) / scale },
       NEAR / scale
     );
@@ -226,7 +227,7 @@ export const Crowd = ({
   const hits = useHits();
   const tintOf = useTints();
   const hrefOf = useTreeHref();
-  const { dots, height, width } = crowd;
+  const { beside, dots, height, width } = crowd;
   const { pointed } = pointer;
   const goes = leaving.size > 0;
   const line = useMemo(
@@ -234,15 +235,17 @@ export const Crowd = ({
     [snapshot, rootId]
   );
   const isOwn = useOwnDots(dots);
+  // Their own place first: that is where somebody is looked for.
+  const places = useMemo(() => [...dots, ...beside], [dots, beside]);
   const strokes = useMemo(
     () =>
       strokesOf(
-        dots.filter((dot) => !isOwn(dot)),
+        [...dots.filter((dot) => !isOwn(dot)), ...beside],
         hits,
         tintOf,
         leaving
       ),
-    [dots, hits, isOwn, tintOf, leaving]
+    [beside, dots, hits, isOwn, tintOf, leaving]
   );
   // Apart from the dots, which change with every year that is played.
   const threads = useMemo(
@@ -275,15 +278,15 @@ export const Crowd = ({
   // Who has a box: as many as the window holds, however large the family.
   const near = useMemo(() => {
     const box = seen?.box;
-    return box ? dots.filter((dot) => isIn(dot, box)) : [];
-  }, [dots, seen]);
+    return box ? places.filter((dot) => isIn(dot, box)) : [];
+  }, [places, seen]);
   const boxes = useMemo(
     () => new Set(near.map(({ personId }) => personId)),
     [near]
   );
   const links = goes
     ? []
-    : dots.filter(
+    : places.filter(
         ({ personId }) =>
           !boxes.has(personId) && (linked.has(personId) || personId === pointed)
       );
@@ -334,7 +337,7 @@ export const Crowd = ({
           dot={dot}
           href={hrefOf(dot.personId)}
           isRoot={dot.personId === rootId}
-          key={dot.personId}
+          key={dotKey(dot)}
           leaving={leaving.has(personKey(dot.personId))}
           detail={seen?.detail ?? "called"}
           tint={tintOf(dot.personId)}
@@ -345,7 +348,7 @@ export const Crowd = ({
           dot={dot}
           href={hrefOf(dot.personId)}
           isRoot={dot.personId === rootId}
-          key={dot.personId}
+          key={dotKey(dot)}
           named={dot.personId === pointed}
         />
       ))}

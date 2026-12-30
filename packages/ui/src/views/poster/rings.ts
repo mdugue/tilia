@@ -7,7 +7,7 @@ import {
   primaryName,
   shownForm,
 } from "@urahn/core";
-import type { NameStyle, PersonName, TreeSnapshot } from "@urahn/core";
+import type { NameStyle, PersonName, Sex, TreeSnapshot } from "@urahn/core";
 
 import { narrowestSplit } from "./metrics";
 
@@ -25,6 +25,50 @@ const MIN_WIDTH = 0.5;
 const MAX_FONT = 4;
 const MIN_FONT = 1;
 
+/** Before a partner's name: "∞ ", or numbered where there are several. */
+export const partnerMark = (index: number, count: number): string =>
+  count > 1 ? `∞${index + 1} ` : "∞ ";
+
+/** Who married the person a disc is about, named in it: "∞ Anna". */
+export interface DiscPartner {
+  personId: string;
+  text: string;
+}
+
+export const discPartners = (
+  personIds: readonly string[],
+  nameOf: (personId: string) => string
+): DiscPartner[] =>
+  personIds.map((personId, index) => ({
+    personId,
+    text: `${partnerMark(index, personIds.length)}${nameOf(personId)}`,
+  }));
+
+/** From one line of the text in a disc to the next, in font heights. */
+export const DISC_LINE = 1.15;
+/** Lines away from the middle of a disc come this close to its edge. */
+const DISC_EDGE = 0.95;
+
+/**
+ * The font at which the lines of a disc fit it, their widths given in font
+ * heights: none wider than `share` of the disc, and of many lines none out
+ * over the edge at the top.
+ */
+export const discFont = (
+  widths: readonly number[],
+  radius: number,
+  share: number
+): number => {
+  const middle = (widths.length - 1) / 2;
+  const reach = widths.map((width, index) =>
+    Math.hypot(width / 2, (index - middle) * DISC_LINE)
+  );
+  return Math.min(
+    (2 * radius * share) / Math.max(...widths),
+    (radius * DISC_EDGE) / Math.max(...reach)
+  );
+};
+
 /**
  * Whose line a child carries on: the father's (else the mother's), the
  * other way round, or (on the timeline only) both alike: then a child
@@ -37,7 +81,7 @@ export const DESCENTS: readonly Descent[] = ["father", "mother", "both"];
 export const LINE_DESCENTS: readonly Descent[] = ["father", "mother"];
 
 export interface Family {
-  /** Father, else the parent of unknown sex; biological or unknown links. */
+  /** The parents by birth or an unknown link, as `birthParents` places them. */
   father: Map<string, string>;
   mother: Map<string, string>;
   partners: Map<string, string[]>;
@@ -52,6 +96,12 @@ export interface Family {
 export const birthKey = (snapshot: TreeSnapshot, id: string): number =>
   birthOf(snapshot, id)?.dateSortMin ?? Number.MAX_SAFE_INTEGER;
 
+/** Sorts persons by birth, whoever has no date last. */
+export const byBirth =
+  (snapshot: TreeSnapshot) =>
+  (a: string, b: string): number =>
+    birthKey(snapshot, a) - birthKey(snapshot, b);
+
 const add = (map: Map<string, string[]>, key: string, value: string) => {
   const list = map.get(key) ?? [];
   if (!list.includes(value)) {
@@ -60,16 +110,53 @@ const add = (map: Map<string, string[]>, key: string, value: string) => {
   map.set(key, list);
 };
 
+/** The partners of a person who are in the tree: a reach may leave out an earlier one. */
 const partnersIn = (snapshot: TreeSnapshot, id: string): string[] => {
   const own: string[] = [];
   for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
     for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
-      if (partner.personId !== id && !own.includes(partner.personId)) {
-        own.push(partner.personId);
+      const { personId } = partner;
+      if (
+        personId !== id &&
+        snapshot.persons.has(personId) &&
+        !own.includes(personId)
+      ) {
+        own.push(personId);
       }
     }
   }
   return own;
+};
+
+const SEX_ORDER: Readonly<Record<Sex, number>> = { F: 2, M: 0, U: 1, X: 1 };
+
+/**
+ * The parents a person was born to, in the father's and in the mother's
+ * place: the man and the woman, and where that does not decide it (two
+ * mothers, or a sex nobody entered) the two in their order, so that no
+ * parent's line is lost.
+ */
+export const birthParents = (
+  snapshot: TreeSnapshot,
+  personId: string
+): { father?: string; mother?: string } => {
+  const sexOf = (id: string) => snapshot.persons.get(id)?.sex ?? "U";
+  // Each once: a child may be linked to two families of the same father.
+  const born = [
+    ...new Set(
+      parentsOf(snapshot, personId)
+        .filter(({ relation }) => isBiological(relation))
+        .map(({ parentId }) => parentId)
+    ),
+  ].toSorted((a, b) => SEX_ORDER[sexOf(a)] - SEX_ORDER[sexOf(b)]);
+  const [first, ...others] = born;
+  if (first !== undefined && others.length === 0 && sexOf(first) === "F") {
+    return { mother: first };
+  }
+  return {
+    father: first,
+    mother: others.find((id) => sexOf(id) === "F") ?? others[0],
+  };
 };
 
 export const familyOf = (
@@ -83,16 +170,17 @@ export const familyOf = (
   const lineChildren = new Map<string, string[]>();
   const line = new Map<string, string>();
   for (const id of snapshot.persons.keys()) {
-    for (const link of parentsOf(snapshot, id)) {
-      if (!isBiological(link.relation)) {
-        continue;
+    for (const { parentId, relation } of parentsOf(snapshot, id)) {
+      if (isBiological(relation)) {
+        add(children, parentId, id);
       }
-      add(children, link.parentId, id);
-      const sex = snapshot.persons.get(link.parentId)?.sex;
-      const target = sex === "F" ? mother : father;
-      if (!target.has(id)) {
-        target.set(id, link.parentId);
-      }
+    }
+    const places = birthParents(snapshot, id);
+    if (places.father !== undefined) {
+      father.set(id, places.father);
+    }
+    if (places.mother !== undefined) {
+      mother.set(id, places.mother);
     }
     partners.set(id, partnersIn(snapshot, id));
   }
@@ -105,11 +193,9 @@ export const familyOf = (
       add(lineChildren, parent, id);
     }
   }
-  const byBirth = (a: string, b: string) =>
-    birthKey(snapshot, a) - birthKey(snapshot, b);
   for (const map of [children, lineChildren]) {
     for (const [parent, list] of map) {
-      map.set(parent, list.toSorted(byBirth));
+      map.set(parent, list.toSorted(byBirth(snapshot)));
     }
   }
   return { children, father, line, lineChildren, mother, partners };
@@ -146,7 +232,9 @@ export interface Field {
 /**
  * The descendants of `rootId` as fields, each as wide as the descendants
  * it leads to; a partner from `partnersOf` takes one slot beside the
- * person. Persons in `seen` are left out, so nobody is drawn twice.
+ * person. Persons in `seen` are left out, so nobody is drawn twice, but
+ * for a descendant who stands beside the cousin they married and has
+ * children with someone else: those need a field of theirs to stand over.
  */
 export const fieldsBelow = (
   rootId: string,
@@ -157,16 +245,27 @@ export const fieldsBelow = (
   otherParentOf: (kid: string, parent: string) => string | null = () => null
 ): Field[] => {
   const fields: Field[] = [];
+  /** Who has a place only beside a partner so far. */
+  const beside = new Set<string>();
   let slots = 0;
+  const isOpen = (id: string, depth: number): boolean =>
+    !seen.has(id) ||
+    (beside.has(id) &&
+      depth < maxDepth &&
+      childrenOf(id).some((kid) => !seen.has(kid)));
   const visit = (id: string, depth: number, branch: string | null): void => {
     seen.add(id);
+    beside.delete(id);
     const start = slots;
     const kids =
-      depth >= maxDepth ? [] : childrenOf(id).filter((kid) => !seen.has(kid));
+      depth >= maxDepth
+        ? []
+        : childrenOf(id).filter((kid) => isOpen(kid, depth + 1));
     const partners =
       depth === 0 ? [] : partnersOf(id).filter((partner) => !seen.has(partner));
     for (const partner of partners) {
       seen.add(partner);
+      beside.add(partner);
     }
     // Patchwork: the children of each partner stand together, in the order
     // of the partners after them; children with no partner drawn come first.
@@ -178,7 +277,7 @@ export const fieldsBelow = (
       ),
     ];
     for (const kid of ordered) {
-      if (!seen.has(kid)) {
+      if (isOpen(kid, depth + 1)) {
         visit(kid, depth + 1, branch ?? kid);
       }
     }
@@ -240,6 +339,15 @@ const round = (value: number): string => value.toFixed(2);
 const circle = (cx: number, cy: number, radius: number, sweep: 0 | 1) =>
   `M${round(cx + radius)},${round(cy)}a${round(radius)},${round(radius)} 0 1 ${sweep} ${round(-2 * radius)},0a${round(radius)},${round(radius)} 0 1 ${sweep} ${round(2 * radius)},0Z`;
 
+/** A field that goes all the way round, to within this angle. */
+const WHOLE_RING = 2 * Math.PI - 1e-6;
+
+/** Whether a field goes all the way round its ring. */
+export const isWholeRing = ({
+  from,
+  to,
+}: Pick<Sector, "from" | "to">): boolean => to - from >= WHOLE_RING;
+
 /** A ring sector between two radii and two angles (radians). */
 const sectorPath = (
   cx: number,
@@ -249,7 +357,7 @@ const sectorPath = (
   from: number,
   to: number
 ): string => {
-  if (to - from >= 2 * Math.PI - 1e-6) {
+  if (isWholeRing({ from, to })) {
     const ring = circle(cx, cy, outer, 0);
     return inner > 0 ? `${ring}${circle(cx, cy, inner, 1)}` : ring;
   }
@@ -278,7 +386,7 @@ export const roundedSectorPath = (
   const span = to - from;
   const room = Math.min(outer - inner, span * Math.max(inner, 0));
   const radius = Math.min(corner, room * MOST_ROUNDING);
-  if (radius <= 0.05 || inner <= 0 || span >= 2 * Math.PI - 1e-6) {
+  if (radius <= 0.05 || inner <= 0 || isWholeRing({ from, to })) {
     return sectorPath(cx, cy, inner, outer, from, to);
   }
   const outerTurn = Math.asin(radius / (outer - radius));
@@ -301,9 +409,9 @@ export const roundedSectorPath = (
 const degrees = (angle: number): number => (angle * 180) / Math.PI;
 
 /** Turns a text so that it never stands on its head. */
-const upright = (deg: number): [number, boolean] => {
+const upright = (deg: number): number => {
   const turned = ((deg % 360) + 360) % 360;
-  return turned > 90 && turned < 270 ? [deg + 180, true] : [deg, false];
+  return turned > 90 && turned < 270 ? deg + 180 : deg;
 };
 
 export interface Names {
@@ -404,15 +512,6 @@ export interface RingSegment {
   /** A parent's two sides, whose colours the field blends (`hue` stays the group). */
   pair?: readonly [number, number];
 }
-
-/** A field that goes all the way round, to within this angle. */
-const WHOLE_RING = 2 * Math.PI - 1e-6;
-
-/** Whether a field goes all the way round its ring. */
-export const isWholeRing = ({
-  from,
-  to,
-}: Pick<Sector, "from" | "to">): boolean => to - from >= WHOLE_RING;
 
 /**
  * Where on its ring a name bent along it stands: the middle of its field,
@@ -623,9 +722,7 @@ export const ringSegment = (
   const span = to - from;
   const middle = (inner + outer) / 2;
   const angle = (from + to) / 2;
-  const { block, along, size } = bestFit(input, ring, span / 2);
-  // `largest` searches no further than `MAX_FONT`.
-  const fontSize = size;
+  const { block, along, size: fontSize } = bestFit(input, ring, span / 2);
   const shown = fontSize >= MIN_FONT;
   const distance = along ? middle : acrossMiddle(block, fontSize, ring);
   const [x, y] = point(cx, cy, distance, angle);
@@ -641,9 +738,7 @@ export const ringSegment = (
     path: sectorPath(cx, cy, inner, outer, from, to),
     sector: { cx, cy, from, inner, outer, to },
     personId: input.personId,
-    rotate: along
-      ? upright(degrees(angle) + 90)[0]
-      : upright(degrees(angle))[0],
+    rotate: upright(degrees(angle) + (along ? 90 : 0)),
     strong: input.strong,
     sweep: span,
     x,

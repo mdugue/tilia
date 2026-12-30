@@ -3,8 +3,13 @@ import { describe, expect, test } from "bun:test";
 import { parseDate } from "../../dates";
 import { exportGedcom } from "../../gedcom";
 import { importGedcom } from "../../gedcom/import/index.ts";
-import { personNames } from "../../schema";
-import { displayName, eventsOfPerson } from "../../snapshot";
+import { families, familyChildren, personNames, persons } from "../../schema";
+import {
+  deathOf,
+  displayName,
+  eventsOfPerson,
+  parentsOf,
+} from "../../snapshot";
 import type { TreeSnapshot } from "../../snapshot";
 import {
   addChild,
@@ -18,6 +23,7 @@ import {
   deleteCitation,
   deleteEvent,
   deletePerson,
+  removeChild,
   updateEvent,
 } from "../../store/commands";
 import { openTreeStore } from "../../store/store";
@@ -162,6 +168,61 @@ const withKim = async (store: TreeStore): Promise<void> => {
   });
 };
 
+/** Emil is the son of Frieda, who stands first, and adopted by Otto. */
+const withFrieda = async (store: TreeStore): Promise<void> => {
+  await store.write((tx) => {
+    const [frieda, otto, emil] = (
+      [
+        ["Frieda", "F"],
+        ["Otto", "M"],
+        ["Emil", "M"],
+      ] as const
+    ).map(([given, sex]) =>
+      addPerson(tx, { name: { given, surname: "Kern" }, sex })
+    );
+    if (!(frieda && otto && emil)) {
+      throw new Error("three persons");
+    }
+    const couple = addFamily(tx, { partner1Id: frieda, partner2Id: otto });
+    addChild(tx, couple, emil, {
+      relationToPartner1: "biological",
+      relationToPartner2: "adopted",
+    });
+  });
+};
+
+const tiesOf = (snapshot: TreeSnapshot, child: string) =>
+  Object.fromEntries(
+    parentsOf(snapshot, idOf(snapshot, child)).map((link) => [
+      displayName(snapshot, link.parentId),
+      link.relation,
+    ])
+  );
+
+const familyOf = (snapshot: TreeSnapshot, partner: string): string => {
+  const [id] = snapshot.familiesByPartner.get(idOf(snapshot, partner)) ?? [];
+  if (!id) {
+    throw new Error(`no family of ${partner}`);
+  }
+  return id;
+};
+
+const childLinksIn = (snapshot: TreeSnapshot) =>
+  snapshot.childrenByFamily.get(familyOf(snapshot, "Johann Meier")) ?? [];
+
+const childrenIn = (snapshot: TreeSnapshot): string[] =>
+  childLinksIn(snapshot).map(({ childId }) => displayName(snapshot, childId));
+
+const takeOut = async (store: TreeStore, child: string): Promise<void> => {
+  const snapshot = await store.snapshot();
+  const link = childLinksIn(snapshot).find(
+    ({ childId }) => childId === idOf(snapshot, child)
+  );
+  await store.write((tx) => {
+    removeChild(tx, link?.id ?? "");
+  });
+};
+
 describe("merging with a shared base (D-115)", () => {
   test("a file Urahn writes in full names its stand, and its copy keeps it", async () => {
     const { copy, here } = await sharedStand();
@@ -193,6 +254,33 @@ describe("merging with a shared base (D-115)", () => {
     });
     const incoming = await readIncoming(null, bytes, { now: NOW });
     expect(fileStandOf(incoming.reading.header)).toBeNull();
+  });
+
+  test("a death taken out in the file leaves nobody dead without one", async () => {
+    const dies = async (store: TreeStore): Promise<void> => {
+      const snapshot = await store.snapshot();
+      const karl = idOf(snapshot, "Karl Meier");
+      await store.write((tx) => {
+        addEvent(tx, { principalId: karl, type: "death" });
+        tx.update(persons, karl, { isLiving: false });
+      });
+    };
+    const { copy, here } = await sharedStand(dies);
+    const theirs = await copy.snapshot();
+    const karl = idOf(theirs, "Karl Meier");
+    await copy.write((tx) => {
+      deleteEvent(tx, deathOf(theirs, karl)?.id ?? "");
+      tx.update(persons, karl, { isLiving: null });
+    });
+    const ours = await here.snapshot();
+    await here.write((tx) => {
+      updateEvent(tx, birthOf(ours, "Karl Meier"), { date: parseDate("1881") });
+    });
+    const { after } = await mergeBack(here, copy);
+    const merged = idOf(after, "Karl Meier");
+    expect(deathOf(after, merged)).toBeUndefined();
+    expect(after.persons.get(merged)?.isLiving).toBeNull();
+    expect(birthYears(after, "Karl Meier")).toEqual(["1881"]);
   });
 
   test("a change made only in the file is taken, the old value goes", async () => {
@@ -282,7 +370,7 @@ describe("merging with a shared base (D-115)", () => {
     expect(after.families.size).toBe(1);
   });
 
-  test("a person changed on both sides keeps the values of both", async () => {
+  test("of a person changed on both sides each value is as it was changed", async () => {
     const { copy, here } = await sharedStand();
     const ours = await here.snapshot();
     const theirs = await copy.snapshot();
@@ -306,9 +394,71 @@ describe("merging with a shared base (D-115)", () => {
     expect(
       (after.namesByPerson.get(anna) ?? []).map((name) => name.surname)
     ).toEqual(["Meier", "Schulz"]);
-    // The base knows records, not their parts: the birth of the file comes
-    // in again next to the one changed here, as without a base (D-106).
-    expect(birthYears(after, "Anna Meier")).toEqual(["1852", "1853"]);
+    // The birth in the file is the one of the base, which was changed here.
+    expect(birthYears(after, "Anna Meier")).toEqual(["1853"]);
+  });
+
+  test("a date deleted in the copy goes here too, whatever else was changed", async () => {
+    for (const isChangedHere of [false, true]) {
+      // oxlint-disable-next-line no-await-in-loop -- one pair of trees after the other
+      const { copy, here } = await sharedStand();
+      // oxlint-disable-next-line no-await-in-loop -- see above
+      const [ours, theirs] = [await here.snapshot(), await copy.snapshot()];
+      if (isChangedHere) {
+        // oxlint-disable-next-line no-await-in-loop -- see above
+        await here.write((tx) => {
+          addName(tx, idOf(ours, "Anna Meier"), { given: "Änne" });
+        });
+      }
+      // oxlint-disable-next-line no-await-in-loop -- see above
+      await copy.write((tx) => {
+        updateEvent(tx, birthOf(theirs, "Anna Meier"), { date: null });
+      });
+      // oxlint-disable-next-line no-await-in-loop -- see above
+      const { after } = await mergeBack(here, copy);
+      const birth = after.events.get(birthOf(after, "Anna Meier"));
+      expect([
+        birth?.dateValue,
+        birth?.dateSortMin,
+        birth?.dateSortMax,
+      ]).toEqual([null, null, null]);
+      expect(birthYears(after, "Anna Meier")).toEqual([""]);
+    }
+  });
+
+  test("what either side took out stays out, however often the file comes", async () => {
+    const { copy, here } = await sharedStand(async (store) => {
+      const snapshot = await store.snapshot();
+      await store.write((tx) => {
+        for (const given of ["Emil", "Ida"]) {
+          const child = addPerson(tx, { name: { given, surname: "Meier" } });
+          addChild(tx, familyOf(snapshot, "Johann Meier"), child);
+        }
+        addName(tx, idOf(snapshot, "Anna Meier"), { given: "Änne" });
+      });
+    });
+    await takeOut(here, "Emil Meier");
+    await takeOut(copy, "Ida Meier");
+    for (const _ of [1, 2]) {
+      // oxlint-disable-next-line no-await-in-loop -- the same file twice
+      const { after } = await mergeBack(here, copy);
+      expect(childrenIn(after)).toEqual(["Karl Meier"]);
+      expect(after.persons.size).toBe(5);
+    }
+  });
+
+  test("a person both sides changed stays as here where the user says so", async () => {
+    const { copy, here } = await sharedStand();
+    const [ours, theirs] = [await here.snapshot(), await copy.snapshot()];
+    const anna = idOf(ours, "Anna Meier");
+    await here.write((tx) => {
+      addName(tx, anna, { given: "Änne" });
+    });
+    await copy.write((tx) => {
+      updateEvent(tx, birthOf(theirs, "Anna Meier"), { date: null });
+    });
+    const { after } = await mergeBack(here, copy, new Set([anna]));
+    expect(birthYears(after, "Anna Meier")).toEqual(["1852"]);
   });
 
   test("a change kept as here stays as it is", async () => {
@@ -355,6 +505,80 @@ describe("merging with a shared base (D-115)", () => {
     });
     expect(together).toBe(true);
     expect(after.families.size).toBe(2);
+  });
+
+  test("a father the file adds to a mother entered first comes along", async () => {
+    const { copy, here } = await sharedStand(async (store) => {
+      await store.write((tx) => {
+        const berta = addPerson(tx, {
+          name: { given: "Berta", surname: "Kern" },
+          sex: "F",
+        });
+        addFamily(tx, { partner1Id: berta });
+      });
+    });
+    const theirs = await copy.snapshot();
+    // The file has the mother as WIFE, so the copy has her in place 2.
+    await copy.write((tx) => {
+      const hugo = addPerson(tx, {
+        name: { given: "Hugo", surname: "Kern" },
+        sex: "M",
+      });
+      addPartner(tx, familyOf(theirs, "Berta Kern"), hugo, 1);
+    });
+    const { after } = await mergeBack(here, copy);
+    expect(familyOf(after, "Hugo Kern")).toBe(familyOf(after, "Berta Kern"));
+  });
+
+  test("a mother entered first makes no change of an unchanged family", async () => {
+    const { copy, here } = await sharedStand(withFrieda);
+    const { comparison } = await mergeBack(here, copy);
+    expect([...comparison.theirs, ...comparison.ours]).toEqual([]);
+  });
+
+  test("a child the file adds is tied to the right parent", async () => {
+    const { copy, here } = await sharedStand(withFrieda);
+    const theirs = await copy.snapshot();
+    await copy.write((tx) => {
+      const ida = addPerson(tx, {
+        name: { given: "Ida", surname: "Kern" },
+        sex: "F",
+      });
+      addChild(tx, familyOf(theirs, "Otto Kern"), ida, {
+        relationToPartner1: "adopted",
+        relationToPartner2: "biological",
+      });
+    });
+    const { after } = await mergeBack(here, copy);
+    expect(tiesOf(theirs, "Emil Kern")).toEqual({
+      "Frieda Kern": "biological",
+      "Otto Kern": "adopted",
+    });
+    expect(tiesOf(after, "Ida Kern")).toEqual({
+      "Frieda Kern": "biological",
+      "Otto Kern": "adopted",
+    });
+  });
+
+  test("the kind of union and the tie of a child changed in the file are taken", async () => {
+    const { copy, here } = await sharedStand(withFrieda);
+    const theirs = await copy.snapshot();
+    const couple = familyOf(theirs, "Otto Kern");
+    const [link] = theirs.childrenByFamily.get(couple) ?? [];
+    await copy.write((tx) => {
+      tx.update(families, couple, { type: "civil_union" });
+      tx.update(familyChildren, link?.id ?? "", {
+        relationToPartner1: "foster",
+      });
+    });
+    const { after } = await mergeBack(here, copy);
+    expect(after.families.get(familyOf(after, "Otto Kern"))?.type).toBe(
+      "civil_union"
+    );
+    expect(tiesOf(after, "Emil Kern")).toEqual({
+      "Frieda Kern": "biological",
+      "Otto Kern": "foster",
+    });
   });
 
   test("when the first name goes, the file's first name comes first", async () => {

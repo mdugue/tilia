@@ -14,7 +14,7 @@ import { KEKULE_START } from "./glossary-calculators";
  */
 
 /** The year the site is built in; the archives' deadlines count from it. */
-export const BUILD_YEAR = new Date().getFullYear();
+const BUILD_YEAR = new Date().getFullYear();
 
 type Field =
   | { kind: "text"; name: string; size?: number; numeric?: boolean }

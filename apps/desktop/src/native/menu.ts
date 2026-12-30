@@ -5,7 +5,6 @@ import type {
   PredefinedMenuItemOptions,
   SubmenuOptions,
 } from "@tauri-apps/api/menu";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   canLeavePage,
   getShellState,
@@ -22,6 +21,7 @@ import type { CommandId, ShellCommand, ShellState } from "@urahn/ui";
 
 import tauriConfig from "../../src-tauri/tauri.conf.json";
 import { quitWhenAllowed } from "./activity";
+import { toggleFullscreen } from "./chrome";
 import { hostPlatform } from "./platform";
 import type { Platform } from "./platform";
 import { checkForUpdate } from "./update";
@@ -48,11 +48,6 @@ const command = (
   id,
   text,
 });
-
-const toggleFullscreen = async (): Promise<void> => {
-  const appWindow = getCurrentWindow();
-  await appWindow.setFullscreen(!(await appWindow.isFullscreen()));
-};
 
 const REDO_KEYS: Record<Platform, string> = {
   linux: "Ctrl+Shift+Z",
@@ -223,13 +218,21 @@ const editMenu = (platform: Platform): SubmenuOptions => ({
   text: shellLabel("edit.title"),
 });
 
-/** A menu entry with a native check mark for the active choice. */
+/**
+ * A menu entry with a native check mark for the active choice. The system
+ * flips the mark on every press, so pressing the active one, which changes
+ * nothing in the app, has to bring its mark back.
+ */
 const choice = (
   id: ShellCommand,
   text: string,
   checked: boolean
 ): CheckMenuItemOptions => ({
   action: () => {
+    if (checked) {
+      rebuildMenu();
+      return;
+    }
     runShellCommand(id);
   },
   checked,
@@ -418,6 +421,12 @@ export const syncMenu = (): void => {
   pending = pending.then(applyMenu).catch(() => {
     currentKey = "";
   });
+};
+
+/** Builds the menu bar anew although nothing it depends on has changed. */
+const rebuildMenu = (): void => {
+  currentKey = "";
+  syncMenu();
 };
 
 /** Leaves "Nach Updates suchen …" out of the menu from now on. */

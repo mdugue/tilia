@@ -6,7 +6,7 @@ import {
   marriageOf,
   relationIn,
   unionEndOf,
-  unionStartOf,
+  unionSinceOf,
 } from "@urahn/core";
 import type {
   ChildOptions,
@@ -18,10 +18,11 @@ import type {
 } from "@urahn/core";
 
 import { nextChildOrder } from "../../components/editors/family-plan";
+import { earliest, isBefore, latest } from "./days";
 import { ageAt } from "./timeline";
 import type { TimelineAge } from "./timeline";
 
-export interface ParentSlot {
+interface ParentSlot {
   personId: string;
   slot: 1 | 2;
   relation: ParentRelation;
@@ -74,7 +75,7 @@ const parentIdsOf = (
 const ownParentIdsOf = (snapshot: TreeSnapshot, personId: string) =>
   parentIdsOf(snapshot, personId, false);
 
-export interface HalfSibling {
+interface HalfSibling {
   personId: string;
   /** The parents shared with the person. */
   sharedParentIds: string[];
@@ -87,6 +88,7 @@ export interface SiblingGroups {
   half: HalfSibling[];
 }
 
+/** Where a birth puts a person in an order; last without a date. */
 const birthSort = (snapshot: TreeSnapshot, personId: string): number =>
   birthOf(snapshot, personId)?.dateSortMin ?? Number.MAX_SAFE_INTEGER;
 
@@ -161,15 +163,6 @@ export interface Union {
 
 // --- Step relatives ---------------------------------------------------------
 
-/** Earliest and latest day a fact can fall on, `null` where it is open. */
-const earliest = (event: LifeEvent | undefined): number | null =>
-  event?.dateSortMin ?? null;
-const latest = (event: LifeEvent | undefined): number | null =>
-  event?.dateSortMax ?? null;
-
-const isBefore = (first: number | null, second: number | null): boolean =>
-  first !== null && second !== null && first < second;
-
 /**
  * Whether the partner of a parent in `familyId` was a step-parent of
  * `childId`: their union and the child's life must have met. What the
@@ -190,7 +183,7 @@ const unionMetChild = (
     isBefore(
       latest(deathOf(snapshot, childId)),
       earliest(
-        unionStartOf(snapshot, familyId) ?? marriageOf(snapshot, familyId)
+        unionSinceOf(snapshot, familyId) ?? marriageOf(snapshot, familyId)
       )
     )
   );
@@ -199,7 +192,7 @@ const unionMetChild = (
 /**
  * The partner's children from their other unions, who are no children of
  * the person: step-children through the union by marriage alone, by birth.
- * A child recorded in the union itself (`raisedIn`) is left out here.
+ * A child recorded in the union itself is left out here (`unionChildrenOf`).
  */
 export const stepChildrenOf = (
   snapshot: TreeSnapshot,
@@ -228,13 +221,6 @@ export const stepChildrenOf = (
     (a, b) => birthSort(snapshot, a) - birthSort(snapshot, b)
   );
 };
-
-/**
- * Children recorded in a union as the step-child of the person: they grew
- * up in it. Those children are left out of `stepChildrenOf`.
- */
-export const raisedIn = (union: Union): FamilyChild[] =>
-  union.children.filter((child) => relationIn(child, union.slot) === "step");
 
 /**
  * How old a child was at the wedding of a union, where the dates tell;
@@ -302,11 +288,7 @@ export const stepParentsOf = (
   personId: string
 ): StepParent[] => {
   const parents = parentsOf(snapshot, personId);
-  const own = new Set(
-    parents
-      .filter((link) => link.relation !== "step")
-      .map((link) => link.parentId)
-  );
+  const own = ownParentIdsOf(snapshot, personId);
   const ownFamilies = new Set(parents.map((link) => link.familyId));
   const recorded = new Set(parents.map((link) => link.parentId));
   const found = new Map<string, { via: Set<string>; familyId: string }>();
@@ -342,6 +324,141 @@ export const stepParentsOf = (
       (a, b) =>
         birthSort(snapshot, a.personId) - birthSort(snapshot, b.personId)
     );
+};
+
+/** A step-parent, and the link that says the child grew up with them. */
+export interface StepTie extends StepParent {
+  /** The child's link to the step family; `null` while nothing says so. */
+  link: FamilyChild | null;
+}
+
+const hasStepParent = (snapshot: TreeSnapshot, link: FamilyChild): boolean =>
+  (snapshot.partnersByFamily.get(link.familyId) ?? []).some(
+    (partner) => relationIn(link, partner.slot) === "step"
+  );
+
+/**
+ * What a link says when it only records where a child grew up: with one of
+ * its parents and that parent's partner, while the family that makes it a
+ * child of that parent is another one. That family is the one without a
+ * step-parent, else the first recorded (ids are in order of time). `null`
+ * for every other link, also for the only one a child has to the parent,
+ * which cannot be taken off without taking the child from them.
+ */
+export const raisedTieOf = (
+  snapshot: TreeSnapshot,
+  link: FamilyChild
+): (StepTie & { link: FamilyChild }) | null => {
+  const partners = snapshot.partnersByFamily.get(link.familyId) ?? [];
+  const step = partners.find(
+    (partner) => relationIn(link, partner.slot) === "step"
+  );
+  const parent = partners.find(
+    (partner) => relationIn(link, partner.slot) !== "step"
+  );
+  if (!(step && parent)) {
+    return null;
+  }
+  const isElsewhere = (snapshot.familiesByChild.get(link.childId) ?? []).some(
+    (other) =>
+      other.familyId !== link.familyId &&
+      (snapshot.partnersByFamily.get(other.familyId) ?? []).some(
+        (partner) =>
+          partner.personId === parent.personId &&
+          relationIn(other, partner.slot) !== "step"
+      ) &&
+      (!hasStepParent(snapshot, other) || other.id < link.id)
+  );
+  return isElsewhere
+    ? {
+        familyId: link.familyId,
+        link,
+        personId: step.personId,
+        viaParentIds: [parent.personId],
+      }
+    : null;
+};
+
+/**
+ * Every step-parent of a person, by birth: those the person grew up with
+ * and those by marriage alone. All pages that say or change it read it here.
+ */
+export const stepTiesOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): StepTie[] =>
+  [
+    ...(snapshot.familiesByChild.get(personId) ?? []).flatMap(
+      (link) => raisedTieOf(snapshot, link) ?? []
+    ),
+    ...stepParentsOf(snapshot, personId).map((parent) => ({
+      ...parent,
+      link: null,
+    })),
+  ].toSorted(
+    (a, b) => birthSort(snapshot, a.personId) - birthSort(snapshot, b.personId)
+  );
+
+export interface UnionChildren {
+  /** Children of the person, with where else each grew up or could have. */
+  kids: { child: FamilyChild; elsewhere: StepTie[] }[];
+  /** Step-children who have no other family with the partner. */
+  raised: FamilyChild[];
+  /** The partner's children by birth: grown up here, or by marriage alone. */
+  steps: { childId: string; tie: StepTie }[];
+}
+
+/**
+ * Who stands under a union on a person's page. A child with a family of
+ * its own elsewhere stands once: with the step-parent as a step-child, with
+ * the parent among the children of that other union. The step-children keep
+ * one order, so a row stays where it is when its switch is pressed.
+ */
+export const unionChildrenOf = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  union: Union
+): UnionChildren => {
+  const { familyId, partnerId, slot } = union;
+  const kids: UnionChildren["kids"] = [];
+  const raised: FamilyChild[] = [];
+  const steps: UnionChildren["steps"] = stepChildrenOf(
+    snapshot,
+    personId,
+    union
+  ).map((childId) => ({
+    childId,
+    tie: {
+      familyId,
+      link: null,
+      personId,
+      viaParentIds: partnerId ? [partnerId] : [],
+    },
+  }));
+  for (const child of union.children) {
+    const { childId } = child;
+    const tie = raisedTieOf(snapshot, child);
+    if (relationIn(child, slot) === "step") {
+      if (tie) {
+        steps.push({ childId, tie });
+      } else {
+        raised.push(child);
+      }
+    } else if (!tie) {
+      const elsewhere = stepTiesOf(snapshot, childId).filter(
+        (other) =>
+          other.familyId !== familyId && other.viaParentIds.includes(personId)
+      );
+      kids.push({ child, elsewhere });
+    }
+  }
+  return {
+    kids,
+    raised,
+    steps: steps.toSorted(
+      (a, b) => birthSort(snapshot, a.childId) - birthSort(snapshot, b.childId)
+    ),
+  };
 };
 
 /**

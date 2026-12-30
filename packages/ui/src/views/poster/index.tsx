@@ -7,11 +7,9 @@ import {
 } from "@ui-sdk/react/progress";
 import { toast } from "@ui-sdk/react/toast";
 import { descendantsOf, personToShow } from "@urahn/core";
-import type { NameStyle } from "@urahn/core";
 import { LoaderCircleIcon, PrinterIcon } from "lucide-react";
 import {
   memo,
-  startTransition,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -40,7 +38,6 @@ import { Crumb } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { reportError } from "../../lib/error-reports";
 import { useLabels } from "../../lib/labels";
-import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
 import { sameState } from "../../state/draft-steps";
 import { formatRoute, navigate, useRoute } from "../../state/router";
@@ -88,21 +85,18 @@ import {
   withPoster,
   posterKey,
 } from "./kept";
-import type { Kept, LastPoster } from "./kept";
+import type { Kept, KeptPoster, LastPoster } from "./kept";
 import { useGone } from "./kin";
 import { POSTER_PARTS } from "./kinds";
 import type { PosterKind, PosterPart } from "./kinds";
-import { drawnIn, hueOrderOf, layoutPoster, withTitle } from "./layout";
+import { drawnIn, hueOrderOf, withTitle } from "./layout";
 import type { PosterLayout, PosterOptions } from "./layout";
-import {
-  cancelLayout,
-  layoutInWorker,
-  releaseLayoutWorker,
-} from "./layout-client";
+import { releaseLayoutWorker } from "./layout-client";
 import {
   DEFAULT_LOOK,
   drawsPartners,
   isPosterStart,
+  nameStyleOf,
   reachOffered,
   sideOf,
   usePosterLook,
@@ -112,7 +106,6 @@ import {
 } from "./look";
 import type { Format, PosterLook } from "./look";
 import { measureWith } from "./metrics";
-import type { FontMetrics } from "./metrics";
 import {
   fitPapers,
   PAPERS,
@@ -150,13 +143,13 @@ import { PosterStart } from "./start";
 import { PosterTiles, TileGrid } from "./tiles";
 import { stretchTimeline } from "./timeline";
 import { FoldedPlan } from "./unfold-view";
+import { isHeavy, LAID_SHARE, usePosterLayout } from "./use-layout";
 import { useFontMetrics } from "./use-metrics";
 import {
   NO_GROUPS,
   useArtWords,
   useIncludeOf,
   usePosterOptions,
-  useWordsData,
 } from "./use-options";
 import { useBacks, usePlan, usePlanBack, usePlanLook } from "./use-plan";
 import type { BackText } from "./use-plan";
@@ -167,8 +160,6 @@ const AUTO = "auto";
 const MAX_ZOOM = 40;
 const FIT_MAX_ZOOM = 4;
 const PERCENT = 100;
-/** Of the wait for a large poster, laying it out is about this share. */
-const LAID_SHARE = 0.85;
 /** So high, in pixels, a name found on the poster is shown. */
 const READ_AT = 15;
 
@@ -245,11 +236,11 @@ const useFileTitle = (
         })
       : paperName(shown, t);
   const sheetOf = (shown: PaperFit): string => {
-    if (tiles && (output === "A4" || output === "A3")) {
+    if (tiles) {
       return t("file.tiles", {
         count: tiles.columns * tiles.rows,
         paper: paperOf(shown),
-        sheet: output,
+        sheet: tiles.sheet.id,
       });
     }
     return output === "shop"
@@ -267,127 +258,6 @@ const useFileTitle = (
   ]
     .filter((piece) => piece !== null)
     .join(" – ");
-};
-
-interface Laying {
-  layout: PosterLayout | null;
-  /** How far a layout in the worker has come, 0 to 1; `null` when none runs. */
-  progress: number | null;
-  /**
-   * `layout` is the poster as it was before the last change, shown until
-   * the changed one is laid out.
-   */
-  stale: boolean;
-}
-
-/** Laid out in a worker: everyone, and every stem as a fan. */
-const isHeavy = (options: PosterOptions): boolean =>
-  options.kind === "stems" || options.part === "everyone";
-
-/** A change to the same poster, which the one before can stand in for. */
-const samePoster = (one: PosterOptions, other: PosterOptions): boolean =>
-  one.kind === other.kind &&
-  one.part === other.part &&
-  one.rootId === other.rootId;
-
-/**
- * How long a change to a large poster waits for the next one: a row of
- * presses in the panel starts one layout, not one each.
- */
-const SETTLE_MS = 160;
-
-/**
- * Everyone, and every stem as a fan, take a second or more for a large
- * family: they are laid out in a worker, and the page says how far it has
- * come. The rest is laid out by the page, after the panel has answered the
- * press that asked for it. Until a changed poster is there, the one before
- * stays (`stale`), so the two can be compared.
- */
-const usePosterLayout = (
-  options: PosterOptions | null,
-  metrics: FontMetrics
-): Laying => {
-  const snapshot = useSnapshot();
-  const wordsData = useWordsData(metrics, options?.words.nameStyle ?? "full");
-  const heavy = options !== null && isHeavy(options);
-  const calm = useDeferredValue(options);
-  const quick = useMemo(
-    () => (calm && !isHeavy(calm) ? layoutPoster(snapshot, calm) : null),
-    [snapshot, calm]
-  );
-  const [done, setDone] = useState<{
-    options: PosterOptions;
-    snapshot: unknown;
-    layout: PosterLayout;
-  } | null>(null);
-  // How far the layout of these options has come; another one starts at 0.
-  const [told, setTold] = useState<{ options: PosterOptions; share: number }>();
-  /** A layout runs in the worker: a change meanwhile waits a moment. */
-  const laying = useRef(false);
-  useEffect(() => {
-    if (!(heavy && options)) {
-      return cancelLayout;
-    }
-    const setProgress = (share: number) => {
-      setTold({ options, share });
-    };
-    const { words: _words, ...plain } = options;
-    const inWorker = async () => {
-      try {
-        return await layoutInWorker(
-          { options: plain, snapshot, words: wordsData() },
-          (share) => {
-            setProgress(share * LAID_SHARE);
-          }
-        );
-      } catch {
-        // Without a worker (it failed to start or ran out of memory) the
-        // page lays the poster out itself: slower, but it gets there.
-        return layoutPoster(snapshot, options);
-      }
-    };
-    const begin = () => {
-      laying.current = true;
-      void run(async () => {
-        const layout = await inWorker();
-        if (layout) {
-          laying.current = false;
-          // Drawing thousands of shapes takes a moment more.
-          setProgress(LAID_SHARE);
-          startTransition(() => {
-            setDone({ layout, options, snapshot });
-          });
-        }
-      });
-    };
-    // A change starts at once; one that comes while a layout runs waits
-    // for the hand to rest, so a row of presses starts one layout.
-    const timer = setTimeout(begin, laying.current ? SETTLE_MS : 0);
-    return () => {
-      clearTimeout(timer);
-      cancelLayout();
-    };
-  }, [snapshot, options, heavy, wordsData]);
-  useEffect(
-    () => () => {
-      releaseLayoutWorker();
-      releaseDrawer();
-    },
-    []
-  );
-  if (!heavy) {
-    const stale = calm !== options;
-    return quick || !stale
-      ? { layout: quick, progress: null, stale }
-      : { layout: null, progress: 0, stale: false };
-  }
-  if (done && done.options === options && done.snapshot === snapshot) {
-    return { layout: done.layout, progress: null, stale: false };
-  }
-  const progress = told?.options === options ? told.share : 0;
-  const before =
-    done && options && samePoster(done.options, options) ? done.layout : null;
-  return { layout: before, progress, stale: before !== null };
 };
 
 /**
@@ -1160,6 +1030,14 @@ interface Chosen {
   kept: Kept;
 }
 
+/** Takes back every choice made for one poster. */
+const NOTHING_CHOSEN: Record<keyof KeptPoster, null> = {
+  mark: null,
+  paper: null,
+  recipients: null,
+  title: null,
+};
+
 /**
  * The ways back to how a poster starts: one for each tab of the panel
  * where something in it differs, and one for everything.
@@ -1177,7 +1055,8 @@ const useResets = (
   const { format, kind, part } = usePosterRoute();
   const { rootId, shownAs, groups } = shown;
   const person = keptPerson(kept, rootId);
-  const { mark, paper, recipients, title } = keptPoster(kept, shownAs);
+  const own = keptPoster(kept, shownAs);
+  const { paper, recipients, title } = own;
   /** The dedications stand under "Papier", but only of a folded plan. */
   const dedicated = format === "plan" && recipients !== undefined;
   /** `before` is what the reset changes; "undo" puts back only that. */
@@ -1241,29 +1120,15 @@ const useResets = (
       );
     }
   }
-  const chosen =
-    chosenFor ||
-    [mark, paper, recipients, title].some((value) => value !== undefined);
+  const chosen = chosenFor || Object.keys(own).length > 0;
   return {
     resetAll:
       chosen || anyDiffers(look)
         ? said(
             DEFAULT_LOOK,
-            (now) =>
-              poster({
-                mark: null,
-                paper: null,
-                recipients: null,
-                title: null,
-              })(forgetPerson(now)),
+            (now) => poster(NOTHING_CHOSEN)(forgetPerson(now)),
             look,
-            (now) =>
-              poster({
-                mark: mark ?? null,
-                paper: paper ?? null,
-                recipients: recipients ?? null,
-                title: title ?? null,
-              })(restorePerson(now))
+            (now) => poster({ ...NOTHING_CHOSEN, ...own })(restorePerson(now))
           )
         : null,
     resets,
@@ -1461,10 +1326,6 @@ const useSubtitle = (layout: PosterLayout | null): string => {
   return `${t("subtitle", { count: layout.shown })} · ${made}`;
 };
 
-/** How names are written on a poster. */
-const nameStyleOf = ({ shortNames }: PosterLook): NameStyle =>
-  shortNames ? "short" : "full";
-
 /** The layout as the sheet takes it: with the room its title needs, or without. */
 const useTitled = (
   laid: PosterLayout | null,
@@ -1573,10 +1434,7 @@ const useTurned = (
       const [whole, ...covers] = backs.map((back) => ({
         drawing: drawingOfSheet(back),
       }));
-      const [first] = onePage(front);
-      if (!first) {
-        return [];
-      }
+      const first: PosterPage = [{ drawing: front }];
       if (!(whole && fit.panels)) {
         return [first];
       }
@@ -1662,7 +1520,11 @@ const Designing = ({ rootId }: { rootId: string }) => {
     },
     measured
   );
-  const { layout: laid, progress, stale } = usePosterLayout(options, metrics);
+  const {
+    layout: laid,
+    progress,
+    stale,
+  } = usePosterLayout(options, metrics, isHeavy);
   // A card has its greeting where the title stands.
   const layout = useTitled(laid, look.titled || format === "card");
   // The worker still paints the poster that was laid out.
@@ -1839,18 +1701,20 @@ const Designing = ({ rootId }: { rootId: string }) => {
       veiled={veiled}
     />
   );
+  const onChoosePaper = (paper: string) => {
+    changePoster({ paper });
+  };
+  const onOutput = (next: Output) => {
+    changeLook({ output: next });
+  };
   const planPanel = (
     <PlanPanel
       blank={backs.length === 0}
       counts={counts}
       look={look}
-      onChoosePaper={(paper) => {
-        changePoster({ paper: paper === AUTO ? null : paper });
-      }}
+      onChoosePaper={onChoosePaper}
       onLook={changeLook}
-      onOutput={(next) => {
-        changeLook({ output: next });
-      }}
+      onOutput={onOutput}
       onRecipients={(written) => {
         changePoster({ recipients: written || null });
       }}
@@ -1876,9 +1740,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
       fit={ready?.fit}
       fits={fits}
       grid={grid}
-      onChoosePaper={(paper) => {
-        changePoster({ paper: paper === AUTO ? null : paper });
-      }}
+      onChoosePaper={onChoosePaper}
       onGrid={(next) => {
         changeLook({ grid: next });
       }}
@@ -1886,9 +1748,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
         changeLook({ grid: true });
         show({ step: "register" });
       }}
-      onOutput={(next) => {
-        changeLook({ output: next });
-      }}
+      onOutput={onOutput}
       onWall={setWall}
       output={output}
       recommended={recommended}
@@ -2078,6 +1938,13 @@ export const PosterView = () => {
   const { t } = useTranslation("poster");
   const route = useRoute();
   const rootId = useRootId();
+  useEffect(
+    () => () => {
+      releaseLayoutWorker();
+      releaseDrawer();
+    },
+    []
+  );
   if (!rootId) {
     return (
       <Page title={t("title")}>

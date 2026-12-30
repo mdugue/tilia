@@ -3,6 +3,15 @@ import type { TreeSnapshot } from "@urahn/core";
 import { circleLayout } from "../circle/layout";
 import type { CircleMember } from "../circle/layout";
 import type { FanPoster } from "./fan";
+import type { Measure } from "./metrics";
+
+export interface UmfeldWords {
+  /** The name of a person as printed. */
+  name: (personId: string) => string;
+  /** What someone on the ring is to the person in the middle. */
+  role: (member: CircleMember, middle: string) => string;
+  width: Measure;
+}
 
 /**
  * The circle of the person in the middle of a fan, on a ring of paper
@@ -15,7 +24,8 @@ export interface UmfeldEntry {
   /** Null for a name an entry gives without a person. */
   personId: string | null;
   name: string;
-  member: CircleMember;
+  /** What they were to the person in the middle, under the name. */
+  role: string;
   /** Where the spoke meets the ring. */
   x: number;
   y: number;
@@ -53,25 +63,36 @@ export const umfeldRing = (
   snapshot: TreeSnapshot,
   rootId: string,
   fan: FanPoster,
-  name: (personId: string) => string,
-  width: (text: string) => number
+  words: UmfeldWords,
+  /** Whom the user left out of the poster. */
+  gone: ReadonlySet<string>
 ): UmfeldRing | null => {
   // Whoever the fan draws already stands there; an uncle who was godfather
   // does not, and comes onto the ring.
-  const drawn = new Set([
+  const absent = new Set([
     rootId,
+    ...fan.centre.partners.map((partner) => partner.personId),
     ...fan.segments.map((segment) => segment.personId),
+    ...gone,
   ]);
   const members = circleLayout(snapshot, rootId).members.filter(
     (member) =>
       member.orbit !== "family" &&
-      (member.personId === null || !drawn.has(member.personId))
+      (member.personId === null || !absent.has(member.personId))
   );
   if (members.length === 0) {
     return null;
   }
   const { x: cx, y: cy, radius: from } = fan.centre;
-  const outer = Math.max(cx, fan.width - cx, cy, fan.height - cy) - MARGIN;
+  // As far as the last field, whichever way it lies: a fan held tight may
+  // reach further aslant than its box is wide.
+  const outer = Math.max(
+    cx - MARGIN,
+    fan.width - cx - MARGIN,
+    cy - MARGIN,
+    fan.height - cy - MARGIN,
+    ...fan.segments.map(({ sector }) => sector.outer)
+  );
   const radius = outer + GAP;
   const step = (2 * Math.PI) / members.length;
   const placed = members.map((member, index) => {
@@ -95,9 +116,11 @@ export const umfeldRing = (
         cy +
         reach * dy +
         (anchor === "middle" ? Math.sign(dy) * LABEL_HEIGHT * 0.5 : 0),
-      member,
-      name: member.personId ? name(member.personId) : (member.phrase ?? ""),
+      name: member.personId
+        ? words.name(member.personId)
+        : (member.phrase ?? ""),
       personId: member.personId,
+      role: words.role(member, rootId),
       x: cx + radius * dx,
       y: cy + radius * dy,
     };
@@ -109,7 +132,10 @@ export const umfeldRing = (
     top: cy - radius,
   };
   for (const entry of placed) {
-    const long = width(entry.name) * UMFELD_NAME;
+    const long = Math.max(
+      words.width(entry.name) * UMFELD_NAME,
+      words.width(entry.role) * UMFELD_ROLE
+    );
     const left = {
       end: entry.labelX - long,
       middle: entry.labelX - long / 2,

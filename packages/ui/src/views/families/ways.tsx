@@ -1,4 +1,4 @@
-import { birthOf } from "@urahn/core";
+import { birthOf, isBiological } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 import { useMemo } from "react";
 
@@ -49,10 +49,10 @@ const sharedKeys = (
 ): { events: Set<string>; children: string[] } => ({
   // A stepchild or an adopted child was born elsewhere, without the two.
   children: (snapshot.childrenByFamily.get(familyId) ?? [])
-    .filter((link) =>
-      [link.relationToPartner1, link.relationToPartner2].every(
-        (relation) => relation === "biological" || relation === "unknown"
-      )
+    .filter(
+      (link) =>
+        isBiological(link.relationToPartner1) &&
+        isBiological(link.relationToPartner2)
     )
     .map(({ childId }) => childId),
   events: new Set(
@@ -94,7 +94,7 @@ const useVisits = (
           title: t("page.ways.birth", {
             name: labels.person(childId, "short"),
           }),
-          when: String(yearOfEvent(event) ?? ""),
+          when: labels.year(yearOfEvent(event)),
         },
       ];
     });

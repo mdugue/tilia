@@ -2,6 +2,7 @@ import { createLocalStorage } from "@ui-sdk/core";
 import type { TreeSnapshot } from "@urahn/core";
 import { create } from "zustand";
 
+import { isRecord } from "../lib/stored";
 import { recordRoute } from "./router";
 import type { ListSection, Route, ViewName } from "./router";
 import { projectKey } from "./storage-keys";
@@ -31,11 +32,7 @@ export const useHistory = create<HistoryState>(() => ({
 }));
 
 const isVisit = (value: unknown): value is Visit =>
-  typeof value === "object" &&
-  value !== null &&
-  "kind" in value &&
-  "id" in value &&
-  "at" in value &&
+  isRecord(value) &&
   typeof value.id === "string" &&
   typeof value.at === "number" &&
   typeof value.kind === "string";

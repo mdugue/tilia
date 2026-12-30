@@ -745,8 +745,12 @@ const need = <K>(map: Map<K, string>, key: K): string => {
   return id;
 };
 
-const seedPlaces = (builder: DemoBuilder, ids: Ids): void => {
-  for (const place of PLACES) {
+const addPlaces = (
+  builder: DemoBuilder,
+  ids: Ids,
+  seeds: typeof PLACES
+): void => {
+  for (const place of seeds) {
     ids.places.set(
       place.key,
       builder.addPlace({
@@ -758,6 +762,10 @@ const seedPlaces = (builder: DemoBuilder, ids: Ids): void => {
       })
     );
   }
+};
+
+const seedPlaces = (builder: DemoBuilder, ids: Ids): void => {
+  addPlaces(builder, ids, PLACES);
   builder.addPlaceName(need(ids.places, "lindenthal"), {
     date: parseDate("von 1350 bis 1650"),
     name: "Lyndental",
@@ -815,11 +823,11 @@ const seedPerson = (builder: DemoBuilder, ids: Ids, seed: PersonSeed): void => {
     showcase: false,
     surname: seed.surname,
   });
-  if (seed.born) {
+  if (born) {
     ids.births.set(
       seed.key,
       builder.addEvent({
-        date: parseDate(seed.born),
+        date: born,
         isPrimary: true,
         placeId: placeId(ids, seed.bornAt),
         principalId: personId,
@@ -827,11 +835,11 @@ const seedPerson = (builder: DemoBuilder, ids: Ids, seed: PersonSeed): void => {
       })
     );
   }
-  if (seed.died) {
+  if (died) {
     ids.catalog.deathEvents.set(personId, [
       builder.addEvent({
         cause: seed.cause,
-        date: parseDate(seed.died),
+        date: died,
         description: seed.deathNote,
         isPrimary: true,
         placeId: placeId(ids, seed.diedAt),
@@ -859,11 +867,12 @@ const seedFamily = (builder: DemoBuilder, ids: Ids, seed: FamilySeed): void => {
     type: seed.type,
   });
   ids.families.set(seed.key, familyId);
-  if (seed.married) {
+  const married = seed.married ? parseDate(seed.married) : null;
+  if (married) {
     ids.marriages.set(
       seed.key,
       builder.addEvent({
-        date: parseDate(seed.married),
+        date: married,
         familyId,
         placeId: placeId(ids, seed.marriedAt),
         type: "marriage",
@@ -892,7 +901,7 @@ const seedFamily = (builder: DemoBuilder, ids: Ids, seed: FamilySeed): void => {
     childIds,
     home: seed.marriedAt ?? "lindenthal",
     id: familyId,
-    marriage: seed.married ? midJdnOf(parseDate(seed.married)) : null,
+    marriage: midJdnOf(married),
     marriageEventId: ids.marriages.get(seed.key) ?? null,
     partnerIds: [seed.p1, seed.p2]
       .filter((key) => key !== undefined)
@@ -1180,7 +1189,7 @@ const LATER_ID_OFFSET_MS = 1_000_000;
 
 const W: PlaceKey = "wroclaw";
 
-const LATER_PLACES: (typeof PLACES)[number][] = [
+const LATER_PLACES: typeof PLACES = [
   { key: "france", lat: 46.6, lng: 2.4, name: "Frankreich", type: "country" },
   {
     key: "silesia",
@@ -1496,18 +1505,7 @@ const LATER_BIRTH_PLACES: readonly (readonly [string, PlaceKey])[] = [
 ];
 
 const seedLaterPlaces = (builder: DemoBuilder, ids: Ids): void => {
-  for (const place of LATER_PLACES) {
-    ids.places.set(
-      place.key,
-      builder.addPlace({
-        lat: place.lat,
-        lng: place.lng,
-        name: place.name,
-        parentId: place.parent ? need(ids.places, place.parent) : null,
-        type: place.type,
-      })
-    );
-  }
+  addPlaces(builder, ids, LATER_PLACES);
   // Recorded as it was called then; the Polish name since 1945.
   builder.addPlaceName(need(ids.places, "wroclaw"), {
     date: parseDate("ab 1945"),

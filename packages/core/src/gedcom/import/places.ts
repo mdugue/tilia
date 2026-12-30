@@ -1,27 +1,15 @@
 import type { GedcomExtensionNode, places } from "../../schema";
-import { GOV_EXID_TYPE, LOCATION_TAG } from "../shared/places.ts";
-import { childValue } from "../syntax/index.ts";
+import {
+  coordinatesOf,
+  GOV_EXID_TYPE,
+  LOCATION_TAG,
+} from "../shared/places.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import { newId, preserveShell } from "./context.ts";
 import type { ImportContext, Row } from "./context.ts";
 
-const COORDINATE = /^(?<hemisphere>[NSEW+-]?)\s*(?<degrees>\d+(?:\.\d+)?)$/iu;
-const NEGATIVE_HEMISPHERES: ReadonlySet<string> = new Set(["S", "W", "-"]);
 const KEY_SEPARATOR = "\u0000";
 const MAX_PLACE_DEPTH = 32;
-
-/** Reads "N51.34", "W13.5" or a signed decimal. */
-export const parseCoordinate = (text: string | undefined): number | null => {
-  const groups = COORDINATE.exec(text?.trim() ?? "")?.groups;
-  if (!groups?.degrees) {
-    return null;
-  }
-  const degrees = Number(groups.degrees);
-  const isNegative = NEGATIVE_HEMISPHERES.has(
-    (groups.hemisphere ?? "").toUpperCase()
-  );
-  return isNegative ? -degrees : degrees;
-};
 
 interface Level {
   name: string;
@@ -112,19 +100,18 @@ export const applyMap = (
   place: Row<typeof places>,
   map: GedcomNode
 ): boolean => {
-  const lat = parseCoordinate(childValue(map, "LATI"));
-  const lng = parseCoordinate(childValue(map, "LONG"));
-  const isPlain = map.children.every(
-    (child) => child.tag === "LATI" || child.tag === "LONG"
-  );
-  if (lat === null || lng === null || !isPlain) {
+  const at = coordinatesOf(map);
+  // One LATI and one LONG with nothing below them.
+  const isPlain =
+    map.children.length === 2 &&
+    map.children.every((child) => child.children.length === 0);
+  if (!at || !isPlain) {
     return false;
   }
   if (place.lat === null || place.lat === undefined) {
-    place.lat = lat;
-    place.lng = lng;
+    Object.assign(place, at);
   }
-  return place.lat === lat && place.lng === lng;
+  return place.lat === at.lat && place.lng === at.lng;
 };
 
 export const applyGov = (

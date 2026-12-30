@@ -1,11 +1,11 @@
-import type { ParentRelation } from "../../schema";
+import type { GedcomExtensionNode, ParentRelation } from "../../schema";
 import {
   decodeFamilyStatus,
   encodeFamilyStatus,
   decodePedigree,
   decodeRelation,
 } from "../shared/vocabulary.ts";
-import { childValue, findChild } from "../syntax/index.ts";
+import { childValue, findChild, VOID_POINTER } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
   dispatch,
@@ -13,6 +13,7 @@ import {
   orNull,
   preserve,
   preserveShell,
+  shellNode,
   readAndKept,
   readRecordStamp,
   takeUid,
@@ -37,8 +38,6 @@ interface FamilyMapping {
   family: FamilyState;
   events: MappedEvent[];
 }
-
-const VOID_POINTER = "@VOID@";
 
 const ownerOf = (state: FamilyMapping): EventOwner => ({
   events: state.events,
@@ -99,18 +98,22 @@ const readChild: Handler<FamilyMapping> = (ctx, state, child) => {
     return false;
   }
   const link = childLink(state.family, childId);
-  const leftover: GedcomNode[] = [];
+  const kept: GedcomExtensionNode[] = [];
   for (const detail of child.children) {
     const relation = decodeRelation(detail.value);
     if (detail.tag === "_FREL" && relation && !link.fatherRelation) {
       link.fatherRelation = relation;
+      kept.push(...preserveShell(ctx, detail, detail.children));
     } else if (detail.tag === "_MREL" && relation && !link.motherRelation) {
       link.motherRelation = relation;
+      kept.push(...preserveShell(ctx, detail, detail.children));
     } else {
-      leftover.push(detail);
+      kept.push(...preserve(ctx, [detail]));
     }
   }
-  link.familyExtensions.push(...preserveShell(ctx, child, leftover));
+  if (kept.length > 0) {
+    link.familyExtensions.push(shellNode(child, kept));
+  }
   return true;
 };
 

@@ -72,12 +72,15 @@ interface NamePartsProps {
   onRemove: () => void;
 }
 
-interface CallNameFactProps {
+interface FormsProps {
   entry: NameEntry;
   saved: NameEntry | undefined;
+  onChange: (changes: Partial<NameDraft>) => void;
+}
+
+interface CallNameFactProps extends FormsProps {
   /** The call name was pressed in the line: its choice takes the cursor. */
   focus: boolean;
-  onChange: (changes: Partial<NameDraft>) => void;
 }
 
 /**
@@ -207,12 +210,6 @@ const WithholdFact = ({ entry, saved, onChange }: FormsProps) => {
     </Fact>
   );
 };
-
-interface FormsProps {
-  entry: NameEntry;
-  saved: NameEntry | undefined;
-  onChange: (changes: Partial<NameDraft>) => void;
-}
 
 /**
  * The same name in other scripts: given names, family name and the script

@@ -25,8 +25,6 @@ interface ProblemPageProps {
   text: string;
   /** The technical text, folded away; for a question to support. */
   details?: string;
-  /** Without it the page has no button: there is nothing to press. */
-  onReload?: () => void;
   /** Ways out beside reloading, where the problem has its own. */
   children?: ReactNode;
 }
@@ -36,13 +34,7 @@ interface ProblemPageProps {
  * means, and the one way out. Laid out like the welcome, so it reads
  * as a page of the app and not as a breakdown.
  */
-const ProblemPage = ({
-  title,
-  text,
-  details,
-  onReload,
-  children,
-}: ProblemPageProps) => {
+const ProblemPage = ({ title, text, details, children }: ProblemPageProps) => {
   const { t } = useTranslation();
   return (
     <main
@@ -58,17 +50,15 @@ const ProblemPage = ({
           </h1>
           <p className="text-muted-foreground text-lg text-pretty">{text}</p>
         </div>
-        {onReload ? (
-          <div className="flex flex-wrap gap-2">
-            {children}
-            <Button
-              data-variant={children ? undefined : "solid"}
-              onClick={onReload}
-            >
-              {t("problems.reload")}
-            </Button>
-          </div>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {children}
+          <Button
+            data-variant={children ? undefined : "solid"}
+            onClick={reload}
+          >
+            {t("problems.reload")}
+          </Button>
+        </div>
         {details ? (
           <Collapsible className="text-muted-foreground mt-auto text-sm">
             <CollapsibleTrigger
@@ -99,7 +89,6 @@ const Unknown = ({ error, at }: { error: unknown; at: "start" | "crash" }) => {
   return (
     <ProblemPage
       details={technicalText(error)}
-      onReload={reload}
       text={t(`problems.${at}.text`)}
       title={t(`problems.${at}.title`)}
     />
@@ -125,7 +114,7 @@ export const StartProblem = ({
   }
   const { text, title } = problemText(known);
   return (
-    <ProblemPage onReload={reload} text={text} title={title}>
+    <ProblemPage text={text} title={title}>
       {onFolder && known.code === "library-denied" ? (
         <>
           <Button
@@ -158,7 +147,6 @@ export const StartStalled = () => {
   const { t } = useTranslation();
   return (
     <ProblemPage
-      onReload={reload}
       text={t("problems.stalled.text")}
       title={t("problems.stalled.title")}
     />

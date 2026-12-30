@@ -33,7 +33,7 @@ interface GraphViewState extends GraphSettings {
  * at its edges. Not a setting: to look further, a branch is opened where
  * it ends, or another person is made the focus.
  */
-export const GENERATIONS = { down: 2, up: 3 } as const;
+const GENERATIONS = { down: 2, up: 3 } as const;
 
 /**
  * What a person's tree is built from. One place for it, so a tree that is
@@ -116,42 +116,34 @@ export const useGraphLook = (): GraphLook => {
   };
 };
 
-const saveSettings = (patch: Partial<GraphSettings>): void => {
-  useGraphView.setState({ ...patch, anchorNodeId: null });
+/**
+ * A switch is kept as the setting and written into the address of the tree
+ * it was changed on. It is no step of its own in the history: Back leads to
+ * the tree before, not to the switch before.
+ */
+const setSwitch = (setting: Partial<GraphSettings>, look: TreeLook): void => {
+  useGraphView.setState({ ...setting, anchorNodeId: null });
   const { includeSiblings, includePartners, includeCircle } =
     useGraphView.getState();
   settingsStorage.set(
     JSON.stringify({ includeCircle, includePartners, includeSiblings })
   );
-};
-
-/*
- * A switch is kept as the setting and written into the address of the tree
- * it was changed on. It is no step of its own in the history: Back leads to
- * the tree before, not to the switch before.
- */
-export const setIncludeSiblings = (includeSiblings: boolean): void => {
-  saveSettings({ includeSiblings });
   const route = treeRoute();
   if (route) {
-    navigate({ ...route, siblings: includeSiblings }, { replace: true });
+    navigate({ ...route, ...look }, { replace: true });
   }
+};
+
+export const setIncludeSiblings = (includeSiblings: boolean): void => {
+  setSwitch({ includeSiblings }, { siblings: includeSiblings });
 };
 
 export const setIncludeCircle = (includeCircle: boolean): void => {
-  saveSettings({ includeCircle });
-  const route = treeRoute();
-  if (route) {
-    navigate({ ...route, circle: includeCircle }, { replace: true });
-  }
+  setSwitch({ includeCircle }, { circle: includeCircle });
 };
 
 export const setIncludePartners = (includePartners: boolean): void => {
-  saveSettings({ includePartners });
-  const route = treeRoute();
-  if (route) {
-    navigate({ ...route, partners: includePartners }, { replace: true });
-  }
+  setSwitch({ includePartners }, { partners: includePartners });
 };
 
 /** The opened branches with one more or one less. */

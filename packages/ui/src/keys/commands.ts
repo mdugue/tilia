@@ -28,7 +28,7 @@ import type { KeyNames } from "./format";
  * desktop menu runs them (`runCommand`).
  */
 
-export interface LiveCommand {
+interface LiveCommand {
   /** The command's id, or `action:<id>` for a header action without keys. */
   key: string;
   command?: CommandId;
@@ -128,7 +128,7 @@ const characterKeysOn = (): boolean =>
 export const useCharacterKeys = (): boolean =>
   usePreference(characterKeysPreference).value === "on";
 
-export const useKeyNames = (): KeyNames => {
+const useKeyNames = (): KeyNames => {
   const { t } = useTranslation("shell");
   return useMemo(
     () => ({

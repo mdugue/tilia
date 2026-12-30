@@ -65,7 +65,7 @@ const CASES: readonly (readonly [
   [
     "11 FEB 1731/32 (Old Style)",
     { value: "INT 11 FEB 1731/32 (Old Style)" },
-    { phrase: "Old Style", value: "11 FEB 1732" },
+    { phrase: "11 FEB 1731/32 (Old Style)", value: "11 FEB 1732" },
   ],
   ["FROM TO (unklar)", { value: "(unklar)" }, { phrase: "unklar", value: "" }],
 ];
@@ -103,6 +103,29 @@ describe("fromGedcom", () => {
     );
   });
 
+  test("a month of the first years stays one", () => {
+    expect(fromGedcom("MAY 5")).toEqual(fromCanonical("MAY 5"));
+    expect(fromGedcom("may 5")).toEqual(fromCanonical("MAY 5"));
+    expect(fromGedcom("INT MAY 5 (sic)")).toEqual(fromCanonical("MAY 5 (sic)"));
+  });
+
+  test("a month written as a number is read, not taken for a second year", () => {
+    expect(fromGedcom("12/1850")).toEqual(fromCanonical("DEC 1850"));
+    expect(fromGedcom("5/1900")).toEqual(fromCanonical("MAY 1900"));
+    expect(fromGedcom("BET 3/1850 AND 5/1850")).toEqual(
+      fromCanonical("BET MAR 1850 AND MAY 1850")
+    );
+    expect(fromGedcom("11 FEB 1731/32")).toEqual(
+      fromCanonical("11 FEB 1731/32")
+    );
+  });
+
+  test("what no calendar has stays as it was written", () => {
+    for (const text of ["35 MAY 1900", "0 MAY 1900", "18500"]) {
+      expect(fromGedcom(text)).toEqual({ kind: "text", text });
+    }
+  });
+
   test("phrases", () => {
     const interpreted = fromCanonical("1850 (laut Grabstein)");
     expect(fromGedcom("INT 1850 (laut Grabstein)")).toEqual(interpreted);
@@ -132,11 +155,7 @@ describe("fromGedcom", () => {
       const date = randomDate(generator);
       for (const version of ["5.5.1", "7.0"] as const) {
         const { value, phrase } = toGedcom(date, version);
-        const hasOwnPhrase = "phrase" in date && date.phrase !== undefined;
-        const losesDualYear = version === "7.0" && hasOwnPhrase;
-        if (!losesDualYear) {
-          expect(fromGedcom(value, phrase)).toEqual(date);
-        }
+        expect(fromGedcom(value, phrase)).toEqual(date);
       }
     }
   });

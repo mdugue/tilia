@@ -32,7 +32,6 @@ export const OPEN_GEDCOM: Tutorial<StepId> = {
     { from: "close", id: "done", say: { after: 0.3, at: "overview" } },
     { from: "tree", id: "tree" },
   ],
-  // The tree once the branch has opened and settled.
   tone: TONES.forest,
   track: TRACKS.galaxies,
 };

@@ -3,7 +3,6 @@ export default {
     redoTo: "Refazer até aqui",
     undoTo: "Desfazer até aqui",
   },
-  count: "{{count}} entradas",
   empty: "Ainda não há alterações neste projeto.",
   kind: {
     citation_links: "vínculo de citação",

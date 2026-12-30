@@ -26,9 +26,7 @@ import { choosesColouring, coloursInTime } from "./layout";
 import { colouringKeyOf } from "./look";
 import type { PosterLook } from "./look";
 import { POSTER_PERIODS } from "./periods";
-import type { PosterPeriod } from "./periods";
 import { SUN_COLOURINGS } from "./sun";
-import type { SunColouring } from "./sun";
 
 /** Every colour of every set, to pick one for a group. */
 const PRESETS = [...new Set(Object.values(PALETTES).flat())];
@@ -288,26 +286,23 @@ const paletteDots = (tone: string): Record<PosterPalette, ReactNode> => ({
 export const ColoursSection = ({
   kind,
   part,
-  colouring,
-  period,
+  look,
   onChange,
-  palette,
-  tone,
   legend,
   groups,
 }: {
   kind: PosterKind;
   part: PosterPart;
-  colouring: SunColouring;
-  period: PosterPeriod;
+  look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
-  palette: PosterPalette;
-  tone: string;
   legend: readonly LegendEntry[];
   groups: GroupHues;
 }) => {
   const { t } = useTranslation("poster");
   const snapshot = useSnapshot();
+  const { palette, period, tone } = look;
+  const colouringKey = colouringKeyOf(kind);
+  const colouring = look[colouringKey];
   const [allListed, setAllListed] = useState(false);
   // A large family has hundreds of surnames or places: the largest first,
   // the rest when asked for.
@@ -325,7 +320,7 @@ export const ColoursSection = ({
         <OptionSelect
           label={t("colouring.label")}
           onChange={(next) => {
-            onChange({ [colouringKeyOf(kind)]: next });
+            onChange({ [colouringKey]: next });
           }}
           options={SUN_COLOURINGS.filter(
             (value) => value !== "lineage" || lineage

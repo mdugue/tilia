@@ -1,6 +1,7 @@
 import { carryKeptApart } from "../duplicates/apart";
 import { identityOf } from "../ids";
 import type { Identified } from "../ids";
+import { ancestorsOf } from "../kinship/graph";
 import {
   eventParticipants,
   familyChildren,
@@ -20,6 +21,7 @@ import {
   foldInto,
   joinedNodes,
   LinkMover,
+  nextSortOrder,
   participantForBoth,
   saysAll,
   tieForBoth,
@@ -77,7 +79,7 @@ const moveNames = (
 ): void => {
   const kept = snapshot.namesByPerson.get(keepId) ?? [];
   const hasPrimary = kept.some((name) => name.isPrimary);
-  let sortOrder = Math.max(-1, ...kept.map((name) => name.sortOrder)) + 1;
+  let sortOrder = nextSortOrder(kept);
   for (const name of snapshot.namesByPerson.get(otherId) ?? []) {
     tx.update(personNames, name.id, {
       isPrimary: name.isPrimary && !hasPrimary,
@@ -216,27 +218,18 @@ const moveFamilies = (
   }
 };
 
-const isChildOf = (
-  snapshot: TreeSnapshot,
-  childId: string,
-  parentId: string
-): boolean => {
-  const parentIn = new Set(snapshot.familiesByPartner.get(parentId));
-  return (snapshot.familiesByChild.get(childId) ?? []).some((child) =>
-    parentIn.has(child.familyId)
-  );
-};
-
-const areParentAndChild = (
+/** Whether one of the two is a parent or a further ancestor of the other. */
+const areOfOneLine = (
   snapshot: TreeSnapshot,
   first: string,
   second: string
 ): boolean =>
-  isChildOf(snapshot, first, second) || isChildOf(snapshot, second, first);
+  ancestorsOf(snapshot, first).has(second) ||
+  ancestorsOf(snapshot, second).has(first);
 
 /**
  * Whether `mergePersons` takes these two: both exist, they are two, and
- * neither is a child of the other (one record would become its own parent).
+ * neither descends from the other (one record would become its own ancestor).
  */
 export const canMergePersons = (
   snapshot: TreeSnapshot,
@@ -246,7 +239,7 @@ export const canMergePersons = (
   first !== second &&
   snapshot.persons.has(first) &&
   snapshot.persons.has(second) &&
-  !areParentAndChild(snapshot, first, second);
+  !areOfOneLine(snapshot, first, second);
 
 /** Label of the fact that keeps a second line; the `TYPE` GEDCOM writes. */
 export const SECOND_LINEAGE_LABEL = "Lineage";
@@ -348,9 +341,11 @@ export const mergePersons = (
   if (!keep || !other || keepId === otherId) {
     throw new Error("mergePersons needs two different existing persons");
   }
-  if (areParentAndChild(snapshot, keepId, otherId)) {
-    // One record would become its own parent.
-    throw new Error("mergePersons cannot merge a parent with their child");
+  if (areOfOneLine(snapshot, keepId, otherId)) {
+    // One record would become its own ancestor.
+    throw new Error(
+      "mergePersons cannot merge a parent with their child or its descendants"
+    );
   }
   const links = new LinkMover(tx, snapshot);
   moveNames(tx, snapshot, keepId, otherId);

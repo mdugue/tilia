@@ -45,16 +45,23 @@ const buildProject = async () => {
   return { again, db, first, media, store };
 };
 
-const fakePlatform = (): Pick<UrahnPlatform, "importProject"> & {
+const fakePlatform = (
+  media = createMemoryMediaStore()
+): Pick<UrahnPlatform, "deleteProject" | "importProject"> & {
   opened: OpenProject[];
 } => {
   const opened: OpenProject[] = [];
   return {
+    deleteProject: async (ref) => {
+      await Promise.resolve();
+      const index = opened.findIndex((project) => project.ref.id === ref.id);
+      opened.splice(index, 1);
+    },
     importProject: async (name, sqlite) => {
       await Promise.resolve();
       const project: OpenProject = {
         db: createBunSqliteTestAdapter(sqlite),
-        media: createMemoryMediaStore(),
+        media,
         ref: { id: `p${opened.length}`, location: "opfs", name },
       };
       opened.push(project);
@@ -102,6 +109,32 @@ describe(".urahn archive", () => {
     ).toEqual(PNG);
     const hits = await copy.search("Geschwisterkinder");
     expect(hits).toHaveLength(1);
+  });
+
+  test("an import that cannot store the media leaves no project behind", async () => {
+    const { db, media } = await buildProject();
+    const archive = await exportUrahnArchive({ db, media, name: "Demo" });
+    const platform = fakePlatform({
+      ...createMemoryMediaStore(),
+      put: async () => {
+        await Promise.resolve();
+        throw new Error("storage full");
+      },
+    });
+    const error = await importUrahnArchive(platform, archive).catch(
+      (error_: unknown) => error_
+    );
+    expect(String(error)).toContain("storage full");
+    expect(platform.opened).toEqual([]);
+  });
+
+  test("an empty file a broken-off write left does not spoil the archive", async () => {
+    const { db, first, media } = await buildProject();
+    const leftover = { extension: "jpg", sha256: "ab".repeat(32) };
+    await media.put(leftover, new Uint8Array());
+    const archive = await exportUrahnArchive({ db, media, name: "Demo" });
+    const contents = await readUrahnArchive(archive);
+    expect(contents.media.map(({ ref }) => ref.sha256)).toEqual([first.sha256]);
   });
 
   test("rejects foreign and corrupted archives", async () => {

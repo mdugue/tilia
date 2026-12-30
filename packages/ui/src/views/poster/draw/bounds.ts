@@ -1,3 +1,4 @@
+import { emptyBox, grow, numbersIn } from "./matrix";
 import type { Box } from "./matrix";
 import { arcOf } from "./track";
 
@@ -10,7 +11,6 @@ import { arcOf } from "./track";
 
 // Not every letter is a command: the "e" of 5.5e-17 belongs to its number.
 const COMMAND = /(?<command>[achlmqstvz])(?<numbers>[^achlmqstvz]*)/giu;
-const NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/giu;
 
 /** How many numbers one step of a command takes. */
 const TAKES: Readonly<Record<string, number>> = {
@@ -33,13 +33,6 @@ interface Pen {
   y: number;
 }
 
-const grown = (box: Box, x: number, y: number): void => {
-  box.left = Math.min(box.left, x);
-  box.right = Math.max(box.right, x);
-  box.top = Math.min(box.top, y);
-  box.bottom = Math.max(box.bottom, y);
-};
-
 const arcInto = (box: Box, from: Pen, to: Pen, n: readonly number[]): void => {
   const radius = n[0] ?? 0;
   const arc = arcOf(from, to, Math.abs(radius), n[3] === 1, n[4] === 1);
@@ -48,8 +41,8 @@ const arcInto = (box: Box, from: Pen, to: Pen, n: readonly number[]): void => {
   const bulge = Math.abs(radius) * (1 - Math.cos(ARC_STEP / 2));
   for (let step = 0; step <= steps; step += 1) {
     const { x, y } = arc.at((arc.length * step) / steps);
-    grown(box, x - bulge, y - bulge);
-    grown(box, x + bulge, y + bulge);
+    grow(box, x - bulge, y - bulge);
+    grow(box, x + bulge, y + bulge);
   }
 };
 
@@ -75,7 +68,7 @@ const stepInto = (
   } else {
     // Control points of a curve: the curve stays inside them.
     for (let at = 0; at + 2 < n.length; at += 2) {
-      grown(box, base.x + (n[at] ?? 0), base.y + (n[at + 1] ?? 0));
+      grow(box, base.x + (n[at] ?? 0), base.y + (n[at + 1] ?? 0));
     }
   }
   return to;
@@ -83,12 +76,7 @@ const stepInto = (
 
 /** The box around the path `d`; `null` for one that draws nothing. */
 export const pathBox = (d: string): Box | null => {
-  const box: Box = {
-    bottom: Number.NEGATIVE_INFINITY,
-    left: Number.POSITIVE_INFINITY,
-    right: Number.NEGATIVE_INFINITY,
-    top: Number.POSITIVE_INFINITY,
-  };
+  const box = emptyBox();
   let pen: Pen = { x: 0, y: 0 };
   let start = pen;
   for (const { groups } of d.matchAll(COMMAND)) {
@@ -98,11 +86,11 @@ export const pathBox = (d: string): Box | null => {
       pen = start;
       continue;
     }
-    const numbers = (groups?.numbers?.match(NUMBER) ?? []).map(Number);
+    const numbers = numbersIn(groups?.numbers);
     const takes = TAKES[lower] ?? numbers.length;
     for (let at = 0; at + takes <= numbers.length; at += takes) {
       pen = stepInto(box, command, pen, numbers.slice(at, at + takes));
-      grown(box, pen.x, pen.y);
+      grow(box, pen.x, pen.y);
       if (lower === "m" && at === 0) {
         start = pen;
       }
